@@ -65,105 +65,166 @@ export function CampusMap({
   const inView = useInView(ref, { once: true, margin: "-60px" });
 
   /* ---------- 缩放 / 平移 ---------- */
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  /**
+   * 实现要点：
+   * 1. 视图状态放在 ref 里，通过直接改 svg 的 viewBox 属性更新，
+   *    避免每帧触发 React 重渲染（缩放卡顿的根因）。
+   * 2. pan 的符号：viewBox 的 x/y 是"视野左上角"，地图往右移 = 视野要往左看，
+   *    所以 pan.x 要减小。即 screenDx > 0（鼠标右移）→ pan.x 减小。
+   * 3. wheel 用原生 addEventListener 且 passive:false，
+   *    React 的 onWheel 是被动监听器，preventDefault 无效，页面会跟着滚。
+   */
+  const viewRef = useRef({ zoom: 1, panX: 0, panY: 0 });
+  const zoomLabelRef = useRef<HTMLSpanElement>(null);
+  const resetBtnRef = useRef<HTMLButtonElement>(null);
   const dragRef = useRef<{
     active: boolean;
     startX: number;
     startY: number;
     originX: number;
     originY: number;
-  }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0 });
+    moved: boolean;
+  }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
 
-  /** 视野中心（viewBox 中心），缩放/平移后自动围绕中心缩放 */
-  const view = useMemo(() => {
+  /** 把当前视图状态写进 svg 的 viewBox（不经过 React） */
+  const applyView = useCallback(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const { zoom, panX, panY } = viewRef.current;
     const w = W / zoom;
     const h = H / zoom;
-    const cx = W / 2 + pan.x;
-    const cy = H / 2 + pan.y;
-    return { x: cx - w / 2, y: cy - h / 2, w, h };
-  }, [zoom, pan]);
+    const cx = W / 2 + panX;
+    const cy = H / 2 + panY;
+    svg.setAttribute(
+      "viewBox",
+      `${(cx - w / 2).toFixed(2)} ${(cy - h / 2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`,
+    );
+    // 同步百分比显示
+    if (zoomLabelRef.current) {
+      zoomLabelRef.current.textContent = `${Math.round(zoom * 100)}%`;
+    }
+    if (resetBtnRef.current) {
+      resetBtnRef.current.hidden = zoom <= ZOOM_MIN + 0.01;
+    }
+  }, []);
 
-  const clampPan = useCallback(
-    (next: { x: number; y: number }) => {
-      // 以视野中心为基准，限制其在 BOUND 内
-      const cx = W / 2 + next.x;
-      const cy = H / 2 + next.y;
-      const halfW = W / zoom / 2;
-      const halfH = H / zoom / 2;
-      const minX = BOUND.x0 + halfW;
-      const maxX = BOUND.x1 - halfW;
-      const minY = BOUND.y0 + halfH;
-      const maxY = BOUND.y1 - halfH;
-      return {
-        x: Math.max(minX, Math.min(maxX, cx)) - W / 2,
-        y: Math.max(minY, Math.min(maxY, cy)) - H / 2,
-      };
-    },
-    [zoom],
-  );
+  /** 限制平移范围（防止拖到完全空白） */
+  const clampPan = useCallback((px: number, py: number, zoom: number) => {
+    const halfW = W / zoom / 2;
+    const halfH = H / zoom / 2;
+    const minX = BOUND.x0 + halfW;
+    const maxX = BOUND.x1 - halfW;
+    const minY = BOUND.y0 + halfH;
+    const maxY = BOUND.y1 - halfH;
+    const cx = Math.max(minX, Math.min(maxX, W / 2 + px));
+    const cy = Math.max(minY, Math.min(maxY, H / 2 + py));
+    return { x: cx - W / 2, y: cy - H / 2 };
+  }, []);
 
-  /** 以某个 SVG 点为锚点缩放（滚轮 / 双击都走这里） */
-  const zoomAt = useCallback(
-    (factor: number, anchorX?: number, anchorY?: number) => {
-      setZoom((prev) => {
-        const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, prev * factor));
-        if (next === prev) return prev;
-        if (anchorX === undefined || anchorY === undefined) {
-          setPan((p) => clampPan(p));
-          return next;
-        }
-        // 锚点下的图形应保持不动：pan' = anchor - (anchor - pan) * (next/prev) - center 偏移
-        const ratio = next / prev;
-        const curCx = W / 2 + pan.x;
-        const curCy = H / 2 + pan.y;
-        const nx = anchorX - (anchorX - curCx) * ratio;
-        const ny = anchorY - (anchorY - curCy) * ratio;
-        setPan(clampPan({ x: nx - W / 2, y: ny - H / 2 }));
-        return next;
-      });
-    },
-    [clampPan, pan.x, pan.y],
-  );
-
-  /** 屏幕坐标 → SVG 坐标 */
+  /** 屏幕坐标 → SVG 坐标（基于当前 viewBox） */
   const toSvgPoint = useCallback((clientX: number, clientY: number) => {
     const svg = ref.current;
     if (!svg) return null;
     const r = svg.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return null;
+    const { zoom, panX, panY } = viewRef.current;
+    const w = W / zoom;
+    const h = H / zoom;
+    const cx = W / 2 + panX;
+    const cy = H / 2 + panY;
     return {
-      x: view.x + ((clientX - r.left) / r.width) * view.w,
-      y: view.y + ((clientY - r.top) / r.height) * view.h,
+      x: cx - w / 2 + ((clientX - r.left) / r.width) * w,
+      y: cy - h / 2 + ((clientY - r.top) / r.height) * h,
     };
-  }, [view]);
+  }, []);
 
-  const onWheel = useCallback(
-    (e: React.WheelEvent) => {
-      if (!panZoom) return;
-      e.preventDefault();
-      const pt = toSvgPoint(e.clientX, e.clientY);
-      if (!pt) return;
-      zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, pt.x, pt.y);
+  /** 以某个 SVG 点为锚点缩放 */
+  const zoomAt = useCallback(
+    (factor: number, anchorX?: number, anchorY?: number) => {
+      const v = viewRef.current;
+      const prev = v.zoom;
+      const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, prev * factor));
+      if (next === prev) return;
+
+      if (anchorX === undefined || anchorY === undefined) {
+        v.zoom = next;
+      } else {
+        // 锚点下的图形保持不动：锚点相对视野中心的偏移要按比例缩放
+        const ratio = next / prev;
+        const curCx = W / 2 + v.panX;
+        const curCy = H / 2 + v.panY;
+        const nx = anchorX - (anchorX - curCx) * ratio;
+        const ny = anchorY - (anchorY - curCy) * ratio;
+        v.panX = nx - W / 2;
+        v.panY = ny - H / 2;
+      }
+      v.zoom = next;
+      const c = clampPan(v.panX, v.panY, next);
+      v.panX = c.x;
+      v.panY = c.y;
+      applyView();
     },
-    [panZoom, toSvgPoint, zoomAt],
+    [clampPan, applyView],
   );
 
+  const resetView = useCallback(() => {
+    const v = viewRef.current;
+    v.zoom = ZOOM_MIN;
+    v.panX = 0;
+    v.panY = 0;
+    applyView();
+  }, [applyView]);
+
+  /* ---------- 原生事件绑定：wheel 必须非被动才能阻止页面滚动 ---------- */
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg || !panZoom) return;
+
+    /** 滚轮 / 触控板缩放 */
+    const onWheelNative = (e: WheelEvent) => {
+      // 阻止页面滚动与浏览器缩放，这是 React onWheel 做不到的
+      e.preventDefault();
+      e.stopPropagation();
+
+      // 触控板双指捏合会带上 ctrlKey；两种情况统一按缩放处理
+      // deltaMode: 0=像素 1=行 2=页
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 16;
+      else if (e.deltaMode === 2) delta *= 100;
+
+      // 归一化，避免触控板微小增量导致缩放过于敏感
+      const factor = Math.exp(-delta * 0.0015);
+
+      const pt = toSvgPoint(e.clientX, e.clientY);
+      if (!pt) {
+        zoomAt(factor);
+        return;
+      }
+      zoomAt(factor, pt.x, pt.y);
+    };
+
+    svg.addEventListener("wheel", onWheelNative, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheelNative);
+  }, [panZoom, toSvgPoint, zoomAt]);
+
+  /* ---------- 拖拽平移 ---------- */
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (!panZoom || e.button !== 0) return;
       // 气泡本身可点击时不要抢走点击
       if ((e.target as HTMLElement).closest("[data-bubble]")) return;
+      const v = viewRef.current;
       dragRef.current = {
         active: true,
         startX: e.clientX,
         startY: e.clientY,
-        originX: pan.x,
-        originY: pan.y,
+        originX: v.panX,
+        originY: v.panY,
+        moved: false,
       };
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     },
-    [panZoom, pan.x, pan.y],
+    [panZoom],
   );
 
   const onPointerMove = useCallback(
@@ -174,12 +235,24 @@ export function CampusMap({
       if (!svg) return;
       const r = svg.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return;
+
+      // 鼠标位移（屏幕像素）
+      const sdx = e.clientX - d.startX;
+      const sdy = e.clientY - d.startY;
+      if (!d.moved && Math.hypot(sdx, sdy) < 3) return; // 阈值：区分点击与拖动
+      d.moved = true;
+
+      const v = viewRef.current;
       // 屏幕位移 → viewBox 单位
-      const dx = ((e.clientX - d.startX) / r.width) * view.w;
-      const dy = ((e.clientY - d.startY) / r.height) * view.h;
-      setPan(clampPan({ x: d.originX + dx, y: d.originY + dy }));
+      const dx = (sdx / r.width) * (W / v.zoom);
+      const dy = (sdy / r.height) * (H / v.zoom);
+      // 方向修正：鼠标右移 → 地图跟着右移 → 视野要左移 → panX 减小
+      const c = clampPan(d.originX - dx, d.originY - dy, v.zoom);
+      v.panX = c.x;
+      v.panY = c.y;
+      applyView();
     },
-    [view.w, view.h, clampPan],
+    [clampPan, applyView],
   );
 
   const endDrag = useCallback(() => {
@@ -191,21 +264,16 @@ export function CampusMap({
     (e: React.MouseEvent) => {
       if (!panZoom) return;
       e.preventDefault();
-      if (zoom > ZOOM_MIN + 0.01) {
-        setZoom(ZOOM_MIN);
-        setPan({ x: 0, y: 0 });
+      const v = viewRef.current;
+      if (v.zoom > ZOOM_MIN + 0.01) {
+        resetView();
         return;
       }
       const pt = toSvgPoint(e.clientX, e.clientY);
       if (pt) zoomAt(2, pt.x, pt.y);
     },
-    [panZoom, zoom, toSvgPoint, zoomAt],
+    [panZoom, toSvgPoint, zoomAt, resetView],
   );
-
-  const resetView = useCallback(() => {
-    setZoom(ZOOM_MIN);
-    setPan({ x: 0, y: 0 });
-  }, []);
 
   /** 键盘：+ / - 缩放，方向键平移，0 复位 */
   useEffect(() => {
@@ -213,17 +281,24 @@ export function CampusMap({
     const el = ref.current?.parentElement;
     if (!el) return;
     const onKey = (e: KeyboardEvent) => {
+      const v = viewRef.current;
+      const nudge = (nx: number, ny: number) => {
+        const c = clampPan(nx, ny, v.zoom);
+        v.panX = c.x;
+        v.panY = c.y;
+        applyView();
+      };
       if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(1.3); }
       else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomAt(1 / 1.3); }
       else if (e.key === "0") { e.preventDefault(); resetView(); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); setPan((p) => clampPan({ x: p.x - 60, y: p.y })); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); setPan((p) => clampPan({ x: p.x + 60, y: p.y })); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); setPan((p) => clampPan({ x: p.x, y: p.y - 60 })); }
-      else if (e.key === "ArrowDown") { e.preventDefault(); setPan((p) => clampPan({ x: p.x, y: p.y + 60 })); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); nudge(v.panX - 60, v.panY); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); nudge(v.panX + 60, v.panY); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); nudge(v.panX, v.panY - 60); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); nudge(v.panX, v.panY + 60); }
     };
     el.addEventListener("keydown", onKey);
     return () => el.removeEventListener("keydown", onKey);
-  }, [panZoom, zoomAt, clampPan, resetView]);
+  }, [panZoom, zoomAt, clampPan, resetView, applyView]);
 
   const p = useMemo(() => {
     const pk = pickupId ? getLocation(pickupId) : undefined;
@@ -272,13 +347,12 @@ export function CampusMap({
     <div className={`relative h-full w-full overflow-hidden ${className}`}>
       <svg
         ref={ref}
-        viewBox={`${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${view.h.toFixed(2)}`}
+        viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="xMidYMid meet"
         className={`absolute inset-0 h-full w-full ${panZoom ? "cursor-grab active:cursor-grabbing" : ""}`}
         style={{ opacity: inView ? 1 : 0, transition: "opacity 900ms var(--ease-paper)" }}
         role="img"
         aria-label="中国人民大学中关村校区地图"
-        onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -599,18 +673,21 @@ export function CampusMap({
                 −
               </button>
             </div>
-            {zoom > ZOOM_MIN + 0.01 && (
-              <button
-                type="button"
-                aria-label="复位"
-                onClick={resetView}
-                className="border border-ink/25 bg-paper/92 px-2 py-1 font-mono-ui text-[8.5px] uppercase tracking-[0.16em] text-ink-2 backdrop-blur-sm transition-colors hover:bg-ink hover:text-paper"
-              >
-                Reset
-              </button>
-            )}
-            <span className="font-mono-ui text-[8.5px] tracking-[0.12em] text-ink-3">
-              {Math.round(zoom * 100)}%
+            <button
+              ref={resetBtnRef}
+              type="button"
+              aria-label="复位"
+              hidden
+              onClick={resetView}
+              className="border border-ink/25 bg-paper/92 px-2 py-1 font-mono-ui text-[8.5px] uppercase tracking-[0.16em] text-ink-2 backdrop-blur-sm transition-colors hover:bg-ink hover:text-paper"
+            >
+              Reset
+            </button>
+            <span
+              ref={zoomLabelRef}
+              className="font-mono-ui text-[8.5px] tracking-[0.12em] text-ink-3"
+            >
+              100%
             </span>
           </div>
 
