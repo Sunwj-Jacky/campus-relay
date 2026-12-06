@@ -111,6 +111,65 @@ body {
   overflow-x: hidden;
 }
 
+/* ============================================================
+   移动端基础基建
+   ------------------------------------------------------------
+   桌面端样式完全不变；以下规则只在窄屏生效。
+   ============================================================ */
+
+/* 刘海屏 / 底部横条安全区 */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 移动端底部留白：避免被固定元素遮挡 */
+.safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+/* 隐藏滚动条但保留滚动能力 —— 用于横向筛选条 */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ============================================================
+   移动端最小字号
+   ------------------------------------------------------------
+   设计语言里大量使用 8~9.5px 的等宽小标签（栏目编号、
+   时间戳、字段名）。这些在 390px 手机屏上几乎无法辨认，
+   统一在窄屏提升到 10px；桌面端完全不受影响。
+   ============================================================ */
+@media (max-width: 639px) {
+  .text-\[8px\],
+  .text-\[8\.5px\],
+  .text-\[9px\],
+  .text-\[9\.5px\] {
+    font-size: 10px;
+  }
+}
+
+/* 横向滑动的通用容器 */
+.scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+/* 触摸设备上取消 hover 时的位移与过渡抖动 */
+@media (hover: none) {
+  .touch-safe {
+    transition-duration: 120ms;
+  }
+}
+
 /* 纸张纹理：叠加细颗粒 + 斜向织理 */
 body::before {
   content: "";

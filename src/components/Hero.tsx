@@ -47,7 +47,7 @@ export function Hero() {
             </span>
           </motion.div>
 
-          <h1 className="font-display text-[clamp(2.6rem,6.4vw,5.6rem)] leading-[1.02] tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(2.1rem,8.5vw,5.6rem)] leading-[1.02] tracking-[-0.035em] sm:text-[clamp(2.6rem,6.4vw,5.6rem)]">
             <motion.span
               className="block"
               initial={{ opacity: 0, y: 34, filter: "blur(10px)" }}
@@ -86,7 +86,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.66 }}
-            className="mt-8 max-w-[30rem] text-[15px] leading-[1.95] text-ink-2 text-pretty"
+            className="mt-6 max-w-[22rem] text-[14.5px] leading-[1.8] text-ink-2 text-pretty sm:mt-8 sm:max-w-[30rem] sm:text-[15px] sm:leading-[1.95]"
           >
             从一份文件、一袋书，到一件临时需要送达的东西。
             发布委托，让路过的人帮你完成下一段路。
@@ -96,10 +96,10 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.8 }}
-            className="mt-10 flex flex-wrap items-center gap-3"
+            className="mt-8 flex flex-col items-stretch gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center"
           >
             <Link href="/publish"
-              className="group relative inline-flex items-center gap-3 overflow-hidden bg-ink px-7 py-4 font-sans text-[14px] text-paper"
+              className="group relative inline-flex items-center justify-center gap-3 overflow-hidden bg-ink px-5 py-3.5 font-sans text-[13.5px] text-paper sm:px-7 sm:py-4 sm:text-[14px]"
             >
               <span className="absolute inset-0 origin-bottom scale-y-0 bg-brick transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
               <span className="relative z-10">发布一份委托</span>
@@ -108,7 +108,7 @@ export function Hero() {
               </span>
             </Link>
             <Link href="/hall"
-              className="inline-flex items-center gap-3 border border-ink/30 px-7 py-4 font-sans text-[14px] text-ink transition-colors duration-400 hover:border-ink hover:bg-ink hover:text-paper"
+              className="inline-flex items-center justify-center gap-3 border border-ink/30 px-5 py-3.5 font-sans text-[13.5px] text-ink transition-colors duration-400 hover:border-ink hover:bg-ink hover:text-paper sm:px-7 sm:py-4 sm:text-[14px]"
             >
               查看附近任务
               <span className="font-mono-ui text-[11px] opacity-45">⌖</span>
@@ -120,17 +120,17 @@ export function Hero() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 1 }}
-            className="mt-14 grid max-w-[34rem] grid-cols-3 gap-6 border-t border-line pt-7"
+            className="mt-9 grid max-w-[34rem] grid-cols-3 gap-3 border-t border-line pt-5 sm:mt-14 sm:gap-6 sm:pt-7"
           >
             {[
               { k: "2,000", l: "在册委托", s: "Task" },
               { k: "87", l: "校园地点", s: "Locations" },
               { k: "500", l: "注册同学", s: "Students" },
             ].map((s) => (
-              <div key={s.l}>
-                <div className="font-display text-[26px] leading-none text-ink">{s.k}</div>
-                <div className="mt-2 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">{s.l}</div>
-                <div className="font-mono-ui text-[8.5px] uppercase tracking-[0.18em] text-ink-3/55">{s.s}</div>
+              <div key={s.l} className="min-w-0">
+                <div className="font-display text-[clamp(20px,6vw,26px)] leading-none text-ink">{s.k}</div>
+                <div className="mt-2 font-mono-ui text-[9px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9.5px] sm:tracking-[0.2em]">{s.l}</div>
+                <div className="font-mono-ui text-[8.5px] uppercase tracking-[0.12em] text-ink-3/55 sm:tracking-[0.18em]">{s.s}</div>
               </div>
             ))}
           </motion.div>
@@ -169,11 +169,11 @@ export function Hero() {
             initial={{ opacity: 0, y: 30, rotate: 4 }}
             animate={{ opacity: 1, y: 0, rotate: -2.5 }}
             transition={{ duration: 1.1, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute -bottom-8 left-[-30px] z-20 hidden w-[268px] lg:block"
+            className="absolute -bottom-5 left-3 z-20 w-[230px] sm:-bottom-8 sm:left-[-30px] sm:w-[268px] lg:block"
           >
             <div className="ticket-real aspect-[16/9] w-full overflow-hidden bg-[#f7e6b4]/85 backdrop-blur-[3px] [--ticket-bg:#f7e6b4]">
-              {/* 左侧主券 */}
-              <div className="relative flex h-full flex-col justify-between pl-[7%] pr-[27%]">
+              {/* 左侧主券 —— 移动端隐藏副券后不再需要右侧留白 */}
+              <div className="relative flex h-full flex-col justify-between pl-[7%] pr-[27%] sm:pr-[27%] max-sm:pr-[5%]">
                 {/* 顶部：品牌 + 单号 —— 单号不再贴右边缘，整体左移 */}
                 <div className="flex items-baseline gap-4 pt-[9%]">
                   <span className="font-mono-ui text-[9px] uppercase leading-none tracking-[0.2em] text-ink-2">
@@ -222,8 +222,8 @@ export function Hero() {
                 </div>
               </div>
 
-              {/* 右侧副券（存根） */}
-              <div className="ticket-stub absolute inset-y-0 right-0 flex w-[27%] flex-col items-center justify-between py-[11%]">
+              {/* 右侧副券（存根）—— 移动端票据较窄，隐藏副券以保证主券可读 */}
+              <div className="ticket-stub absolute inset-y-0 right-0 hidden w-[27%] flex-col items-center justify-between py-[11%] sm:flex">
                 <div className="font-mono-ui text-[8px] uppercase leading-none tracking-[0.16em] text-ink-2">
                   Stub
                 </div>

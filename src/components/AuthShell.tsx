@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Stamp, Tag } from "@/components/ui";
+import { useSession } from "@/lib/auth";
+import { login as doLogin, register as doRegister } from "@/lib/auth-service";
 
 /* ============================================================
    登录 / 注册 —— 校园地图 + 票据视觉语言
+   密码校验使用 PBKDF2-SHA256（120000 次迭代），与 MySQL 中的
+   password_hash 格式完全一致，后端接入后仅需替换数据来源。
    ============================================================ */
 
 const DEMO_ACCOUNTS = [
@@ -16,15 +21,82 @@ const DEMO_ACCOUNTS = [
   { role: "管理员", id: "admin_zyc", name: "张奕驰", pwd: "sjk100" },
 ];
 
+type Status =
+  | { kind: "idle" }
+  | { kind: "working"; text: string }
+  | { kind: "error"; text: string }
+  | { kind: "ok"; text: string };
+
 export function AuthShell({ mode }: { mode: "login" | "register" }) {
   const [tab, setTab] = useState<"login" | "register">(mode);
+  const [name, setName] = useState("");
   const [id, setId] = useState("");
   const [pwd, setPwd] = useState("");
+  const [pwd2, setPwd2] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  const router = useRouter();
+  const { login: startSession, user, ready } = useSession();
 
   const isLogin = tab === "login";
+
+  /** 提交处理 */
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setStatus({ kind: "working", text: "正在核验…" });
+
+    if (isLogin) {
+      const res = await doLogin(id, pwd);
+      if (!res.ok) {
+        setStatus({ kind: "error", text: res.error });
+        return;
+      }
+      startSession(res.user);
+      setStatus({ kind: "ok", text: `欢迎回来，${res.user.name}` });
+      // 管理员进入管理台，学生进入委托大厅
+      setTimeout(() => {
+        router.push(res.user.role === "admin" ? "/admin" : "/hall");
+      }, 700);
+      return;
+    }
+
+    const res = await doRegister({
+      name,
+      studentId: id,
+      password: pwd,
+      confirmPassword: pwd2,
+    });
+    if (!res.ok) {
+      setStatus({ kind: "error", text: res.error });
+      return;
+    }
+    startSession(res.user);
+    setStatus({ kind: "ok", text: `注册成功，欢迎 ${res.user.name}` });
+    setTimeout(() => router.push("/hall"), 700);
+  }
+
+  /** 已登录时直接跳转 */
+  if (ready && user) {
+    return (
+      <main className="flex min-h-svh items-center justify-center bg-paper px-5">
+        <div className="text-center">
+          <Stamp text="SIGNED IN" color="var(--color-forest)" rot={-6} />
+          <h1 className="mt-7 font-display text-[26px]">你已经登录了</h1>
+          <p className="mt-3 text-[13px] text-ink-3">
+            当前账号 {user.id} · {user.name}
+          </p>
+          <Link
+            href={user.role === "admin" ? "/admin" : "/hall"}
+            className="mt-8 inline-block bg-ink px-7 py-3 font-sans text-[13.5px] text-paper"
+          >
+            继续浏览 →
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="grid min-h-svh grid-cols-1 lg:grid-cols-[1fr_1fr]">
@@ -116,12 +188,34 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
         <div className="paper-grid-fine pointer-events-none absolute inset-0 opacity-50" />
 
         <div className="relative w-full max-w-[420px]">
+          {/* 移动端顶部 logo */}
+          <Link
+            href="/"
+            className="mb-10 flex items-center gap-2.5 lg:hidden"
+          >
+            <svg width="30" height="30" viewBox="0 0 30 30" className="shrink-0">
+              <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.45" />
+              <circle cx="15" cy="15" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.7" />
+              <path d="M15 2 v26 M2 15 h26" stroke="currentColor" strokeWidth="0.7" opacity="0.35" />
+              <circle cx="15" cy="15" r="2.4" fill="var(--color-brick)" />
+            </svg>
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-[17px]">校园接力</span>
+              <span className="font-mono-ui text-[8.5px] uppercase tracking-[0.28em] opacity-55">
+                Campus Relay
+              </span>
+            </span>
+          </Link>
+
           {/* 切换 */}
           <div className="mb-9 flex gap-6 border-b border-line">
             {(["login", "register"] as const).map((k) => (
               <button
                 key={k}
-                onClick={() => setTab(k)}
+                onClick={() => {
+                  setTab(k);
+                  setStatus({ kind: "idle" });
+                }}
                 className={`relative pb-3 font-sans text-[14px] transition-colors ${
                   tab === k ? "text-ink" : "text-ink-3 hover:text-ink-2"
                 }`}
@@ -153,18 +247,12 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                 {isLogin ? "登录后继续你的校园接力" : "一个学号，发布与接单都可以"}
               </p>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setSent(true);
-                }}
-                className="mt-9 space-y-5"
-              >
+              <form onSubmit={handleSubmit} className="mt-9 space-y-5">
                 {!isLogin && (
                   <Field
                     label="姓名"
-                    value={id}
-                    onChange={setId}
+                    value={name}
+                    onChange={setName}
                     placeholder="真实姓名"
                     focused={focused === "name"}
                     onFocus={() => setFocused("name")}
@@ -176,7 +264,10 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                 <Field
                   label={isLogin ? "学号 / 管理员账号" : "学号"}
                   value={id}
-                  onChange={setId}
+                  onChange={(v) => {
+                    setId(v);
+                    if (status.kind !== "idle") setStatus({ kind: "idle" });
+                  }}
                   placeholder={isLogin ? "S000001" : "S000001"}
                   focused={focused === "id"}
                   onFocus={() => setFocused("id")}
@@ -206,7 +297,10 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                     <input
                       type={showPwd ? "text" : "password"}
                       value={pwd}
-                      onChange={(e) => setPwd(e.target.value)}
+                      onChange={(e) => {
+                        setPwd(e.target.value);
+                        if (status.kind !== "idle") setStatus({ kind: "idle" });
+                      }}
                       onFocus={() => setFocused("pwd")}
                       onBlur={() => setFocused(null)}
                       placeholder="••••••••"
@@ -224,6 +318,38 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                 </div>
 
                 {!isLogin && (
+                  <div>
+                    <div className="mb-2 flex items-baseline justify-between">
+                      <label className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+                        确认密码
+                      </label>
+                      <span className="font-mono-ui text-[9.5px] text-ink-3/70">
+                        至少 8 位，含字母与数字
+                      </span>
+                    </div>
+                    <div
+                      className={`border-b bg-transparent transition-colors ${
+                        focused === "pwd2" ? "border-brick" : "border-ink/25"
+                      }`}
+                    >
+                      <input
+                        type={showPwd ? "text" : "password"}
+                        value={pwd2}
+                        onChange={(e) => {
+                          setPwd2(e.target.value);
+                          if (status.kind !== "idle") setStatus({ kind: "idle" });
+                        }}
+                        onFocus={() => setFocused("pwd2")}
+                        onBlur={() => setFocused(null)}
+                        placeholder="••••••••"
+                        autoComplete="new-password"
+                        className="w-full bg-transparent py-2.5 font-mono-ui text-[15px] tracking-widest outline-none placeholder:text-ink-3/45"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {!isLogin && (
                   <div className="flex items-start gap-2.5 pt-1">
                     <input
                       type="checkbox"
@@ -236,30 +362,51 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                   </div>
                 )}
 
+                {/* 状态提示 */}
+                <AnimatePresence>
+                  {status.kind !== "idle" && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className={`flex items-start gap-2 border px-3 py-2.5 font-mono-ui text-[11px] leading-relaxed ${
+                        status.kind === "error"
+                          ? "border-brick/40 bg-brick/8 text-brick"
+                          : status.kind === "ok"
+                            ? "border-forest/40 bg-forest/8 text-forest"
+                            : "border-line bg-paper-2/40 text-ink-3"
+                      }`}
+                    >
+                      <span className="shrink-0">
+                        {status.kind === "error" ? "✕" : status.kind === "ok" ? "✓" : "⋯"}
+                      </span>
+                      <span>{status.text}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 <button
                   type="submit"
-                  className="group relative w-full overflow-hidden bg-ink py-3.5 font-sans text-[14px] text-paper transition-colors hover:text-ink"
+                  disabled={status.kind === "working"}
+                  className="group relative w-full overflow-hidden bg-ink py-3.5 font-sans text-[14px] text-paper transition-colors hover:text-ink disabled:opacity-60"
                 >
                   <span className="absolute inset-0 origin-bottom scale-y-0 bg-mustard transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
                   <span className="relative z-10">
-                    {sent ? "已提交 · 正在核验" : isLogin ? "登录" : "注册并进入"}
+                    {status.kind === "working"
+                      ? "正在核验…"
+                      : isLogin
+                        ? "登录"
+                        : "注册并进入"}
                   </span>
                 </button>
 
-                <div className="flex items-center gap-3 pt-1">
-                  <span className="h-px flex-1 bg-line" />
-                  <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">
-                    或
-                  </span>
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-
-                <button
-                  type="button"
-                  className="w-full border border-ink/25 py-3 font-sans text-[13.5px] transition-colors hover:border-ink hover:bg-paper-2"
-                >
-                  使用校园邮箱验证码登录
-                </button>
+                {/* 密码规则提示 */}
+                {!isLogin && (
+                  <p className="font-mono-ui text-[10px] leading-[1.9] text-ink-3/75">
+                    密码经 PBKDF2-SHA256（120000 次迭代）加盐存储，
+                    格式与后端数据库一致，平台不保存明文。
+                  </p>
+                )}
               </form>
 
               {/* 测试账号 */}
@@ -275,6 +422,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                       onClick={() => {
                         setId(a.id);
                         setPwd(a.pwd);
+                        setStatus({ kind: "idle" });
                       }}
                       className="flex w-full items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-paper"
                     >
@@ -292,7 +440,10 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
               <p className="mt-7 text-center text-[12.5px] text-ink-3">
                 {isLogin ? "还没有账户？" : "已经有账号了？"}{" "}
                 <button
-                  onClick={() => setTab(isLogin ? "register" : "login")}
+                  onClick={() => {
+                    setTab(isLogin ? "register" : "login");
+                    setStatus({ kind: "idle" });
+                  }}
                   className="underline-sweep text-brick"
                 >
                   {isLogin ? "立即注册" : "去登录"}

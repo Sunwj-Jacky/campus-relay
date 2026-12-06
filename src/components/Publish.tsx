@@ -55,24 +55,24 @@ export function Publish() {
       <div className="mx-auto max-w-[1700px] px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
           <div>
-            <h1 className="font-display text-[26px] leading-none">发布委托</h1>
-            <div className="mt-1.5 font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+            <h1 className="font-display text-[22px] leading-none sm:text-[26px]">发布委托</h1>
+            <div className="mt-1.5 font-mono-ui text-[10.5px] uppercase tracking-[0.14em] text-ink-3 sm:text-[10px] sm:tracking-[0.2em]">
               New commission · 一次四步
             </div>
           </div>
 
-          {/* 步骤条 */}
-          <div className="flex items-center gap-1">
+          {/* 步骤条 —— 移动端横向滚动，避免溢出 */}
+          <div className="no-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {STEPS.map((s, i) => (
               <button
                 key={s.key}
                 onClick={() => setStep(i)}
-                className={`group flex items-center gap-2 px-2.5 py-2 transition-colors ${
+                className={`group flex shrink-0 items-center gap-2 px-2 py-2 transition-colors ${
                   i === step ? "text-ink" : "text-ink-3 hover:text-ink-2"
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full font-mono-ui text-[10px] transition-colors ${
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono-ui text-[10px] transition-colors ${
                     i === step
                       ? "bg-brick text-paper"
                       : i < step
@@ -82,8 +82,10 @@ export function Publish() {
                 >
                   {i < step ? "✓" : s.n}
                 </span>
-                <span className="font-sans text-[12.5px]">{s.label}</span>
-                <span className="font-mono-ui text-[9px] uppercase tracking-[0.14em] opacity-55">{s.en}</span>
+                <span className="whitespace-nowrap font-sans text-[12.5px]">{s.label}</span>
+                <span className="hidden whitespace-nowrap font-mono-ui text-[9px] uppercase tracking-[0.14em] opacity-55 sm:inline">
+                  {s.en}
+                </span>
               </button>
             ))}
           </div>
@@ -91,7 +93,7 @@ export function Publish() {
 
         <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1fr_400px]">
           {/* 左：表单 */}
-          <div className="min-h-[560px] border border-ink/15 bg-paper p-6 sm:p-8">
+          <div className="min-h-0 border border-ink/15 bg-paper p-4 sm:min-h-[560px] sm:p-8">
             <AnimatePresence mode="wait">
               {/* ---------- 发布成功 ---------- */}
               {published && (
@@ -203,9 +205,9 @@ export function Publish() {
                           transition={{ duration: 0.3 }}
                           className="border border-line bg-paper-2/30 p-4"
                         >
-                          <div className="flex items-start gap-4">
+                          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                             {/* 图片 */}
-                            <label className="group relative flex h-[84px] w-[84px] shrink-0 cursor-pointer items-center justify-center border border-dashed border-ink/25 bg-paper transition-colors hover:border-brick">
+                            <label className="group relative flex h-[72px] w-[72px] shrink-0 cursor-pointer items-center justify-center border border-dashed border-ink/25 bg-paper transition-colors hover:border-brick sm:h-[84px] sm:w-[84px]">
                               {it.image ? (
                                 // 用户本地选择的图片，blob: URL 无法被 next/image 优化
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -250,14 +252,14 @@ export function Publish() {
                                     )
                                   }
                                   placeholder="物品名称，如：线性代数教材"
-                                  className="flex-1 border-b border-ink/20 bg-transparent py-1.5 font-sans text-[14px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
+                                  className="flex-1 border-b border-ink/20 bg-transparent py-2 font-sans text-[14px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
                                 />
                                 {items.length > 1 && (
                                   <button
                                     onClick={() =>
                                       setItems((prev) => prev.filter((p) => p.id !== it.id))
                                     }
-                                    className="font-mono-ui text-[10px] text-ink-3 transition-colors hover:text-brick"
+                                    className="-mr-1 shrink-0 px-2 py-2 font-mono-ui text-[10.5px] text-ink-3 transition-colors hover:text-brick"
                                   >
                                     移除
                                   </button>
@@ -276,7 +278,7 @@ export function Publish() {
                                         ),
                                       )
                                     }
-                                    className={`rounded-full border px-2.5 py-1 font-sans text-[11px] transition-all duration-300 ${
+                                    className={`min-h-[34px] rounded-full border px-3 py-1.5 font-sans text-[11.5px] transition-all duration-300 ${
                                       it.category === c
                                         ? "border-brick bg-brick/12 text-brick"
                                         : "border-line text-ink-3 hover:border-ink/40"
@@ -435,14 +437,14 @@ export function Publish() {
                   exit={{ opacity: 0, x: -24 }}
                   transition={{ duration: 0.35 }}
                 >
-                  <h2 className="font-display text-[21px]">报酬</h2>
-                  <p className="mt-1.5 text-[12.5px] text-ink-3">
+                  <h2 className="font-display text-[18px] sm:text-[21px]">报酬</h2>
+                  <p className="mt-1.5 text-[13px] text-ink-3">
                     由你自己定。发布后这笔钱会从可用余额转入冻结余额，有人接单才算兑现。
                   </p>
 
-                  <div className="mt-8 flex items-baseline gap-2">
-                    <span className="font-display text-[26px] text-brick">¥</span>
-                    <span className="font-display text-[64px] leading-none text-brick">
+                  <div className="mt-6 flex items-baseline gap-2 sm:mt-8">
+                    <span className="font-display text-[22px] text-brick sm:text-[26px]">¥</span>
+                    <span className="font-display text-[clamp(40px,14vw,64px)] leading-none text-brick">
                       {reward}
                     </span>
                     <span className="font-mono-ui text-[12px] text-ink-3">模拟币</span>
@@ -454,9 +456,9 @@ export function Publish() {
                     max={20}
                     value={reward}
                     onChange={(e) => setReward(Number(e.target.value))}
-                    className="mt-6 w-full accent-[#C86F58]"
+                    className="mt-6 h-11 w-full accent-[#C86F58]"
                   />
-                  <div className="mt-2 flex justify-between font-mono-ui text-[10px] text-ink-3">
+                  <div className="mt-1 flex justify-between font-mono-ui text-[10px] text-ink-3">
                     <span>1</span>
                     <span>5</span>
                     <span>10</span>
@@ -470,7 +472,7 @@ export function Publish() {
                       <button
                         key={v}
                         onClick={() => setReward(v)}
-                        className={`border px-3.5 py-1.5 font-mono-ui text-[12px] transition-all duration-300 ${
+                        className={`min-h-[40px] border px-4 py-2 font-mono-ui text-[12.5px] transition-all duration-300 sm:min-h-0 sm:px-3.5 sm:py-1.5 sm:text-[12px] ${
                           reward === v
                             ? "border-brick bg-brick/12 text-brick"
                             : "border-line text-ink-3 hover:border-ink/40"
@@ -508,18 +510,18 @@ export function Publish() {
 
             {/* 导航 */}
             {!published && (
-            <div className="mt-9 flex items-center justify-between border-t border-line pt-6">
+            <div className="mt-9 flex items-center justify-between gap-3 border-t border-line pt-6">
               <button
                 onClick={back}
                 disabled={step === 0}
-                className="font-sans text-[13px] text-ink-3 transition-colors enabled:hover:text-ink disabled:opacity-30"
+                className="-ml-2 min-h-[44px] px-2 font-sans text-[13px] text-ink-3 transition-colors enabled:hover:text-ink disabled:opacity-30"
               >
                 ← 上一步
               </button>
               {step < 3 ? (
                 <button
                   onClick={next}
-                  className="group relative overflow-hidden bg-ink px-7 py-3 font-sans text-[13.5px] text-paper"
+                  className="group relative overflow-hidden bg-ink px-5 py-3 font-sans text-[13.5px] text-paper sm:px-7"
                 >
                   <span className="absolute inset-0 origin-bottom scale-y-0 bg-brick transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
                   <span className="relative z-10">下一步</span>
@@ -527,7 +529,7 @@ export function Publish() {
               ) : (
                 <button
                   onClick={() => setPublished(true)}
-                  className="group relative overflow-hidden bg-brick px-7 py-3 font-sans text-[13.5px] text-paper"
+                  className="group relative overflow-hidden bg-brick px-5 py-3 font-sans text-[13.5px] text-paper sm:px-7"
                 >
                   <span className="absolute inset-0 origin-bottom scale-y-0 bg-forest transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
                   <span className="relative z-10">确认发布 · 冻结 ¥{reward}</span>
@@ -697,15 +699,15 @@ function LocationPicker({
       {value ? (
         <div className="mt-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-[17px]">{value.name}</span>
+            <span className="min-w-0 truncate font-display text-[16px] sm:text-[17px]">{value.name}</span>
             <button
               onClick={() => onChange(null)}
-              className="font-mono-ui text-[10px] text-ink-3 transition-colors hover:text-brick"
+              className="shrink-0 px-2 py-2 font-mono-ui text-[10.5px] text-ink-3 transition-colors hover:text-brick"
             >
               重选
             </button>
           </div>
-          <div className="mt-1 font-mono-ui text-[9.5px] text-ink-3">
+          <div className="mt-1 font-mono-ui text-[10px] text-ink-3">
             {value.type} · {value.lon.toFixed(4)}°E, {value.lat.toFixed(4)}°N
           </div>
         </div>
@@ -719,7 +721,7 @@ function LocationPicker({
             }}
             onFocus={() => setOpen(true)}
             placeholder="搜索地点或别名，如：图书馆 / 711 / 理科"
-            className="w-full border-b border-ink/25 bg-transparent py-2 font-sans text-[13.5px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
+            className="w-full border-b border-ink/25 bg-transparent py-2.5 font-sans text-[13.5px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
           />
           {open && results.length > 0 && (
             <div className="absolute inset-x-0 top-full z-20 mt-1 border border-line bg-paper shadow-lg">
@@ -749,7 +751,7 @@ function LocationPicker({
         value={detail}
         onChange={(e) => onDetail(e.target.value)}
         placeholder="详细地址（楼层、房间号、交接位置）"
-        className="mt-3 w-full border-b border-ink/20 bg-transparent py-2 font-sans text-[12.5px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-ink"
+        className="mt-3 w-full border-b border-ink/20 bg-transparent py-2.5 font-sans text-[13px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-ink"
       />
     </div>
   );
@@ -771,7 +773,7 @@ function RouteRow({
   return (
     <div className="flex gap-3">
       <span
-        className={`mt-1.5 flex h-3 w-3 shrink-0 items-center justify-center rounded-full text-[7px] text-paper ${
+        className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] text-paper ${
           tone === "brick" ? "bg-brick" : "bg-forest"
         }`}
       >
@@ -816,7 +818,7 @@ function TimeField({
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-3 w-full border-b border-ink/20 bg-transparent py-2 font-mono-ui text-[15px] outline-none transition-colors focus:border-brick"
+        className="mt-3 w-full border-b border-ink/20 bg-transparent py-2.5 font-mono-ui text-[15px] outline-none transition-colors focus:border-brick"
       />
     </div>
   );

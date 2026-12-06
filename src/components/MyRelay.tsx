@@ -77,8 +77,8 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
       <div className="mx-auto max-w-[1700px] px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
           <div>
-            <h1 className="font-display text-[26px] leading-none">我的接力</h1>
-            <div className="mt-1.5 font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+            <h1 className="font-display text-[22px] leading-none sm:text-[26px]">我的接力</h1>
+            <div className="mt-1.5 font-mono-ui text-[10.5px] uppercase tracking-[0.12em] text-ink-3 sm:text-[10px] sm:tracking-[0.2em]">
               My relay board · {studentId}
               {me ? ` · ${me.name}` : ""}
             </div>
@@ -91,7 +91,7 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
                   setTab(k);
                   setSel(null);
                 }}
-                className={`relative px-5 py-2 font-sans text-[13px] transition-colors ${
+                className={`relative min-h-[40px] px-4 py-2 font-sans text-[13px] transition-colors sm:px-5 ${
                   tab === k ? "text-ink" : "text-ink-3 hover:text-ink-2"
                 }`}
               >
@@ -188,7 +188,7 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
                           </div>
                         ))}
                       </div>
-                      <div className="mt-1.5 flex justify-between font-mono-ui text-[8.5px] text-ink-3">
+                      <div className="mt-1.5 flex justify-between font-mono-ui text-[9.5px] text-ink-3">
                         <span>已接单</span>
                         <span>取物</span>
                         <span>取到</span>
@@ -198,7 +198,7 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
                       </div>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-3 font-mono-ui text-[9.5px] text-ink-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-ui text-[10px] text-ink-3">
                       <span>接单 {a.acceptedAt}</span>
                       {a.pickedUpAt && <span>取物 {a.pickedUpAt}</span>}
                       {a.endedAt && <span>结束 {a.endedAt}</span>}
@@ -215,34 +215,34 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
                 { l: "准时率", v: `${stats.onTimeRate}%`, c: "text-brick" },
                 { l: "累计报酬", v: `¥${stats.earned}`, c: "text-mustard-deep" },
               ].map((s) => (
-                <div key={s.l} className="bg-paper px-4 py-3.5">
-                  <div className="font-mono-ui text-[9px] uppercase tracking-[0.18em] text-ink-3">
+                <div key={s.l} className="bg-paper px-3 py-3 sm:px-4 sm:py-3.5">
+                  <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9px] sm:tracking-[0.18em]">
                     {s.l}
                   </div>
-                  <div className={`mt-1 font-display text-[22px] leading-none ${s.c}`}>{s.v}</div>
+                  <div className={`mt-1 font-display text-[19px] leading-none sm:text-[22px] ${s.c}`}>{s.v}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="relative h-[420px] overflow-hidden border border-ink/15 xl:sticky xl:top-20 xl:h-[calc(100svh-11rem)]">
+          <div className="relative h-[260px] overflow-hidden border border-ink/15 sm:h-[340px] xl:sticky xl:top-20 xl:h-[calc(100svh-11rem)]">
             <CampusMap
               pickupId={task?.pickupId}
               deliveryId={task?.deliveryId}
               showRoute
               showBubbles
             />
-            <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1.5">
-              <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-paper">
+            <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 sm:left-4 sm:top-4">
+              <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[10px] uppercase tracking-[0.14em] text-paper sm:text-[9.5px] sm:tracking-[0.2em]">
                 我的路线
               </div>
-              <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9px] text-ink-3 backdrop-blur-sm">
+              <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9.5px] text-ink-3 backdrop-blur-sm">
                 橙点取物 · 绿点送达
               </div>
             </div>
             {task && currentAcc && (
-              <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-3 bg-ink/92 px-4 py-3 backdrop-blur-sm">
-                <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.18em] text-paper/45">
+              <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-2 bg-ink/92 px-3 py-2.5 backdrop-blur-sm sm:bottom-4 sm:left-4 sm:right-4 sm:gap-3 sm:px-4 sm:py-3">
+                <span className="font-mono-ui text-[10px] uppercase tracking-[0.14em] text-paper/45 sm:text-[9.5px] sm:tracking-[0.18em]">
                   当前
                 </span>
                 <span className="font-sans text-[12.5px] text-paper">{task.title}</span>

@@ -177,6 +177,8 @@ export interface Student {
   publishedCount: number;
   acceptedCount: number;
   completedCount: number;
+  /** PBKDF2-SHA256 哈希，格式 pbkdf2_sha256$iterations$hex_salt$hex_digest */
+  passwordHash?: string;
 }
 
 export interface Review {
@@ -214,6 +216,8 @@ export interface Admin {
   id: number;
   username: string;
   name: string;
+  /** PBKDF2-SHA256 哈希，格式同 Student.passwordHash */
+  passwordHash?: string;
 }
 
 /* ============================================================
@@ -253,6 +257,12 @@ export function getTask(id?: number | null): RelayTask | undefined {
 export function getStudent(id?: string | null): Student | undefined {
   if (!id) return undefined;
   return studentIndex.get(id);
+}
+
+/** 按管理员用户名查找（登录用） */
+export function getAdmin(username?: string | null): Admin | undefined {
+  if (!username) return undefined;
+  return ADMINS.find((a) => a.username === username);
 }
 
 export function getZone(key?: string | null): Zone | undefined {

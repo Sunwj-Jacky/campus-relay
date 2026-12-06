@@ -14,16 +14,16 @@ export function Discovery() {
   const sorted = [...TASKS].sort((a, b) => b.reward - a.reward);
 
   return (
-    <section className="relative py-24 lg:py-32">
+    <section className="relative py-16 sm:py-20 lg:py-32">
       <div className="tint-paper pointer-events-none absolute inset-0" />
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <Reveal>
           <SectionNum n="04" label="平台上正在发生什么" en="Whats happening" />
         </Reveal>
 
-        <div className="mt-8 grid grid-cols-1 items-end gap-8 lg:grid-cols-[1fr_auto]">
+        <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
           <Reveal delay={0.1}>
-            <h2 className="max-w-[26ch] font-display text-[clamp(1.9rem,4vw,3.2rem)] leading-[1.16] tracking-tight text-balance">
+            <h2 className="max-w-[26ch] font-display text-[clamp(1.7rem,7vw,3.2rem)] leading-[1.16] tracking-tight text-balance sm:text-[clamp(1.9rem,4vw,3.2rem)]">
               每一笔需求，
               <br />
               <SpringWord color="var(--color-brick)">都是有人在等。</SpringWord>
@@ -36,15 +36,15 @@ export function Discovery() {
           </Reveal>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <div className="mt-9 grid grid-cols-1 gap-5 sm:mt-14 lg:grid-cols-[1.35fr_1fr]">
           <Reveal>
-            <div className="relative h-[440px] overflow-hidden border border-ink/15 bg-paper sm:h-[540px]">
+            <div className="relative h-[300px] overflow-hidden border border-ink/15 bg-paper sm:h-[440px] lg:h-[540px]">
               <CampusMap showBubbles interactive onBubbleClick={setActive} highlightZone={active} />
-              <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1.5">
-                <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-paper">
+              <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 sm:left-4 sm:top-4">
+                <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[10px] uppercase tracking-[0.14em] text-paper sm:text-[9.5px] sm:tracking-[0.2em]">
                   Campus / 待接委托
                 </div>
-                <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9px] text-ink-3 backdrop-blur-sm">
+                <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9.5px] text-ink-3 backdrop-blur-sm">
                   87 个地点 · 10 个聚合区域
                 </div>
               </div>
@@ -79,24 +79,24 @@ export function Discovery() {
                       className="absolute left-0 top-0 h-full w-[3px] origin-top scale-y-0 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100"
                       style={{ background: zoneColor(t.zone).dot }}
                     />
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start justify-between gap-2 sm:gap-4">
                       <div className="min-w-0">
                         <div className="font-sans text-[13.5px] leading-snug transition-colors group-hover:text-brick">
                           {t.title}
                         </div>
-                        <div className="mt-1.5 flex items-center gap-1.5 font-mono-ui text-[9.5px] text-ink-3">
-                          <span className="text-brick">取</span>
-                          <span className="truncate">{getLocation(t.pickupId)?.name}</span>
-                          <span className="text-ink-3/50">→</span>
-                          <span className="text-forest">送</span>
-                          <span className="truncate">{getLocation(t.deliveryId)?.name}</span>
+                        <div className="mt-1.5 flex items-center gap-1.5 font-mono-ui text-[10px] text-ink-3">
+                          <span className="shrink-0 text-brick">取</span>
+                          <span className="min-w-0 truncate">{getLocation(t.pickupId)?.name}</span>
+                          <span className="shrink-0 text-ink-3/50">→</span>
+                          <span className="shrink-0 text-forest">送</span>
+                          <span className="min-w-0 truncate">{getLocation(t.deliveryId)?.name}</span>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="font-display text-[22px] leading-none text-brick">
+                        <div className="font-display text-[19px] leading-none text-brick sm:text-[22px]">
                           ¥{t.reward}
                         </div>
-                        <div className="mt-1 font-mono-ui text-[9px] text-ink-3">{t.deadline}</div>
+                        <div className="mt-1 font-mono-ui text-[9.5px] text-ink-3">{t.deadline}</div>
                       </div>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -115,7 +115,7 @@ export function Discovery() {
               </div>
               <div className="border-t border-line p-4">
                 <Link href="/hall"
-                  className="flex items-center justify-center gap-2 border border-ink/25 py-2.5 font-sans text-[12.5px] transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+                  className="flex min-h-[44px] items-center justify-center gap-2 border border-ink/25 px-3 py-3 font-sans text-[13px] transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                 >
                   查看全部 {OPEN_TASKS.length} 单
                   <span className="font-mono-ui text-[10px] opacity-50">→</span>

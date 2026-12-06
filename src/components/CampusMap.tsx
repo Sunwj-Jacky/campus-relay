@@ -659,7 +659,7 @@ export function CampusMap({
                 type="button"
                 aria-label="放大"
                 onClick={() => zoomAt(1.4)}
-                className="flex h-7 w-7 items-center justify-center font-mono-ui text-[14px] leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
+                className="flex h-10 w-10 items-center justify-center font-mono-ui text-[16px] leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
               >
                 +
               </button>
@@ -668,7 +668,7 @@ export function CampusMap({
                 type="button"
                 aria-label="缩小"
                 onClick={() => zoomAt(1 / 1.4)}
-                className="flex h-7 w-7 items-center justify-center font-mono-ui text-[14px] leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
+                className="flex h-10 w-10 items-center justify-center font-mono-ui text-[16px] leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
               >
                 −
               </button>
@@ -679,13 +679,13 @@ export function CampusMap({
               aria-label="复位"
               hidden
               onClick={resetView}
-              className="border border-ink/25 bg-paper/92 px-2 py-1 font-mono-ui text-[8.5px] uppercase tracking-[0.16em] text-ink-2 backdrop-blur-sm transition-colors hover:bg-ink hover:text-paper"
+              className="border border-ink/25 bg-paper/92 px-2 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.12em] text-ink-2 backdrop-blur-sm transition-colors hover:bg-ink hover:text-paper"
             >
               Reset
             </button>
             <span
               ref={zoomLabelRef}
-              className="font-mono-ui text-[8.5px] tracking-[0.12em] text-ink-3"
+              className="font-mono-ui text-[9.5px] tracking-[0.12em] text-ink-3"
             >
               100%
             </span>
@@ -712,7 +712,7 @@ export function CampusMap({
                 className="h-2.5 w-2.5 shrink-0 rounded-[1px] border"
                 style={{ background: it.fill, borderColor: it.stroke }}
               />
-              <span className="font-sans text-[9.5px] text-ink-2">{it.label}</span>
+              <span className="font-sans text-[10px] text-ink-2">{it.label}</span>
             </span>
           ))}
         </div>

@@ -71,7 +71,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
         <div className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="font-mono-ui text-[11px] tracking-[0.2em] text-ink-3">{task.code}</span>
+              <span className="font-mono-ui text-[11px] tracking-[0.12em] text-ink-3 sm:tracking-[0.2em]">{task.code}</span>
               <Tag tone={statusTone(task.status)}>
                 {STATUS_LABEL[task.status]}
               </Tag>
@@ -81,23 +81,23 @@ export function OrderDetail({ task }: { task: RelayTask }) {
             </h1>
           </div>
 
-          <div className="flex items-end gap-6">
+          <div className="flex w-full items-end justify-between gap-4 sm:w-auto sm:gap-6">
             <div className="text-right">
-              <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">报酬</div>
-              <div className="font-display text-[40px] leading-none text-brick">¥{task.reward}</div>
+              <div className="font-mono-ui text-[10px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9.5px] sm:tracking-[0.2em]">报酬</div>
+              <div className="font-display text-[clamp(28px,9vw,40px)] leading-none text-brick">¥{task.reward}</div>
             </div>
             <div className="text-right">
-              <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">截止</div>
-              <div className="font-mono-ui text-[15px] text-ink">{task.deadline}</div>
+              <div className="font-mono-ui text-[10px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9.5px] sm:tracking-[0.2em]">截止</div>
+              <div className="font-mono-ui text-[14px] text-ink sm:text-[15px]">{task.deadline}</div>
             </div>
           </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
           <div className="space-y-5">
-            <div className="relative h-[340px] overflow-hidden border border-ink/15">
+            <div className="relative h-[240px] overflow-hidden border border-ink/15 sm:h-[340px]">
               <CampusMap pickupId={task.pickupId} deliveryId={task.deliveryId} showRoute />
-              <div className="pointer-events-none absolute left-3 top-3 bg-ink/90 px-2.5 py-1 font-mono-ui text-[9px] uppercase tracking-[0.18em] text-paper">
+              <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate bg-ink/90 px-2.5 py-1 font-mono-ui text-[9.5px] uppercase tracking-[0.14em] text-paper">
                 Route · {pickup?.name} → {delivery?.name}
               </div>
             </div>
@@ -109,14 +109,14 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               </div>
               <div className="divide-y divide-line">
                 {task.items.map((it, i) => (
-                  <div key={it.name} className="flex items-start gap-4 px-5 py-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-dashed border-ink/20 bg-paper-2/50">
+                  <div key={it.name} className="flex items-start gap-3 px-4 py-4 sm:gap-4 sm:px-5">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-dashed border-ink/20 bg-paper-2/50 sm:h-16 sm:w-16">
                       <span className="font-mono-ui text-[9px] text-ink-3">无图</span>
                     </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                         <span className="font-mono-ui text-[9.5px] text-ink-3">#{i + 1}</span>
-                        <span className="font-sans text-[14px]">{it.name}</span>
+                        <span className="min-w-0 font-sans text-[14px]">{it.name}</span>
                         <span className="font-mono-ui text-[11px] text-ink-3">×{it.count}</span>
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -178,7 +178,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">Addresses</div>
               <div className="mt-4 space-y-4">
                 <div className="flex gap-3">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brick text-[8px] text-paper">取</span>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brick text-[9px] text-paper">取</span>
                   <div>
                     <div className="font-display text-[15px]">{pickup?.name}</div>
                     <div className="mt-0.5 font-mono-ui text-[10px] text-ink-3">
@@ -189,7 +189,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                 </div>
                 <div className="ml-[7px] h-4 border-l border-dashed border-ink/25" />
                 <div className="flex gap-3">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-forest text-[8px] text-paper">送</span>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-forest text-[9px] text-paper">送</span>
                   <div>
                     <div className="font-display text-[15px]">{delivery?.name}</div>
                     <div className="mt-0.5 font-mono-ui text-[10px] text-ink-3">
@@ -208,7 +208,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                   {acc.evidence.map((e, i) => (
                     <div
                       key={i}
-                      className="flex items-center gap-3 border border-forest/30 bg-forest/6 px-3.5 py-3"
+                      className="flex flex-wrap items-center gap-2 border border-forest/30 bg-forest/6 px-3 py-2.5 sm:flex-nowrap sm:gap-3 sm:px-3.5 sm:py-3"
                     >
                       <svg width="26" height="26" viewBox="0 0 34 34" className="shrink-0">
                         <path
@@ -223,7 +223,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                       <div className="min-w-0 flex-1">
                         <div className="font-sans text-[13px]">
                           {e.stage === "PICKUP" ? "取物凭证" : "送达凭证"}
-                          <span className="ml-2 font-mono-ui text-[9px] text-ink-3">
+                          <span className="mt-0.5 block font-mono-ui text-[9.5px] text-ink-3 sm:ml-2 sm:mt-0 sm:inline">
                             evidence_stage = {e.stage}
                           </span>
                         </div>
@@ -231,7 +231,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                           {e.path}
                         </div>
                       </div>
-                      <Stamp text={e.stage} color="var(--color-forest)" rot={-6} />
+                      <Stamp text={e.stage} color="var(--color-forest)" rot={-6} className="px-2 py-1 text-[9px] sm:px-3 sm:py-1.5 sm:text-[11px]" />
                     </div>
                   ))}
                   {acc.endedAt && (
@@ -249,30 +249,30 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               )}
             </div>
 
-            <div className="border border-ink/15 bg-paper p-5">
+            <div className="border border-ink/15 bg-paper p-4 sm:p-5">
               <div className="font-display text-[15px]">报酬记录</div>
-              <div className="mt-3 space-y-2 font-mono-ui text-[10.5px]">
-                <div className="flex justify-between">
+              <div className="mt-3 space-y-2 font-mono-ui text-[11px]">
+                <div className="flex justify-between gap-3">
                   <span className="text-ink-3">Task.reward 委托报酬</span>
-                  <span className="text-ink-2">¥{task.reward}</span>
+                  <span className="shrink-0 text-ink-2">¥{task.reward}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-ink-3">委托人 {task.publisherId}</span>
-                  <span className="text-ink-2">{publisher?.name ?? "—"}</span>
+                <div className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate text-ink-3">委托人 {task.publisherId}</span>
+                  <span className="shrink-0 text-ink-2">{publisher?.name ?? "—"}</span>
                 </div>
                 {acc ? (
-                  <div className="flex justify-between border-t border-line pt-2">
-                    <span className="text-ink-3">
+                  <div className="flex flex-col gap-0.5 border-t border-line pt-2 sm:flex-row sm:justify-between sm:gap-3">
+                    <span className="min-w-0 text-ink-3">
                       接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
                     </span>
-                    <span className="text-forest">
+                    <span className="shrink-0 text-forest">
                       {acc.endType === "COMPLETED" ? `¥${task.reward} 已结算` : `¥${task.reward} 冻结中`}
                     </span>
                   </div>
                 ) : (
-                  <div className="flex justify-between border-t border-line pt-2">
+                  <div className="flex justify-between gap-3 border-t border-line pt-2">
                     <span className="text-ink-3">接单时锁定金额</span>
-                    <span className="text-forest">¥{task.reward}</span>
+                    <span className="shrink-0 text-forest">¥{task.reward}</span>
                   </div>
                 )}
               </div>
@@ -290,14 +290,14 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               )}
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Link href={`/order/${task.id}`}
-                className="flex-1 bg-ink py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+                className="flex min-h-[46px] flex-1 items-center justify-center bg-ink px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
               >
                 {acc ? "查看凭证与结算" : "我要接这一单"}
               </Link>
               <Link href="/account"
-                className="border border-ink/25 px-4 py-3 font-sans text-[13px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
+                className="flex min-h-[46px] items-center justify-center border border-ink/25 px-4 py-3 font-sans text-[13px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
               >
                 申诉 / 账本
               </Link>

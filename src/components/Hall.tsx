@@ -39,20 +39,20 @@ export function Hall() {
         {/* 顶部工具条 */}
         <div className="flex flex-wrap items-center gap-3 border-b border-line pb-5">
           <div>
-            <h1 className="font-display text-[26px] leading-none">委托大厅</h1>
-            <div className="mt-1.5 font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+            <h1 className="font-display text-[22px] leading-none sm:text-[26px]">委托大厅</h1>
+            <div className="mt-1.5 font-mono-ui text-[10.5px] uppercase tracking-[0.14em] text-ink-3 sm:text-[10px] sm:tracking-[0.2em]">
               中关村校区 · {filtered.length} 单待接
             </div>
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             {/* 品类 */}
             <div className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
                 <button
                   key={f}
                   onClick={() => setCat(f)}
-                  className={`rounded-full border px-3 py-1.5 font-sans text-[12px] transition-all duration-300 ${
+                  className={`min-h-[44px] rounded-full border px-3.5 py-2 font-sans text-[12.5px] transition-all duration-300 sm:min-h-0 sm:py-1.5 sm:text-[12px] ${
                     cat === f
                       ? "border-ink bg-ink text-paper"
                       : "border-line text-ink-3 hover:border-ink/50 hover:text-ink"
@@ -64,15 +64,15 @@ export function Hall() {
             </div>
 
             {/* 报酬筛选 */}
-            <div className="flex items-center gap-2 border-l border-line pl-3">
-              <span className="font-mono-ui text-[10px] uppercase tracking-[0.16em] text-ink-3">
+            <div className="flex items-center gap-1 border-t border-line pt-3 sm:gap-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
+              <span className="font-mono-ui text-[11px] uppercase tracking-[0.1em] text-ink-3 sm:text-[10px] sm:tracking-[0.16em]">
                 报酬 ≥
               </span>
               {[0, 8, 12, 16].map((v) => (
                 <button
                   key={v}
                   onClick={() => setMinReward(v)}
-                  className={`font-mono-ui text-[12px] transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] px-2 font-mono-ui text-[12px] transition-colors sm:min-h-0 sm:min-w-0 sm:px-0 ${
                     minReward === v ? "text-brick" : "text-ink-3 hover:text-ink"
                   }`}
                 >
@@ -86,18 +86,18 @@ export function Hall() {
         {/* 主体 */}
         <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr]">
           {/* 地图 */}
-          <div className="relative h-[440px] overflow-hidden border border-ink/15 bg-paper lg:h-[calc(100svh-11rem)] lg:sticky lg:top-20">
+          <div className="relative h-[280px] overflow-hidden border border-ink/15 bg-paper sm:h-[380px] lg:h-[calc(100svh-11rem)] lg:sticky lg:top-20">
             <CampusMap
               showBubbles
               interactive
               onBubbleClick={(z) => setZone(zone === z ? null : z)}
               highlightZone={hover ?? zone}
             />
-            <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1.5">
-              <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-paper">
+            <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 sm:left-4 sm:top-4">
+              <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[10px] uppercase tracking-[0.14em] text-paper sm:text-[9.5px] sm:tracking-[0.2em]">
                 Campus / 待接委托
               </div>
-              <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9px] text-ink-3 backdrop-blur-sm">
+              <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9.5px] text-ink-3 backdrop-blur-sm">
                 彩色气泡 = 该区域单量
               </div>
             </div>
@@ -246,22 +246,22 @@ function TaskTicket({
           <div className="mt-1.5 font-sans text-[14.5px] leading-snug transition-colors group-hover:text-brick">
             {task.title}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-ui text-[10px] text-ink-3">
-            <span className="flex items-center gap-1.5">
-              <span className="text-brick">取</span>
-              {getLocation(task.pickupId)?.name}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-ui text-[10.5px] text-ink-3">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-brick">取</span>
+              <span className="truncate">{getLocation(task.pickupId)?.name}</span>
             </span>
-            <span className="text-ink-3/40">→</span>
-            <span className="flex items-center gap-1.5">
-              <span className="text-forest">送</span>
-              {getLocation(task.deliveryId)?.name}
+            <span className="shrink-0 text-ink-3/40">→</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-forest">送</span>
+              <span className="truncate">{getLocation(task.deliveryId)?.name}</span>
             </span>
           </div>
         </div>
 
         <div className="shrink-0 text-right">
-          <div className="font-display text-[26px] leading-none text-brick">¥{task.reward}</div>
-          <div className="mt-1.5 font-mono-ui text-[9.5px] text-ink-3">{task.deadline}</div>
+          <div className="font-display text-[22px] leading-none text-brick sm:text-[26px]">¥{task.reward}</div>
+          <div className="mt-1.5 font-mono-ui text-[10px] text-ink-3">{task.deadline}</div>
         </div>
       </div>
 

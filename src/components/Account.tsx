@@ -48,17 +48,17 @@ export function Account({ studentId }: { studentId: string }) {
       <Nav />
       <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8">
         <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6 sm:gap-6">
             <div>
               <SectionNum n="05" label="我的账户" en="My Account" />
-              <h1 className="mt-4 font-display text-[clamp(32px,5vw,56px)] leading-none">
+              <h1 className="mt-4 font-display text-[clamp(26px,7vw,56px)] leading-none">
                 {me.name}
-                <span className="ml-4 font-mono-ui text-[13px] tracking-[0.2em] text-ink-3">
+                <span className="ml-2 font-mono-ui text-[12px] tracking-[0.1em] text-ink-3 sm:ml-4 sm:text-[13px] sm:tracking-[0.2em]">
                   {me.id}
                 </span>
               </h1>
             </div>
-            <div className="flex flex-wrap gap-8">
+            <div className="flex flex-wrap gap-x-6 gap-y-3 sm:gap-8">
               <StatCell label="Balance 余额" value={`¥${me.balance}`} tone="forest" />
               <StatCell label="Frozen 冻结" value={`¥${me.frozen}`} tone="mustard" />
               <StatCell
@@ -72,17 +72,17 @@ export function Account({ studentId }: { studentId: string }) {
         </Reveal>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex gap-1 border-b border-line">
+          <div className="no-scrollbar -mx-5 flex gap-1 overflow-x-auto border-b border-line px-5 sm:mx-0 sm:px-0">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`relative px-5 py-3 font-sans text-[14px] transition-colors ${
+                className={`relative shrink-0 px-3 py-3 font-sans text-[14px] transition-colors sm:px-5 ${
                   tab === t.key ? "text-ink" : "text-ink-3 hover:text-ink"
                 }`}
               >
                 {t.label}
-                <span className="ml-2 font-mono-ui text-[9px] uppercase tracking-[0.2em] opacity-50">
+                <span className="ml-2 hidden font-mono-ui text-[9px] uppercase tracking-[0.2em] opacity-50 sm:inline">
                   {t.en}
                 </span>
                 {tab === t.key && (
@@ -115,7 +115,7 @@ function Wallet({ me }: { me: Student }) {
   const bal = BALANCES[me.id] ?? { balance: 0, frozen: 0 };
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div className="border border-line bg-paper p-6">
+      <div className="border border-line bg-paper p-4 sm:p-6">
         <h2 className="font-display text-xl">账户余额</h2>
         <p className="mt-1 font-mono-ui text-[11px] text-ink-3">
           CurrencyLedger · UNIQUE(transaction_id, student_id)
@@ -126,7 +126,7 @@ function Wallet({ me }: { me: Student }) {
             <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
               可用余额
             </span>
-            <div className="mt-2 font-display text-[42px] leading-none text-forest">
+            <div className="mt-2 font-display text-[32px] leading-none text-forest sm:text-[42px]">
               ¥{bal.balance}
             </div>
           </div>
@@ -134,7 +134,7 @@ function Wallet({ me }: { me: Student }) {
             <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
               冻结中
             </span>
-            <div className="mt-2 font-display text-[42px] leading-none text-mustard-deep">
+            <div className="mt-2 font-display text-[32px] leading-none text-mustard-deep sm:text-[42px]">
               ¥{bal.frozen}
             </div>
           </div>
@@ -153,7 +153,7 @@ function Wallet({ me }: { me: Student }) {
         </div>
       </div>
 
-      <div className="border border-line bg-paper p-6">
+      <div className="border border-line bg-paper p-4 sm:p-6">
         <h2 className="font-display text-xl">发布 / 接单</h2>
         <div className="mt-4 space-y-3">
           <StatCell label="Published 发布" value={me.publishedCount} />
@@ -191,12 +191,12 @@ function Credit({ studentId }: { studentId: string }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-      <div className="border border-line bg-paper p-6">
+      <div className="border border-line bg-paper p-4 sm:p-6">
         <h2 className="font-display text-xl">信誉分</h2>
         <p className="mt-1 font-mono-ui text-[11px] text-ink-3">
           CreditLedger · CHECK(score_change &lt;&gt; 0)
         </p>
-        <div className="mt-5 font-display text-[64px] leading-none text-brick">{score}</div>
+        <div className="mt-5 font-display text-[clamp(40px,14vw,64px)] leading-none text-brick">{score}</div>
 
         <div className="mt-6 space-y-2 border-t border-line pt-5 font-sans text-[13px] text-ink-3">
           <p>· 完成一次代领 +2</p>
@@ -207,7 +207,7 @@ function Credit({ studentId }: { studentId: string }) {
       </div>
 
       <div className="border border-line bg-paper">
-        <div className="border-b border-line px-6 py-4">
+        <div className="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4">
           <h2 className="font-display text-xl">接单记录</h2>
           <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
             TaskAcceptance · {accs.length} records
@@ -220,7 +220,7 @@ function Credit({ studentId }: { studentId: string }) {
             </p>
           )}
           {rows.slice(0, 40).map(({ a, delta }) => (
-            <div key={a.id} className="flex items-center gap-4 px-6 py-4">
+            <div key={a.id} className="flex items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6">
               <span className="font-mono-ui text-[10px] text-ink-3">#{a.id}</span>
               <div className="min-w-0 flex-1">
                 <div className="font-sans text-[14px]">
@@ -250,7 +250,7 @@ function Profile({ me }: { me: Student }) {
   const published = tasksOf(me.id);
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="border border-line bg-paper p-6">
+      <div className="border border-line bg-paper p-4 sm:p-6">
         <h2 className="font-display text-xl">账户资料</h2>
         <dl className="mt-4 space-y-3 font-mono-ui text-[12px]">
           {[
@@ -271,7 +271,7 @@ function Profile({ me }: { me: Student }) {
       </div>
 
       <div className="border border-line bg-paper">
-        <div className="border-b border-line px-6 py-4">
+        <div className="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4">
           <h2 className="font-display text-xl">我发布的委托</h2>
           <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
             Task · publisher_id = {me.id}
@@ -286,7 +286,7 @@ function Profile({ me }: { me: Student }) {
           {published.slice(0, 20).map((t) => (
             <Link key={t.id}
               href={`/order/${t.id}`}
-              className="flex items-center gap-4 px-6 py-4 transition-colors hover:bg-paper-2"
+              className="flex items-center gap-2 px-4 py-4 transition-colors hover:bg-paper-2 sm:gap-4 sm:px-6"
             >
               <div className="min-w-0 flex-1">
                 <div className="truncate font-sans text-[14px]">{t.title}</div>

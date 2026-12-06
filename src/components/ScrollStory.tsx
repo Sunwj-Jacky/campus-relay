@@ -68,17 +68,18 @@ export function ScrollStory() {
     <section ref={ref} className="relative bg-ink text-paper">
       <div className="tint-ink pointer-events-none absolute inset-0" />
       <div className="mx-auto max-w-[1600px] px-5 pb-10 pt-24 sm:px-8 lg:pt-32">
-        <div className="flex items-baseline gap-4">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <span className="font-mono-ui text-[11px] tracking-[0.3em] text-paper/45">03</span>
           <span className="h-px w-10 bg-paper/25" />
           <span className="font-display text-[15px]">一件委托的一生</span>
-          <span className="font-mono-ui text-[10px] uppercase tracking-[0.22em] text-paper/40">
+          <span className="hidden font-mono-ui text-[10px] uppercase tracking-[0.22em] text-paper/40 sm:inline">
             The life of a commission
           </span>
         </div>
       </div>
 
-      <div className="sticky top-0 z-10 h-[100svh] overflow-hidden">
+      {/* 移动端不能锁死 100svh —— 文案与步骤按钮会被裁掉 */}
+      <div className="sticky top-0 z-10 h-auto min-h-[100svh] overflow-visible lg:h-[100svh] lg:overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.13]"
           style={{
@@ -88,7 +89,7 @@ export function ScrollStory() {
           }}
         />
 
-        <div className="relative mx-auto grid h-full max-w-[1600px] grid-cols-1 items-center gap-8 px-5 sm:px-8 lg:grid-cols-2">
+        <div className="relative mx-auto grid h-auto max-w-[1600px] grid-cols-1 items-center gap-6 px-5 py-5 sm:px-8 sm:py-6 lg:h-full lg:grid-cols-2 lg:gap-8 lg:py-0">
           <div className="relative z-10 order-2 lg:order-1">
             <AnimatePresence mode="wait">
               <motion.div
@@ -98,20 +99,20 @@ export function ScrollStory() {
                 exit={{ opacity: 0, y: -22, filter: "blur(8px)" }}
                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="font-display text-[clamp(4rem,10vw,7.5rem)] leading-[0.85] text-paper/12">
+                <div className="font-display text-[clamp(2.6rem,12vw,7.5rem)] leading-[0.85] text-paper/12">
                   {STEPS[active].n}
                 </div>
-                <h3 className="mt-4 font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-tight tracking-tight">
+                <h3 className="mt-3 font-display text-[clamp(1.75rem,4.4vw,3.4rem)] leading-tight tracking-tight sm:mt-4">
                   {STEPS[active].title}
                 </h3>
-                <div className="mt-2 font-mono-ui text-[11px] uppercase tracking-[0.24em]" style={{ color: STEPS[active].accent }}>
+                <div className="mt-2 font-mono-ui text-[11px] uppercase tracking-[0.18em]" style={{ color: STEPS[active].accent }}>
                   {STEPS[active].en}
                 </div>
-                <p className="mt-7 max-w-[26rem] text-[15px] leading-[2] text-paper/70 text-pretty">
+                <p className="mt-5 max-w-[26rem] text-[14px] leading-[1.85] text-paper/70 text-pretty sm:mt-7 sm:text-[15px] sm:leading-[2]">
                   {STEPS[active].desc}
                 </p>
 
-                <div className="mt-10 flex items-center gap-3">
+                <div className="mt-7 flex items-center gap-2 sm:mt-10 sm:gap-3">
                   {STEPS.map((s, i) => (
                     <button
                       key={s.n}
@@ -124,11 +125,11 @@ export function ScrollStory() {
                           behavior: "smooth",
                         });
                       }}
-                      className="group flex items-center gap-2.5"
+                      className="group flex min-h-[44px] items-center gap-2.5 py-2 sm:py-1"
                     >
                       <span
                         className={`h-[2px] transition-all duration-700 ${
-                          i === active ? "w-14" : "w-7 bg-paper/25 group-hover:bg-paper/50"
+                          i === active ? "w-10 sm:w-14" : "w-6 bg-paper/25 group-hover:bg-paper/50 sm:w-7"
                         }`}
                         style={i === active ? { background: STEPS[i].accent } : undefined}
                       />
@@ -146,7 +147,7 @@ export function ScrollStory() {
             </AnimatePresence>
           </div>
 
-          <div className="relative order-1 h-[40vh] min-h-[300px] lg:order-2 lg:h-[78vh]">
+          <div className="relative order-1 h-[32vh] min-h-[240px] sm:h-[40vh] sm:min-h-[300px] lg:order-2 lg:h-[78vh]">
             <div className="absolute inset-0 overflow-hidden border border-paper/15 bg-paper">
               <CampusMap
                 pickupId={46}
@@ -162,9 +163,9 @@ export function ScrollStory() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -30 }}
                     transition={{ duration: 0.5 }}
-                    className="absolute left-4 top-4 max-w-[190px] bg-ink/92 p-3.5 backdrop-blur-sm"
+                    className="absolute left-3 top-3 max-w-[150px] bg-ink/92 p-2.5 backdrop-blur-sm sm:left-4 sm:top-4 sm:max-w-[190px] sm:p-3.5"
                   >
-                    <div className="font-mono-ui text-[9px] uppercase tracking-[0.2em] text-paper/45">
+                    <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.16em] text-paper/45">
                       Parcel list
                     </div>
                     <div className="mt-2 space-y-1.5">
@@ -180,7 +181,7 @@ export function ScrollStory() {
                           className="border-l-2 border-brick pl-2.5"
                         >
                           <div className="font-sans text-[12px] text-paper">{it.n}</div>
-                          <div className="font-mono-ui text-[9px] text-paper/45">
+                          <div className="font-mono-ui text-[9.5px] text-paper/45">
                             {it.c}
                             {it.t.length ? ` · ${it.t.join(" / ")}` : ""}
                           </div>
@@ -196,15 +197,15 @@ export function ScrollStory() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ duration: 0.5 }}
-                    className="absolute bottom-4 left-4 flex items-center gap-3 bg-ink/92 px-4 py-3 backdrop-blur-sm"
+                    className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-2 bg-ink/92 px-3 py-2.5 backdrop-blur-sm sm:bottom-4 sm:left-4 sm:right-auto sm:gap-3 sm:px-4 sm:py-3"
                   >
-                    <div className="relative h-9 w-9 shrink-0">
+                    <div className="relative h-8 w-8 shrink-0 sm:h-9 sm:w-9">
                       <span className="absolute inset-0 rounded-full bg-brick/25" />
                       <span className="absolute inset-2 rounded-full bg-brick" />
                     </div>
-                    <div>
-                      <div className="font-sans text-[12px] text-paper">代理者已接单</div>
-                      <div className="font-mono-ui text-[9px] text-paper/50">
+                    <div className="min-w-0">
+                      <div className="font-sans text-[12.5px] text-paper">代理者已接单</div>
+                      <div className="font-mono-ui text-[10px] text-paper/50">
                         步行约 {WALK_MIN} 分钟 · {getLocation(46)?.name} → {getLocation(3)?.name}
                       </div>
                     </div>
@@ -217,9 +218,14 @@ export function ScrollStory() {
                     animate={{ opacity: 1, scale: 1, rotate: -9 }}
                     exit={{ opacity: 0, scale: 1.35 }}
                     transition={{ duration: 0.7, type: "spring", stiffness: 180, damping: 13 }}
-                    className="absolute right-6 top-8"
+                    className="absolute right-3 top-4 sm:right-6 sm:top-8"
                   >
-                    <Stamp text="DELIVERED" color="var(--color-brick)" className="text-[15px] px-5 py-3" rot={-9} />
+                    <Stamp
+                      text="DELIVERED"
+                      color="var(--color-brick)"
+                      className="px-3 py-2 text-[13px] sm:px-5 sm:py-3 sm:text-[15px]"
+                      rot={-9}
+                    />
                   </motion.div>
                 )}
               </AnimatePresence>

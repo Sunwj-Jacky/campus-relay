@@ -11,8 +11,8 @@ export function Footer() {
 
   return (
     <footer className="border-t border-line bg-paper">
-      <div className="mx-auto max-w-[1600px] px-5 py-14 sm:px-8">
-        <div className="grid grid-cols-2 gap-10 md:grid-cols-5">
+      <div className="mx-auto max-w-[1600px] px-5 py-10 sm:py-14 sm:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-10 md:grid-cols-5">
           <div className="col-span-2">
             <div className="flex items-center gap-2.5">
               <svg width="26" height="26" viewBox="0 0 30 30">
@@ -34,13 +34,13 @@ export function Footer() {
 
           {cols.map((c) => (
             <div key={c.t}>
-              <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.24em] text-ink-3">
+              <div className="font-mono-ui text-[10.5px] uppercase tracking-[0.14em] sm:text-[9.5px] sm:tracking-[0.24em] text-ink-3">
                 {c.t}
               </div>
               <ul className="mt-4 space-y-2.5">
                 {c.links.map((l) => (
                   <li key={l}>
-                    <a href="#" className="underline-sweep text-[13px] text-ink-2 hover:text-ink">
+                    <a href="#" className="underline-sweep block py-2.5 text-[13.5px] text-ink-2 hover:text-ink sm:py-0 sm:text-[13px]">
                       {l}
                     </a>
                   </li>
@@ -51,10 +51,10 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="font-mono-ui text-[10px] text-ink-3">
+          <div className="font-mono-ui text-[10.5px] text-ink-3 sm:text-[10px]">
             © 2026 Campus Relay · 课程项目 · 数据仅用于教学演示
           </div>
-          <div className="font-mono-ui text-[10px] text-ink-3">
+          <div className="font-mono-ui text-[10.5px] text-ink-3 sm:text-[10px]">
             地点数据 ©{" "}
             <a
               href="https://www.openstreetmap.org/copyright"

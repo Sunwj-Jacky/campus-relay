@@ -38,7 +38,7 @@ export function Stamp({
 }) {
   return (
     <div
-      className={`stamp inline-flex items-center justify-center px-3 py-1.5 font-mono-ui text-[11px] font-semibold uppercase ${className}`}
+      className={`stamp inline-flex items-center justify-center px-3 py-1.5 font-mono-ui text-[12px] font-semibold uppercase ${className}`}
       style={{ color, ["--stamp-rot" as string]: `${rot}deg` }}
     >
       {text}
@@ -73,7 +73,7 @@ export function RelayButton({
   type?: "button" | "submit";
 }) {
   const base =
-    "group relative inline-flex items-center justify-center gap-2.5 px-7 py-3.5 font-sans text-[14px] font-medium tracking-wide transition-all duration-500 disabled:opacity-40";
+    "group relative inline-flex min-h-[44px] items-center justify-center gap-2.5 px-5 py-3 font-sans text-[13.5px] sm:px-7 sm:py-3.5 sm:text-[14px] font-medium tracking-wide transition-all duration-500 disabled:opacity-40";
 
   const styles: Record<string, string> = {
     solid: "bg-ink text-paper hover:bg-forest-deep",
@@ -248,7 +248,7 @@ export function Tag({
   };
   return (
     <span
-      className={`inline-flex items-center rounded-xs border px-2 py-[3px] font-mono-ui text-[10px] tracking-wide ${tones[tone]} ${className}`}
+      className={`inline-flex items-center rounded-xs border px-2 py-1 font-mono-ui text-[10.5px] tracking-wide ${tones[tone]} ${className}`}
     >
       {children}
     </span>

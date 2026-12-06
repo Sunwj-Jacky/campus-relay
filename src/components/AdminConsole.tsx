@@ -54,17 +54,17 @@ export function AdminConsole({ adminId }: { adminId: number }) {
       <Nav />
       <div className="mx-auto max-w-[1600px] px-5 py-8 sm:px-8">
         <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6 sm:gap-6">
             <div>
               <SectionNum n="06" label="申诉管理台" en="Appeal Desk" />
-              <h1 className="mt-4 font-display text-[clamp(30px,4.5vw,52px)] leading-none">
+              <h1 className="mt-4 font-display text-[clamp(24px,6vw,52px)] leading-none">
                 {admin?.name ?? "管理员"}
                 <span className="ml-4 font-mono-ui text-[13px] tracking-[0.2em] text-ink-3">
                   {admin?.username}
                 </span>
               </h1>
             </div>
-            <div className="flex flex-wrap gap-8">
+            <div className="flex flex-wrap gap-x-6 gap-y-4 sm:gap-8">
               <StatCell label="Pending 待审" value={stats.pending} tone="mustard" />
               <StatCell label="Approved 通过" value={stats.approved} tone="forest" />
               <StatCell label="Rejected 驳回" value={stats.rejected} tone="brick" />
@@ -73,16 +73,16 @@ export function AdminConsole({ adminId }: { adminId: number }) {
           </div>
         </Reveal>
 
-        <div className="mt-6 flex flex-wrap gap-1 border-b border-line">
+        <div className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
           {(["ALL", "PENDING", "APPROVED", "REJECTED", "PENDING_COMPENSATION"] as const).map((k) => (
             <button
               key={k}
               onClick={() => setFilter(k)}
-              className={`relative px-4 py-3 font-mono-ui text-[11px] uppercase tracking-[0.15em] transition-colors ${
+              className={`relative shrink-0 whitespace-nowrap px-4 py-3 font-mono-ui text-[11px] uppercase tracking-[0.08em] transition-colors sm:tracking-[0.15em] ${
                 filter === k ? "text-ink" : "text-ink-3 hover:text-ink"
               }`}
             >
-              {k === "ALL" ? "全部" : k}
+              {k === "ALL" ? "全部" : k === "PENDING_COMPENSATION" ? "待补偿" : k}
               {filter === k && (
                 <motion.span
                   layoutId="admin-underline"
@@ -95,13 +95,13 @@ export function AdminConsole({ adminId }: { adminId: number }) {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_420px]">
           {/* 申诉列表 */}
-          <div className="border border-line bg-paper">
-            <div className="border-b border-line px-5 py-3.5">
+          <div className="min-w-0 border border-line bg-paper">
+            <div className="border-b border-line px-4 py-3.5 sm:px-5">
               <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
                 Appeal · {list.length} records
               </span>
             </div>
-            <div className="max-h-[640px] divide-y divide-line overflow-y-auto">
+            <div className="divide-y divide-line lg:max-h-[640px] lg:overflow-y-auto">
               {list.map((a) => {
                 const who = getStudent(a.appellantId);
                 const active = current?.id === a.id;
@@ -109,7 +109,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                   <button
                     key={a.id}
                     onClick={() => setSel(a.id)}
-                    className={`flex w-full items-center gap-4 px-5 py-4 text-left transition-colors ${
+                    className={`flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:gap-4 sm:px-5 ${
                       active ? "bg-paper-2" : "hover:bg-paper-2/60"
                     }`}
                   >
@@ -128,7 +128,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
           </div>
 
           {/* 申诉详情 */}
-          <div className="border border-line bg-paper p-6">
+          <div className="min-w-0 border border-line bg-paper p-4 sm:p-6">
             <AnimatePresence mode="wait">
               {current && (
                 <motion.div
@@ -205,7 +205,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
 
         {/* 全库概览 */}
         <Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             <OverviewCard title="Task 委托" count={TASKS.length} note="17 张表的核心业务表" />
             <OverviewCard title="Student 学生" count={STUDENTS.length} note="含余额 / 冻结 / 信誉" />
             <OverviewCard title="Transaction 交易" count={TRANSACTIONS.length} note="FREEZE / SETTLEMENT / REFUND" />
@@ -219,9 +219,9 @@ export function AdminConsole({ adminId }: { adminId: number }) {
 
 function Row({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-line/60 pb-1.5">
-      <dt className="shrink-0 text-ink-3">{k}</dt>
-      <dd className="truncate text-right text-ink">{v}</dd>
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-b border-line/60 pb-1.5">
+      <dt className="min-w-0 break-all text-[10.5px] text-ink-3 sm:text-[11.5px]">{k}</dt>
+      <dd className="max-w-full break-all text-right text-ink sm:truncate">{v}</dd>
     </div>
   );
 }
@@ -236,10 +236,10 @@ function OverviewCard({
   note: string;
 }) {
   return (
-    <div className="border border-line bg-paper p-5">
-      <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">{title}</span>
-      <div className="mt-2 font-display text-[38px] leading-none text-brick">{count}</div>
-      <p className="mt-2 font-sans text-[12px] text-ink-3">{note}</p>
+    <div className="border border-line bg-paper p-3.5 sm:p-5">
+      <span className="font-mono-ui text-[10px] uppercase tracking-[0.14em] text-ink-3 sm:tracking-[0.2em]">{title}</span>
+      <div className="mt-2 font-display text-[28px] leading-none text-brick sm:text-[38px]">{count}</div>
+      <p className="mt-2 font-sans text-[11.5px] leading-[1.6] text-ink-3 sm:text-[12px]">{note}</p>
     </div>
   );
 }
