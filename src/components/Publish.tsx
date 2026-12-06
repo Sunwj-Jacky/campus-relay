@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Nav } from "@/components/Nav";
@@ -41,6 +42,7 @@ export function Publish() {
   const [available, setAvailable] = useState("2026-12-05 13:00");
   const [deadline, setDeadline] = useState("2026-12-05 18:00");
   const [reward, setReward] = useState(12);
+  const [published, setPublished] = useState(false);
 
   const totalItems = useMemo(() => items.length, [items]);
 
@@ -91,8 +93,45 @@ export function Publish() {
           {/* 左：表单 */}
           <div className="min-h-[560px] border border-ink/15 bg-paper p-6 sm:p-8">
             <AnimatePresence mode="wait">
+              {/* ---------- 发布成功 ---------- */}
+              {published && (
+                <motion.div
+                  key="published"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex min-h-[500px] flex-col items-center justify-center text-center"
+                >
+                  <Stamp text="FILED" color="var(--color-forest)" rot={-6} />
+                  <h2 className="mt-7 font-display text-[28px] leading-tight">委托已发布</h2>
+                  <p className="mt-3 max-w-[420px] text-[13px] leading-[2] text-ink-3">
+                    报酬 ¥{reward} 已从可用余额转入冻结余额。
+                    附近的代理人会收到通知，接单后路线会自动排进清单。
+                  </p>
+                  <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                    <Link
+                      href="/hall"
+                      className="group relative overflow-hidden bg-ink px-7 py-3 font-sans text-[13.5px] text-paper"
+                    >
+                      <span className="absolute inset-0 origin-bottom scale-y-0 bg-brick transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
+                      <span className="relative z-10">去委托大厅看看</span>
+                    </Link>
+                    <button
+                      onClick={() => {
+                        setPublished(false);
+                        setStep(0);
+                      }}
+                      className="border border-ink/25 px-7 py-3 font-sans text-[13.5px] text-ink-2 transition-colors hover:border-ink hover:bg-paper-2"
+                    >
+                      再发一单
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
               {/* ---------- 01 地点 ---------- */}
-              {step === 0 && (
+              {step === 0 && !published && (
                 <motion.div
                   key="route"
                   initial={{ opacity: 0, x: 24 }}
@@ -139,7 +178,7 @@ export function Publish() {
               )}
 
               {/* ---------- 02 物品 ---------- */}
-              {step === 1 && (
+              {step === 1 && !published && (
                 <motion.div
                   key="parcel"
                   initial={{ opacity: 0, x: 24 }}
@@ -324,7 +363,7 @@ export function Publish() {
               )}
 
               {/* ---------- 03 时间 ---------- */}
-              {step === 2 && (
+              {step === 2 && !published && (
                 <motion.div
                   key="time"
                   initial={{ opacity: 0, x: 24 }}
@@ -388,7 +427,7 @@ export function Publish() {
               )}
 
               {/* ---------- 04 报酬 ---------- */}
-              {step === 3 && (
+              {step === 3 && !published && (
                 <motion.div
                   key="reward"
                   initial={{ opacity: 0, x: 24 }}
@@ -468,6 +507,7 @@ export function Publish() {
             </AnimatePresence>
 
             {/* 导航 */}
+            {!published && (
             <div className="mt-9 flex items-center justify-between border-t border-line pt-6">
               <button
                 onClick={back}
@@ -485,12 +525,16 @@ export function Publish() {
                   <span className="relative z-10">下一步</span>
                 </button>
               ) : (
-                <button className="group relative overflow-hidden bg-brick px-7 py-3 font-sans text-[13.5px] text-paper">
+                <button
+                  onClick={() => setPublished(true)}
+                  className="group relative overflow-hidden bg-brick px-7 py-3 font-sans text-[13.5px] text-paper"
+                >
                   <span className="absolute inset-0 origin-bottom scale-y-0 bg-forest transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
                   <span className="relative z-10">确认发布 · 冻结 ¥{reward}</span>
                 </button>
               )}
             </div>
+            )}
           </div>
 
           {/* 右：实时委托单 */}
@@ -603,7 +647,11 @@ export function Publish() {
                   <span className="font-mono-ui text-[9.5px] text-ink-3">
                     委托人 S000212
                   </span>
-                  <Stamp text="DRAFT" color="var(--color-ink-3)" rot={-5} />
+                  <Stamp
+                    text={published ? "FILED" : "DRAFT"}
+                    color={published ? "var(--color-forest)" : "var(--color-ink-3)"}
+                    rot={-5}
+                  />
                 </div>
               </div>
             </div>

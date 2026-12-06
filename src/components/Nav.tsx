@@ -105,25 +105,50 @@ export function Nav({
         </nav>
 
         <div className="ml-auto flex items-center gap-3 lg:ml-0">
-          <button
-            onClick={onLogin}
-            className={`hidden rounded-xs border px-4 py-2 font-sans text-[13px] transition-colors duration-300 sm:inline-flex ${
-              dark
-                ? "border-paper/30 hover:border-paper hover:bg-paper hover:text-ink"
-                : "border-ink/30 hover:border-ink hover:bg-ink hover:text-paper"
-            }`}
-          >
-            登录
-          </button>
-          <button
-            onClick={onRegister}
-            className={`inline-flex items-center gap-2 rounded-xs px-4 py-2 font-sans text-[13px] transition-colors duration-300 ${
-              dark ? "bg-paper text-ink hover:bg-mustard" : "bg-ink text-paper hover:bg-forest-deep"
-            }`}
-          >
-            注册
-            <span className="font-mono-ui text-[10px] opacity-60">→</span>
-          </button>
+          {onLogin ? (
+            <button
+              onClick={onLogin}
+              className={`hidden rounded-xs border px-4 py-2 font-sans text-[13px] transition-colors duration-300 sm:inline-flex ${
+                dark
+                  ? "border-paper/30 hover:border-paper hover:bg-paper hover:text-ink"
+                  : "border-ink/30 hover:border-ink hover:bg-ink hover:text-paper"
+              }`}
+            >
+              登录
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className={`hidden rounded-xs border px-4 py-2 font-sans text-[13px] transition-colors duration-300 sm:inline-flex ${
+                dark
+                  ? "border-paper/30 hover:border-paper hover:bg-paper hover:text-ink"
+                  : "border-ink/30 hover:border-ink hover:bg-ink hover:text-paper"
+              }`}
+            >
+              登录
+            </Link>
+          )}
+          {onRegister ? (
+            <button
+              onClick={onRegister}
+              className={`inline-flex items-center gap-2 rounded-xs px-4 py-2 font-sans text-[13px] transition-colors duration-300 ${
+                dark ? "bg-paper text-ink hover:bg-mustard" : "bg-ink text-paper hover:bg-forest-deep"
+              }`}
+            >
+              注册
+              <span className="font-mono-ui text-[10px] opacity-60">→</span>
+            </button>
+          ) : (
+            <Link
+              href="/register"
+              className={`inline-flex items-center gap-2 rounded-xs px-4 py-2 font-sans text-[13px] transition-colors duration-300 ${
+                dark ? "bg-paper text-ink hover:bg-mustard" : "bg-ink text-paper hover:bg-forest-deep"
+              }`}
+            >
+              注册
+              <span className="font-mono-ui text-[10px] opacity-60">→</span>
+            </Link>
+          )}
 
           <button
             onClick={() => setOpen(!open)}
