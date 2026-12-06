@@ -22,7 +22,7 @@ export function ContactModal({ open, onClose }: { open: boolean; onClose: () => 
         <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">
           项目负责人
         </div>
-        <div className="mt-2 font-display text-[17px]">Weijie Sun（孙伟杰）</div>
+        <div className="mt-2 font-display text-[17px]">Weijie Sun（孙炜杰）</div>
         <div className="mt-1 font-sans text-[12.5px] text-ink-3">
           中国人民大学 · 数据库系统概论课程项目
         </div>

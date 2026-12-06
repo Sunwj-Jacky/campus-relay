@@ -704,7 +704,7 @@ export const CONTACT: PolicyDoc = {
       blocks: [
         {
           kind: "p",
-          text: "Weijie Sun（孙伟杰）",
+          text: "Weijie Sun（孙炜杰）",
         },
         {
           kind: "p",
