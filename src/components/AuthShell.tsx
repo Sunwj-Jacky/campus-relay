@@ -92,7 +92,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
               className="relative mt-10 h-[230px] overflow-hidden border border-paper/15"
             >
               <div className="absolute inset-0 opacity-45">
-                <CampusMap pickupId={46} deliveryId={3} showRoute />
+                <CampusMap pickupId={46} deliveryId={3} showRoute panZoom={false} />
               </div>
               <div className="absolute inset-0 bg-ink/45" />
               <div className="absolute bottom-4 left-4">

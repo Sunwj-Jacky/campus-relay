@@ -148,7 +148,8 @@ export function Hero() {
             transition={{ duration: 1.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="relative aspect-[10/7] w-full overflow-hidden border border-ink/15 bg-paper shadow-[0_40px_100px_-50px_rgba(32,44,42,0.55)]"
           >
-            <CampusMap pickupId={46} deliveryId={3} showRoute showBubbles />
+            {/* 主页封面为纯展示场景，不开启缩放平移 */}
+            <CampusMap pickupId={46} deliveryId={3} showRoute showBubbles panZoom={false} />
             {/* 地图角标 */}
             <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1.5">
               <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-paper">

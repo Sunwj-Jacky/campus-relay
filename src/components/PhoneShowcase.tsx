@@ -142,7 +142,7 @@ function BrowseScreen() {
       </div>
 
       <div className="relative flex-1 overflow-hidden border-y border-line">
-        <CampusMap showBubbles />
+        <CampusMap showBubbles panZoom={false} />
         <div className="absolute bottom-2 left-2 bg-ink/88 px-2 py-1 font-mono-ui text-[8.5px] text-paper">
           10 个区域 · 12 单待接
         </div>
@@ -188,7 +188,7 @@ function DetailScreen() {
       className="flex h-full flex-col"
     >
       <div className="relative h-[190px] shrink-0 overflow-hidden border-b border-line">
-        <CampusMap pickupId={46} deliveryId={3} showRoute />
+        <CampusMap pickupId={46} deliveryId={3} showRoute panZoom={false} />
         <div className="absolute left-3 top-3 bg-paper/92 px-2 py-1 font-mono-ui text-[8.5px] text-ink-3 backdrop-blur-sm">
           {getLocation(46)?.name} → {getLocation(3)?.name}
         </div>
@@ -263,7 +263,7 @@ function AcceptedScreen() {
       className="flex h-full flex-col"
     >
       <div className="relative h-[220px] shrink-0 overflow-hidden border-b border-line">
-        <CampusMap pickupId={46} deliveryId={3} showRoute showBubbles />
+        <CampusMap pickupId={46} deliveryId={3} showRoute showBubbles panZoom={false} />
         <div className="absolute left-1/2 top-4 -translate-x-1/2 bg-ink px-3 py-1.5 font-mono-ui text-[9px] uppercase tracking-[0.16em] text-paper">
           已接单
         </div>
