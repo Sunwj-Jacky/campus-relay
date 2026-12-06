@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="icon-home" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.2V21h13V9.2"/><path d="M9.5 21v-6.5h5V21"/><path class="accent" d="M3 10.8 12 3l3.2 2.8"/>
+</symbol>
+<symbol id="icon-map-pin" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4" class="accent"/>
+</symbol>
+<symbol id="icon-package" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="m12 2.8 8.3 4.5v9.4L12 21.2l-8.3-4.5V7.3L12 2.8Z"/><path d="m3.9 7.5 8.1 4.4 8.1-4.4M12 12v9"/><path d="m8 5 8.2 4.5" class="accent"/>
+</symbol>
+<symbol id="icon-add" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10" class="accent"/>
+</symbol>
+<symbol id="icon-message" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M20.5 11.5a8.5 8.5 0 0 1-8.8 8.5 9.8 9.8 0 0 1-4-.9L3 20l1.1-4.1a8.2 8.2 0 0 1-1-4.4 8.5 8.5 0 0 1 8.5-8.1 8.7 8.7 0 0 1 8.9 8.1Z"/><path d="M7.5 11.5h.1m4.4 0h.1m4.4 0h.1" stroke-width="2.6" class="accent"/>
+</symbol>
+<symbol id="icon-user" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M9.2 8a2.8 2.8 0 0 0 5.6 0" class="accent"/>
+</symbol>
+<symbol id="icon-document" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M6 2.8h8l4 4V21H6V2.8Z"/><path d="M14 2.8v4h4M9 12h6M9 16h6"/><path d="M9 12h3" class="accent"/>
+</symbol>
+<symbol id="icon-wallet" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M4 6.5h14a2 2 0 0 1 2 2V20H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12"/><path d="M3 7h15"/><path d="M15 12h5v4h-5a2 2 0 0 1 0-4Z"/><path d="M16.5 14h.1" stroke-width="2.5" class="accent"/>
+</symbol>
+<symbol id="icon-book" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M3 5.5c3.2-1.6 6.2-1.2 9 1.1v14c-2.8-2.3-5.8-2.7-9-1.1v-14Z"/><path d="M21 5.5c-3.2-1.6-6.2-1.2-9 1.1v14c2.8-2.3 5.8-2.7 9-1.1v-14Z"/><path d="M12 7v13"/><path d="M6 9c1 .1 1.8.4 2.5.9" class="accent"/>
+</symbol>
+<symbol id="icon-mail" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/><path d="m4 17 5-4m11 4-5-4" class="accent"/>
+</symbol>
+<symbol id="icon-bag" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13c.4 1.3 1.4 2 3 2s2.6-.7 3-2" class="accent"/>
+</symbol>
+<symbol id="icon-fragile" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M7 3h10l-1 7a4 4 0 0 1-8 0L7 3Z"/><path d="M12 14v5m-4 2h8m-4-2v2"/><path d="m12 5-2 3 3 1-2 3" class="accent"/>
+</symbol>
+<symbol id="icon-clock" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><path d="M12 3v1" class="accent"/>
+</symbol>
+<symbol id="icon-shield-check" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M12 2.8 20 6v5.4c0 5-3.2 8.2-8 9.8-4.8-1.6-8-4.8-8-9.8V6l8-3.2Z"/><path d="m8.2 11.8 2.4 2.4 5.2-5.3" class="accent"/>
+</symbol>
+<symbol id="icon-camera" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/><path d="M16.5 9h.1" stroke-width="2.6" class="accent"/>
+</symbol>
+<symbol id="icon-headset" viewBox="0 0 24 24">
+  <style>.accent{stroke:#E5483F}</style>
+  <path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 20c-.8 1.2-2.2 1.8-4.5 1.8"/><path d="M12.5 21.8h-1" class="accent"/>
+</symbol>
+</svg>

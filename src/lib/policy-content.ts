@@ -749,3 +749,13 @@ export const ABOUT_LINKS = [
   { label: "项目介绍", en: "About", href: "/about" },
   { label: "数据来源", en: "Data Sources", href: "/about/data-sources" },
 ];
+
+/**
+ * 手机端规则页复用的文档索引。
+ */
+export const POLICY_DOCS = {
+  scoring: SCORING,
+  appeals: APPEALS,
+  reputation: REPUTATION,
+  privacy: PRIVACY,
+} as const;
