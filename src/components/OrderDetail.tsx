@@ -1,0 +1,310 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "motion/react";
+import { CampusMap } from "@/components/CampusMap";
+import { Nav } from "@/components/Nav";
+import { Tag, Stamp } from "@/components/ui";
+import {
+  ACCEPTANCES,
+  getLocation,
+  getStudent,
+  getReview,
+  END_TYPE_LABEL,
+  STATUS_LABEL,
+  type RelayTask,
+} from "@/lib/campus";
+import { statusTone } from "@/lib/map-colors";
+
+const FLOW = ["已接单", "前往取物", "已取物", "前往送达", "已上传凭证", "确认完成"];
+
+/** 由 TaskAcceptance 的时间戳推导当前进度 */
+function stepOf(a: (typeof ACCEPTANCES)[number]): number {
+  if (a.publisherConfirmedAt || a.acceptorConfirmedAt) return 5;
+  if (a.endedAt) return 4;
+  if (a.pickedUpAt) return 3;
+  if (a.acceptedAt) return 1;
+  return 0;
+}
+
+export function OrderDetail({ task }: { task: RelayTask }) {
+  const pickup = getLocation(task.pickupId);
+  const delivery = getLocation(task.deliveryId);
+
+  // 该委托的真实接单记录（TaskAcceptance）
+  const acc = ACCEPTANCES.find((a) => a.taskId === task.id);
+  const realStep = acc ? stepOf(acc) : 0;
+  const publisher = getStudent(task.publisherId);
+  const review = acc ? getReview(acc.id) : undefined;
+
+  // 事件时间线：用真实时间戳
+  const timeline: { label: string; detail: string }[] = acc
+    ? [
+        { label: "已接单", detail: `${acc.acceptedAt} · ${acc.acceptorId} 接单` },
+        { label: "前往取物", detail: "等待取物凭证" },
+        {
+          label: "已取物",
+          detail: acc.pickedUpAt ? `${acc.pickedUpAt} · 取物凭证已上传` : "尚未取物",
+        },
+        { label: "前往送达", detail: "等待送达凭证" },
+        {
+          label: "已上传凭证",
+          detail: acc.evidence.length
+            ? `${acc.evidence.length} 份凭证 · ${acc.evidence.map((e) => e.stage).join(" / ")}`
+            : "暂无凭证",
+        },
+        {
+          label: "确认完成",
+          detail: acc.publisherConfirmedAt
+            ? `${acc.publisherConfirmedAt} · 委托人已确认`
+            : acc.acceptorConfirmedAt
+              ? `${acc.acceptorConfirmedAt} · 代理人已确认`
+              : "等待委托人确认",
+        },
+      ]
+    : FLOW.map((f) => ({ label: f, detail: "等待接单" }));
+
+  return (
+    <main className="min-h-svh bg-paper pt-16">
+      <Nav />
+      <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono-ui text-[11px] tracking-[0.2em] text-ink-3">{task.code}</span>
+              <Tag tone={statusTone(task.status)}>
+                {STATUS_LABEL[task.status]}
+              </Tag>
+            </div>
+            <h1 className="mt-2.5 font-display text-[clamp(1.7rem,3.4vw,2.6rem)] leading-tight">
+              {task.title}
+            </h1>
+          </div>
+
+          <div className="flex items-end gap-6">
+            <div className="text-right">
+              <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">报酬</div>
+              <div className="font-display text-[40px] leading-none text-brick">¥{task.reward}</div>
+            </div>
+            <div className="text-right">
+              <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">截止</div>
+              <div className="font-mono-ui text-[15px] text-ink">{task.deadline}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
+          <div className="space-y-5">
+            <div className="relative h-[340px] overflow-hidden border border-ink/15">
+              <CampusMap pickupId={task.pickupId} deliveryId={task.deliveryId} showRoute />
+              <div className="pointer-events-none absolute left-3 top-3 bg-ink/90 px-2.5 py-1 font-mono-ui text-[9px] uppercase tracking-[0.18em] text-paper">
+                Route · {pickup?.name} → {delivery?.name}
+              </div>
+            </div>
+
+            <div className="border border-ink/15 bg-paper">
+              <div className="border-b border-line px-5 py-3.5">
+                <span className="font-display text-[15px]">物品清单</span>
+                <span className="ml-3 font-mono-ui text-[10px] text-ink-3">{task.items.length} 件</span>
+              </div>
+              <div className="divide-y divide-line">
+                {task.items.map((it, i) => (
+                  <div key={it.name} className="flex items-start gap-4 px-5 py-4">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-dashed border-ink/20 bg-paper-2/50">
+                      <span className="font-mono-ui text-[9px] text-ink-3">无图</span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono-ui text-[9.5px] text-ink-3">#{i + 1}</span>
+                        <span className="font-sans text-[14px]">{it.name}</span>
+                        <span className="font-mono-ui text-[11px] text-ink-3">×{it.count}</span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <Tag>{it.category}</Tag>
+                        {it.tags.map((t) => (
+                          <Tag key={t} tone="brick">{t}</Tag>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="border border-ink/15 bg-paper p-5">
+              <div className="font-display text-[15px]">订单事件</div>
+              <div className="mt-5">
+                {FLOW.map((f, i) => {
+                  const done = i < realStep;
+                  const current = i === realStep;
+                  return (
+                    <div key={f} className="flex gap-4">
+                      <div className="flex flex-col items-center">
+                        <motion.span
+                          initial={false}
+                          animate={{ scale: current ? [1, 1.25, 1] : 1 }}
+                          transition={{ duration: 1.6, repeat: current ? Infinity : 0 }}
+                          className={`mt-0.5 h-3 w-3 shrink-0 rounded-full border-2 ${
+                            done
+                              ? "border-forest bg-forest"
+                              : current
+                                ? "border-brick bg-brick"
+                                : "border-ink/20 bg-paper"
+                          }`}
+                        />
+                        {i < FLOW.length - 1 && (
+                          <span className={`w-px flex-1 ${done ? "bg-forest" : "bg-ink/12"}`} style={{ minHeight: 26 }} />
+                        )}
+                      </div>
+                      <div className="flex-1 pb-4">
+                        <div className={`font-sans text-[13px] ${done ? "text-ink" : current ? "text-brick" : "text-ink-3/55"}`}>
+                          {f}
+                        </div>
+                        {(done || current) && (
+                          <div className="mt-0.5 font-mono-ui text-[9.5px] text-ink-3">
+                            {timeline[i]?.detail}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            <div className="border border-ink/15 bg-paper p-5">
+              <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">Addresses</div>
+              <div className="mt-4 space-y-4">
+                <div className="flex gap-3">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brick text-[8px] text-paper">取</span>
+                  <div>
+                    <div className="font-display text-[15px]">{pickup?.name}</div>
+                    <div className="mt-0.5 font-mono-ui text-[10px] text-ink-3">
+                      {pickup?.type} · {pickup?.lon.toFixed(4)}°E, {pickup?.lat.toFixed(4)}°N
+                    </div>
+                    <div className="mt-1 font-sans text-[12px] text-ink-2">{task.pickupDetail}</div>
+                  </div>
+                </div>
+                <div className="ml-[7px] h-4 border-l border-dashed border-ink/25" />
+                <div className="flex gap-3">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-forest text-[8px] text-paper">送</span>
+                  <div>
+                    <div className="font-display text-[15px]">{delivery?.name}</div>
+                    <div className="mt-0.5 font-mono-ui text-[10px] text-ink-3">
+                      {delivery?.type} · {delivery?.lon.toFixed(4)}°E, {delivery?.lat.toFixed(4)}°N
+                    </div>
+                    <div className="mt-1 font-sans text-[12px] text-ink-2">{task.deliveryDetail}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border border-ink/15 bg-paper p-5">
+              <div className="font-display text-[15px]">交付凭证</div>
+              {acc && acc.evidence.length > 0 ? (
+                <div className="mt-4 space-y-2">
+                  {acc.evidence.map((e, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 border border-forest/30 bg-forest/6 px-3.5 py-3"
+                    >
+                      <svg width="26" height="26" viewBox="0 0 34 34" className="shrink-0">
+                        <path
+                          d="M7 17.5 L14 24 L27 10"
+                          fill="none"
+                          stroke="var(--color-forest)"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-sans text-[13px]">
+                          {e.stage === "PICKUP" ? "取物凭证" : "送达凭证"}
+                          <span className="ml-2 font-mono-ui text-[9px] text-ink-3">
+                            evidence_stage = {e.stage}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 truncate font-mono-ui text-[9.5px] text-ink-3">
+                          {e.path}
+                        </div>
+                      </div>
+                      <Stamp text={e.stage} color="var(--color-forest)" rot={-6} />
+                    </div>
+                  ))}
+                  {acc.endedAt && (
+                    <div className="mt-1 font-mono-ui text-[9.5px] text-ink-3">
+                      结束时间 {acc.endedAt}（服务器记录）
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4 border border-dashed border-ink/25 bg-paper-2/40 px-4 py-8 text-center">
+                  <span className="font-sans text-[13px] text-ink-3">
+                    {acc ? "该接单尚无凭证记录" : "该委托尚未被接单"}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="border border-ink/15 bg-paper p-5">
+              <div className="font-display text-[15px]">报酬记录</div>
+              <div className="mt-3 space-y-2 font-mono-ui text-[10.5px]">
+                <div className="flex justify-between">
+                  <span className="text-ink-3">Task.reward 委托报酬</span>
+                  <span className="text-ink-2">¥{task.reward}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-3">委托人 {task.publisherId}</span>
+                  <span className="text-ink-2">{publisher?.name ?? "—"}</span>
+                </div>
+                {acc ? (
+                  <div className="flex justify-between border-t border-line pt-2">
+                    <span className="text-ink-3">
+                      接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
+                    </span>
+                    <span className="text-forest">
+                      {acc.endType === "COMPLETED" ? `¥${task.reward} 已结算` : `¥${task.reward} 冻结中`}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between border-t border-line pt-2">
+                    <span className="text-ink-3">接单时锁定金额</span>
+                    <span className="text-forest">¥{task.reward}</span>
+                  </div>
+                )}
+              </div>
+
+              {review && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.18em] text-ink-3">
+                    Review 评价
+                  </span>
+                  <div className="mt-1.5 font-sans text-[13px]">{review.content}</div>
+                  <div className="mt-1 font-mono-ui text-[9.5px] text-ink-3">
+                    {review.rating} · {review.createdAt}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              <Link href={`/order/${task.id}`}
+                className="flex-1 bg-ink py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+              >
+                {acc ? "查看凭证与结算" : "我要接这一单"}
+              </Link>
+              <Link href="/account"
+                className="border border-ink/25 px-4 py-3 font-sans text-[13px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
+              >
+                申诉 / 账本
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

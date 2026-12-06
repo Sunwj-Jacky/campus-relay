@@ -39,3 +39,25 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ---- 项目本地文件（不入库）----
+# 运行时日志
+server.log
+*.log
+
+# OSM 原始抓取数据（体积大，可由 scripts/ 重新生成）
+osm_barrier.json
+osm_buildings.json
+osm_buildings_paths.json
+osm_labels.json
+osm_leisure.json
+osm_roads.json
+osm_water.json
+mask.txt
+
+# Python 数据处理脚本的中间产物
+_build_geo.py
+_convert_osm.py
+_fetch2.py
+_fetch_osm.py
+_verify_align.py

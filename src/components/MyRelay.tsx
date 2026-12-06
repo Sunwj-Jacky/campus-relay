@@ -1,0 +1,264 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { CampusMap } from "@/components/CampusMap";
+import { Nav } from "@/components/Nav";
+import { Stamp } from "@/components/ui";
+import {
+  ACCEPTANCES,
+  getLocation,
+  getTask,
+  getStudent,
+  END_TYPE_LABEL,
+  DEMO_STUDENT_ID,
+  type Acceptance,
+  type RelayTask,
+} from "@/lib/campus";
+
+/* ============================================================
+   我的接力 —— 真实 TaskAcceptance 驱动的接单看板
+   ============================================================ */
+
+/** 六段进度：由 acceptance 的时间戳字段推导 */
+const STEPS = ["已接单", "前往取物", "已取物", "前往送达", "已上传凭证", "确认完成"];
+
+function stepOf(a: Acceptance): number {
+  if (a.publisherConfirmedAt || a.acceptorConfirmedAt) return 5;
+  if (a.endedAt) return 4;
+  if (a.pickedUpAt) return 3;
+  if (a.acceptedAt) return 1;
+  return 0;
+}
+
+export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string }) {
+  const me = getStudent(studentId);
+
+  const { active, done } = useMemo(() => {
+    const mine = ACCEPTANCES.filter((a) => a.acceptorId === studentId);
+    const act: Acceptance[] = [];
+    const dn: Acceptance[] = [];
+    for (const a of mine) {
+      if (a.endedAt) dn.push(a);
+      else act.push(a);
+    }
+    const byTime = (x: Acceptance, y: Acceptance) =>
+      (x.acceptedAt || "").localeCompare(y.acceptedAt || "");
+    return { active: act.sort(byTime), done: dn.sort(byTime).reverse() };
+  }, [studentId]);
+
+  const [tab, setTab] = useState<"active" | "done">("active");
+  const [sel, setSel] = useState<number | null>(null);
+
+  const list = tab === "active" ? active : done;
+  const currentAcc = list.find((a) => a.id === sel) ?? list[0];
+  const task: RelayTask | undefined = currentAcc ? getTask(currentAcc.taskId) : undefined;
+
+  const stats = useMemo(() => {
+    const all = ACCEPTANCES.filter((a) => a.acceptorId === studentId);
+    const completed = all.filter((a) => a.endType === "COMPLETED");
+    const earned = completed.reduce((sum, a) => sum + (getTask(a.taskId)?.reward ?? 0), 0);
+    const onTime = completed.filter((a) => {
+      if (!a.endedAt) return false;
+      const dl = getTask(a.taskId)?.deadline;
+      return !!dl && a.endedAt <= dl;
+    }).length;
+    return {
+      total: all.length,
+      completed: completed.length,
+      earned,
+      onTimeRate: completed.length ? Math.round((onTime / completed.length) * 100) : 0,
+    };
+  }, [studentId]);
+
+  return (
+    <main className="min-h-svh bg-paper pt-16">
+      <Nav />
+      <div className="mx-auto max-w-[1700px] px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+          <div>
+            <h1 className="font-display text-[26px] leading-none">我的接力</h1>
+            <div className="mt-1.5 font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+              My relay board · {studentId}
+              {me ? ` · ${me.name}` : ""}
+            </div>
+          </div>
+          <div className="flex gap-1">
+            {(["active", "done"] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => {
+                  setTab(k);
+                  setSel(null);
+                }}
+                className={`relative px-5 py-2 font-sans text-[13px] transition-colors ${
+                  tab === k ? "text-ink" : "text-ink-3 hover:text-ink-2"
+                }`}
+              >
+                {k === "active" ? `进行中 ${active.length}` : `已完成 ${done.length}`}
+                {tab === k && (
+                  <motion.span
+                    layoutId="relay-tab"
+                    className="absolute inset-x-0 -bottom-px h-[2px] bg-brick"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.25fr]">
+          <div className="space-y-4">
+            {list.length === 0 ? (
+              <div className="border border-ink/15 bg-paper px-6 py-16 text-center">
+                <div className="font-display text-[18px] text-ink-3">
+                  {tab === "active" ? "当前没有进行中的接力" : "还没有完成的接力"}
+                </div>
+                <p className="mx-auto mt-2 max-w-[22rem] font-sans text-[12.5px] leading-[1.9] text-ink-3">
+                  {tab === "active"
+                    ? "到委托大厅看看校园里正在等帮忙的单子。"
+                    : "完成的订单会保留在这里，包含凭证照片、确认时间和双方评价。"}
+                </p>
+              </div>
+            ) : (
+              list.map((a, i) => {
+                const t = getTask(a.taskId);
+                if (!t) return null;
+                const cur = currentAcc?.id === a.id;
+                const step = stepOf(a);
+                return (
+                  <motion.button
+                    key={a.id}
+                    onClick={() => setSel(a.id)}
+                    initial={{ opacity: 0, x: -18 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: Math.min(i, 8) * 0.06 }}
+                    className={`block w-full border bg-paper p-5 text-left transition-all duration-300 ${
+                      cur
+                        ? "border-brick shadow-[0_16px_40px_-26px_rgba(32,44,42,0.5)]"
+                        : "border-ink/15 hover:border-ink/40"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-mono-ui text-[9.5px] tracking-[0.16em] text-ink-3">
+                          {t.code} · ACC {a.id}
+                        </div>
+                        <div className="mt-1 truncate font-sans text-[14.5px]">{t.title}</div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="font-display text-[22px] leading-none text-brick">
+                          ¥{t.reward}
+                        </div>
+                        {a.endType && (
+                          <div className="mt-1 font-mono-ui text-[9px] text-ink-3">
+                            {END_TYPE_LABEL[a.endType]}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-ui text-[10px] text-ink-3">
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-brick">取</span>
+                        {getLocation(t.pickupId)?.name}
+                      </span>
+                      <span className="text-ink-3/40">→</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-forest">送</span>
+                        {getLocation(t.deliveryId)?.name}
+                      </span>
+                    </div>
+
+                    <div className="mt-4">
+                      <div className="flex items-center gap-1">
+                        {STEPS.map((s, k) => (
+                          <div key={s} className="flex flex-1 items-center gap-1">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                k <= step ? "bg-brick" : "bg-ink/15"
+                              }`}
+                            />
+                            {k < STEPS.length - 1 && (
+                              <span
+                                className={`h-px flex-1 ${k < step ? "bg-brick" : "bg-ink/15"}`}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-1.5 flex justify-between font-mono-ui text-[8.5px] text-ink-3">
+                        <span>已接单</span>
+                        <span>取物</span>
+                        <span>取到</span>
+                        <span>送达</span>
+                        <span>凭证</span>
+                        <span>完成</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-3 font-mono-ui text-[9.5px] text-ink-3">
+                      <span>接单 {a.acceptedAt}</span>
+                      {a.pickedUpAt && <span>取物 {a.pickedUpAt}</span>}
+                      {a.endedAt && <span>结束 {a.endedAt}</span>}
+                      {a.endReason && <span className="text-brick">{a.endReason}</span>}
+                    </div>
+                  </motion.button>
+                );
+              })
+            )}
+
+            <div className="grid grid-cols-3 gap-px border border-line bg-line">
+              {[
+                { l: "累计完成", v: String(stats.completed), c: "text-forest" },
+                { l: "准时率", v: `${stats.onTimeRate}%`, c: "text-brick" },
+                { l: "累计报酬", v: `¥${stats.earned}`, c: "text-mustard-deep" },
+              ].map((s) => (
+                <div key={s.l} className="bg-paper px-4 py-3.5">
+                  <div className="font-mono-ui text-[9px] uppercase tracking-[0.18em] text-ink-3">
+                    {s.l}
+                  </div>
+                  <div className={`mt-1 font-display text-[22px] leading-none ${s.c}`}>{s.v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative h-[420px] overflow-hidden border border-ink/15 xl:sticky xl:top-20 xl:h-[calc(100svh-11rem)]">
+            <CampusMap
+              pickupId={task?.pickupId}
+              deliveryId={task?.deliveryId}
+              showRoute
+              showBubbles
+            />
+            <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1.5">
+              <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-paper">
+                我的路线
+              </div>
+              <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9px] text-ink-3 backdrop-blur-sm">
+                橙点取物 · 绿点送达
+              </div>
+            </div>
+            {task && currentAcc && (
+              <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-3 bg-ink/92 px-4 py-3 backdrop-blur-sm">
+                <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.18em] text-paper/45">
+                  当前
+                </span>
+                <span className="font-sans text-[12.5px] text-paper">{task.title}</span>
+                <span className="font-mono-ui text-[10px] text-mustard">¥{task.reward}</span>
+                <span className="ml-auto">
+                  <Stamp
+                    text={currentAcc.endType ? END_TYPE_LABEL[currentAcc.endType] : "IN PROGRESS"}
+                    color="var(--color-mustard)"
+                    rot={-4}
+                  />
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
