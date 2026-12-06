@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
 import { Tag, Stamp } from "@/components/ui";
 import {
   ACCEPTANCES,
@@ -305,6 +306,8 @@ export function OrderDetail({ task }: { task: RelayTask }) {
           </div>
         </div>
       </div>
+
+      <Footer />
     </main>
   );
 }

@@ -1,13 +1,39 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import { Tag } from "./ui";
+import { ContactModal } from "@/components/ContactModal";
+
+/* ============================================================
+   页尾 —— 平台 / 规则 / 关于 三栏
+   · 平台：跳转真实页面
+   · 规则：跳转独立规则页
+   · 关于：关于页 + OpenStreetMap 外链 + 联系方式弹窗
+   ============================================================ */
+
+const PLATFORM_LINKS = [
+  { label: "委托大厅", en: "Hall", href: "/hall" },
+  { label: "发布委托", en: "Post", href: "/publish" },
+  { label: "我的接力", en: "My Relay", href: "/my-relay" },
+  { label: "校园地图", en: "Map", href: "/hall#map" },
+  { label: "我的账户", en: "Account", href: "/account" },
+];
+
+const RULE_LINKS = [
+  { label: "计分标准", en: "Scoring", href: "/guidelines/scoring" },
+  { label: "申诉流程", en: "Appeals", href: "/guidelines/appeals" },
+  { label: "信誉分说明", en: "Reputation", href: "/guidelines/reputation" },
+  { label: "隐私政策", en: "Privacy", href: "/legal/privacy" },
+];
+
+const ABOUT_LINKS = [
+  { label: "项目介绍", en: "About", href: "/about" },
+  { label: "数据来源", en: "Data Sources", href: "/about/data-sources" },
+];
 
 export function Footer() {
-  const cols = [
-    { t: "平台", links: ["委托大厅", "发布委托", "我的接力", "校园地图"] },
-    { t: "规则", links: ["计分标准", "申诉流程", "信誉分说明", "隐私政策"] },
-    { t: "关于", links: ["项目介绍", "数据来源", "OpenStreetMap", "联系方式"] },
-  ];
+  const [contactOpen, setContactOpen] = useState(false);
 
   return (
     <footer className="border-t border-line bg-paper">
@@ -32,42 +58,94 @@ export function Footer() {
             </div>
           </div>
 
-          {cols.map((c) => (
-            <div key={c.t}>
-              <div className="font-mono-ui text-[10.5px] uppercase tracking-[0.14em] sm:text-[9.5px] sm:tracking-[0.24em] text-ink-3">
-                {c.t}
-              </div>
-              <ul className="mt-4 space-y-2.5">
-                {c.links.map((l) => (
-                  <li key={l}>
-                    <a href="#" className="underline-sweep block py-2.5 text-[13.5px] text-ink-2 hover:text-ink sm:py-0 sm:text-[13px]">
-                      {l}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {/* 平台 */}
+          <FooterCol title="平台" en="Platform">
+            {PLATFORM_LINKS.map((l) => (
+              <FooterLink key={l.href} href={l.href} label={l.label} />
+            ))}
+          </FooterCol>
+
+          {/* 规则 */}
+          <FooterCol title="规则" en="Guidelines">
+            {RULE_LINKS.map((l) => (
+              <FooterLink key={l.href} href={l.href} label={l.label} />
+            ))}
+          </FooterCol>
+
+          {/* 关于 */}
+          <FooterCol title="关于" en="About">
+            {ABOUT_LINKS.map((l) => (
+              <FooterLink key={l.href} href={l.href} label={l.label} />
+            ))}
+
+            <li>
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-sweep block py-2.5 text-[13.5px] text-ink-2 hover:text-ink sm:py-0 sm:text-[13px]"
+              >
+                OpenStreetMap
+                <span className="ml-1 font-mono-ui text-[9px] text-ink-3">↗</span>
+              </a>
+            </li>
+
+            <li>
+              <button
+                onClick={() => setContactOpen(true)}
+                className="underline-sweep block py-2.5 text-left text-[13.5px] text-ink-2 hover:text-ink sm:py-0 sm:text-[13px]"
+              >
+                联系方式
+              </button>
+            </li>
+          </FooterCol>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 border-t border-line pt-6">
           <div className="font-mono-ui text-[10.5px] text-ink-3 sm:text-[10px]">
-            © 2026 Campus Relay · 课程项目 · 数据仅用于教学演示
-          </div>
-          <div className="font-mono-ui text-[10.5px] text-ink-3 sm:text-[10px]">
-            地点数据 ©{" "}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-              className="underline-sweep text-forest"
-            >
-              OpenStreetMap contributors
-            </a>{" "}
-            (ODbL)
+            © 2026 Campus Relay
           </div>
         </div>
       </div>
+
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
     </footer>
+  );
+}
+
+function FooterCol({
+  title,
+  en,
+  children,
+}: {
+  title: string;
+  en: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-baseline gap-2">
+        <span className="font-mono-ui text-[10.5px] uppercase tracking-[0.14em] text-ink-3 sm:text-[9.5px] sm:tracking-[0.24em]">
+          {title}
+        </span>
+        <span className="font-mono-ui text-[8.5px] uppercase tracking-[0.18em] text-ink-3/55">
+          {en}
+        </span>
+      </div>
+      <ul className="mt-4 space-y-2.5">{children}</ul>
+    </div>
+  );
+}
+
+function FooterLink({ href, label }: { href: string; label: string }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="underline-sweep block py-2.5 text-[13.5px] text-ink-2 hover:text-ink sm:py-0 sm:text-[13px]"
+      >
+        {label}
+      </Link>
+    </li>
   );
 }

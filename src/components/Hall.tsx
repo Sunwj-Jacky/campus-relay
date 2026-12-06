@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Tag, Stamp } from "@/components/ui";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
 import { TASKS, getLocation, ZONES, type RelayTask } from "@/lib/campus";
 import { zoneColor } from "@/lib/map-colors";
 
@@ -86,7 +87,7 @@ export function Hall() {
         {/* 主体 */}
         <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr]">
           {/* 地图 */}
-          <div className="relative h-[280px] overflow-hidden border border-ink/15 bg-paper sm:h-[380px] lg:h-[calc(100svh-11rem)] lg:sticky lg:top-20">
+          <div id="map" className="relative h-[280px] overflow-hidden border border-ink/15 bg-paper sm:h-[380px] lg:h-[calc(100svh-11rem)] lg:sticky lg:top-20">
             <CampusMap
               showBubbles
               interactive
@@ -201,6 +202,8 @@ export function Hall() {
           })}
         </div>
       </div>
+
+      <Footer />
     </main>
   );
 }

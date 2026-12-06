@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
 import { Tag, Stamp, Reveal, StatCell, SectionNum, RelayButton } from "@/components/ui";
 import {
   APPEALS,
@@ -213,6 +214,8 @@ export function AdminConsole({ adminId }: { adminId: number }) {
           </div>
         </Reveal>
       </div>
+
+      <Footer />
     </main>
   );
 }

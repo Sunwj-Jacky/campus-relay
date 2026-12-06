@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
 import { Tag, Stamp, Reveal, StatCell, SectionNum } from "@/components/ui";
 import {
   BALANCES,
@@ -105,6 +106,8 @@ export function Account({ studentId }: { studentId: string }) {
           {tab === "profile" && <Profile me={me} />}
         </div>
       </div>
+
+      <Footer />
     </main>
   );
 }

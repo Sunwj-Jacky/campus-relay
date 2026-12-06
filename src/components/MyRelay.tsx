@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
 import { Stamp } from "@/components/ui";
 import {
   ACCEPTANCES,
@@ -259,6 +260,8 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
           </div>
         </div>
       </div>
+
+      <Footer />
     </main>
   );
 }

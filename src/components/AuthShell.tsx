@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Stamp, Tag } from "@/components/ui";
+import { Footer } from "@/components/Footer";
 import { useSession } from "@/lib/auth";
 import { login as doLogin, register as doRegister } from "@/lib/auth-service";
 
@@ -99,6 +100,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
+    <div className="min-h-svh bg-paper">
     <main className="grid min-h-svh grid-cols-1 lg:grid-cols-[1fr_1fr]">
       {/* 左：品牌区 */}
       <div className="relative hidden overflow-hidden bg-ink text-paper lg:block">
@@ -454,6 +456,9 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
         </div>
       </div>
     </main>
+
+    <Footer />
+    </div>
   );
 }
 
