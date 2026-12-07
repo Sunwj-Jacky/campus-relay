@@ -14,6 +14,7 @@ import {
   getStudent,
 } from "@/lib/campus";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
+import { useSession } from "@/lib/auth";
 import { APPEAL_STATUS_TEXT } from "@/lib/constants";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -29,8 +30,10 @@ const STATUS_TONE: Record<string, "brick" | "forest" | "mustard" | "lilac" | "de
   PENDING_COMPENSATION: "lilac",
 };
 
-export function AdminConsole({ adminId }: { adminId: number }) {
-  const admin = ADMINS.find((a) => a.id === adminId);
+export function AdminConsole() {
+  const { user } = useSession();
+  /* 按当前登录的管理员账号取本人信息 */
+  const admin = ADMINS.find((a) => a.username === user?.id);
   const { appealDecisionOf, submittedAppeals } = useLiveOps();
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED" | "PENDING_COMPENSATION">(
     "ALL",

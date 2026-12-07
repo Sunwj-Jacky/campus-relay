@@ -154,6 +154,12 @@ function readRegistry(): RegistryEntry[] {
   }
 }
 
+/** 查询本地注册的账号（前端阶段新注册的学生） */
+export function findRegistryEntry(id: string): RegistryEntry | null {
+  if (!id) return null;
+  return readRegistry().find((r) => r.id === id) ?? null;
+}
+
 /** 写入本地注册表 */
 function writeRegistry(list: RegistryEntry[]): void {
   if (typeof window === "undefined") return;

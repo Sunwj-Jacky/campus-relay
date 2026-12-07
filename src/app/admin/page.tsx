@@ -1,6 +1,5 @@
 import { AdminGuard } from "@/components/AdminGuard";
 import { AdminConsole } from "@/components/AdminConsole";
-import { ADMINS } from "@/lib/campus";
 
 export const metadata = {
   title: "申诉管理台 · 校园接力 Campus Relay",
@@ -14,7 +13,7 @@ export const metadata = {
 export default function AdminPage() {
   return (
     <AdminGuard>
-      <AdminConsole adminId={ADMINS[0]?.id ?? 1} />
+      <AdminConsole />
     </AdminGuard>
   );
 }

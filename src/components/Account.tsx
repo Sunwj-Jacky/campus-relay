@@ -8,6 +8,8 @@ import { Footer } from "@/components/Footer";
 import { Tag, Stamp, Reveal, StatCell, SectionNum } from "@/components/ui";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
+import { useCurrentAccount, type CurrentAccount } from "@/lib/use-current-account";
+import { useSession } from "@/lib/auth";
 import {
   BALANCES,
   CREDITS,
@@ -30,21 +32,52 @@ const TABS = [
   { key: "profile", label: "资料", en: "Profile" },
 ] as const;
 
-export function Account({ studentId }: { studentId: string }) {
+export function Account() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("wallet");
-  const me = getStudent(studentId);
+  const account = useCurrentAccount();
+  const { user } = useSession();
 
-  if (!me) {
+  /* 未登录 */
+  if (!user) {
     return (
       <main className="min-h-svh bg-paper pt-16">
         <Nav />
         <div className="mx-auto max-w-[900px] px-5 py-24 text-center">
-          <Stamp text="404" color="var(--color-ink-3)" />
-          <p className="mt-6 font-display text-2xl">找不到该学号对应的账户</p>
+          <Stamp text="401" color="var(--color-ink-3)" />
+          <p className="mt-6 font-display text-2xl">请先登录后查看账户</p>
+          <p className="mt-3 font-sans text-[13px] leading-relaxed text-ink-3">
+            登录后可以看到自己的钱包余额、冻结金额、信誉分与接单记录。
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/login?next=/account"
+              className="inline-flex min-h-[46px] items-center justify-center bg-ink px-6 py-3 font-sans text-[13px] text-paper"
+            >
+              去登录
+            </Link>
+            <Link
+              href="/register?next=/account"
+              className="inline-flex min-h-[46px] items-center justify-center border border-ink/25 px-6 py-3 font-sans text-[13px] text-ink-3"
+            >
+              注册账号
+            </Link>
+          </div>
         </div>
       </main>
     );
   }
+
+  /* 管理员：不在 Student 表里，没有钱包/信誉账本 */
+  if (!account?.student && account?.role === "admin") {
+    return <AdminAccountView account={account} />;
+  }
+
+  /* 前端阶段本地注册的学生：没有数据库账本 */
+  if (!account?.student) {
+    return <LocalStudentView account={account} />;
+  }
+
+  const me = account.student;
 
   return (
     <main className="min-h-svh bg-paper pt-16">
@@ -322,5 +355,128 @@ function Profile({ me }: { me: Student }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------- 管理员视图：管理员不在 Student 表中，没有钱包账本 ---------- */
+
+function AdminAccountView({ account }: { account: CurrentAccount | null }) {
+  return (
+    <main className="min-h-svh bg-paper pt-16">
+      <Nav />
+      <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8">
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6 sm:gap-6">
+            <div>
+              <SectionNum n="05" label="我的账户" en="My Account" />
+              <h1 className="mt-4 font-display text-[clamp(26px,7vw,56px)] leading-none">
+                {account?.name ?? "管理员"}
+                <span className="ml-2 font-mono-ui text-[12px] tracking-[0.1em] text-ink-3 sm:ml-4 sm:text-[13px] sm:tracking-[0.2em]">
+                  {account?.id ?? ""}
+                </span>
+              </h1>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 sm:gap-8">
+              <StatCell label="Role 角色" value="管理员" tone="brick" />
+            </div>
+          </div>
+        </Reveal>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <div className="border border-line bg-paper p-4 sm:p-6">
+            <h2 className="font-display text-xl">账户资料</h2>
+            <dl className="mt-4 space-y-3 font-mono-ui text-[12px]">
+              {[
+                ["username", account?.id ?? "—"],
+                ["name", account?.name ?? "—"],
+                ["account_role", "ADMINISTRATOR"],
+                ["account_status", account?.status ?? "ACTIVE"],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between border-b border-line pb-2">
+                  <dt className="text-ink-3">{k}</dt>
+                  <dd className="text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-5 font-sans text-[12.5px] leading-relaxed text-ink-3">
+              管理员账号不参与委托发布与接单，因此没有钱包余额、冻结金额和信誉分账本。
+              你的主要工作是在管理台处理申诉。
+            </p>
+          </div>
+
+          <div className="border border-line bg-paper">
+            <div className="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4">
+              <h2 className="font-display text-xl">管理台</h2>
+              <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+                Appeal · Administrator
+              </span>
+            </div>
+            <div className="p-4 sm:p-6">
+              <p className="font-sans text-[13px] leading-relaxed text-ink-3">
+                进入申诉管理台，处理用户提交的待审申诉，并同步资金与信誉的账本调整。
+              </p>
+              <Link
+                href="/admin"
+                className="mt-5 inline-flex min-h-[46px] items-center justify-center bg-brick px-6 py-3 font-sans text-[13px] text-paper"
+              >
+                进入管理台
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </main>
+  );
+}
+
+/* ---------- 本地注册的学生视图：还没进数据库快照 ---------- */
+
+function LocalStudentView({ account }: { account: CurrentAccount | null }) {
+  return (
+    <main className="min-h-svh bg-paper pt-16">
+      <Nav />
+      <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8">
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6 sm:gap-6">
+            <div>
+              <SectionNum n="05" label="我的账户" en="My Account" />
+              <h1 className="mt-4 font-display text-[clamp(26px,7vw,56px)] leading-none">
+                {account?.name ?? ""}
+                <span className="ml-2 font-mono-ui text-[12px] tracking-[0.1em] text-ink-3 sm:ml-4 sm:text-[13px] sm:tracking-[0.2em]">
+                  {account?.id ?? ""}
+                </span>
+              </h1>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 sm:gap-8">
+              <StatCell label="Balance 余额" value="¥0" tone="forest" />
+              <StatCell label="Frozen 冻结" value="¥0" tone="mustard" />
+              <StatCell label="Credit 信誉" value="0" tone="forest" sub="良好" />
+            </div>
+          </div>
+        </Reveal>
+
+        <div className="mt-8 border border-line bg-paper p-4 sm:p-6">
+          <h2 className="font-display text-xl">账户资料</h2>
+          <dl className="mt-4 space-y-3 font-mono-ui text-[12px]">
+            {[
+              ["student_id", account?.id ?? "—"],
+              ["name", account?.name ?? "—"],
+              ["account_status", account?.status ?? "ACTIVE"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between border-b border-line pb-2">
+                <dt className="text-ink-3">{k}</dt>
+                <dd className="text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-5 font-sans text-[12.5px] leading-relaxed text-ink-3">
+            这是你刚在本机注册的账号，还没有同步进数据库快照，
+            所以暂时没有钱包流水、接单记录和信誉分账本。
+          </p>
+        </div>
+      </div>
+      <Footer />
+    </main>
   );
 }

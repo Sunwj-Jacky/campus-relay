@@ -10,12 +10,12 @@ import {
   ACCEPTANCES,
   getLocation,
   getTask,
-  getStudent,
   END_TYPE_LABEL,
-  DEMO_STUDENT_ID,
   type Acceptance,
   type RelayTask,
 } from "@/lib/campus";
+import { useCurrentAccount } from "@/lib/use-current-account";
+import { useSession } from "@/lib/auth";
 
 /* ============================================================
    我的接力 —— 真实 TaskAcceptance 驱动的接单看板
@@ -32,8 +32,11 @@ function stepOf(a: Acceptance): number {
   return 0;
 }
 
-export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string }) {
-  const me = getStudent(studentId);
+export function MyRelay() {
+  const account = useCurrentAccount();
+  const { user } = useSession();
+  const studentId = account?.id ?? "";
+  const me = account?.student ?? null;
 
   const { active, done } = useMemo(() => {
     const mine = ACCEPTANCES.filter((a) => a.acceptorId === studentId);
@@ -72,6 +75,58 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
     };
   }, [studentId]);
 
+  /* 未登录 */
+  if (!user) {
+    return (
+      <main className="min-h-svh bg-paper pt-16">
+        <Nav />
+        <div className="mx-auto max-w-[900px] px-5 py-24 text-center">
+          <Stamp text="401" color="var(--color-ink-3)" />
+          <p className="mt-6 font-display text-2xl">请先登录后查看接力看板</p>
+          <p className="mt-3 font-sans text-[13px] leading-relaxed text-ink-3">
+            登录后可以看到自己接过的委托、当前进度与完成记录。
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a
+              href="/login?next=/my-relay"
+              className="inline-flex min-h-[46px] items-center justify-center bg-ink px-6 py-3 font-sans text-[13px] text-paper"
+            >
+              去登录
+            </a>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  /* 管理员不在 Student 表里，没有接单记录 */
+  if (!account?.student) {
+    return (
+      <main className="min-h-svh bg-paper pt-16">
+        <Nav />
+        <div className="mx-auto max-w-[900px] px-5 py-24 text-center">
+          <Stamp text="—" color="var(--color-ink-3)" />
+          <p className="mt-6 font-display text-2xl">
+            {account?.role === "admin" ? "管理员账号没有接力看板" : "还没有接力记录"}
+          </p>
+          <p className="mx-auto mt-3 max-w-[30rem] font-sans text-[13px] leading-relaxed text-ink-3">
+            {account?.role === "admin"
+              ? "管理员负责处理申诉，不参与委托发布与接单。你的工作台在管理台。"
+              : "接一单委托之后，这里会显示你的实时进度、凭证与完成记录。"}
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a
+              href={account?.role === "admin" ? "/admin" : "/hall"}
+              className="inline-flex min-h-[46px] items-center justify-center bg-ink px-6 py-3 font-sans text-[13px] text-paper"
+            >
+              {account?.role === "admin" ? "进入管理台" : "去委托大厅"}
+            </a>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-svh bg-paper pt-16">
       <Nav />
@@ -81,8 +136,7 @@ export function MyRelay({ studentId = DEMO_STUDENT_ID }: { studentId?: string })
             <h1 className="font-display text-[22px] leading-none sm:text-[26px]">我的接力</h1>
             <div className="mt-1.5 font-mono-ui text-[10.5px] uppercase tracking-[0.12em] text-ink-3 sm:text-[10px] sm:tracking-[0.2em]">
               My relay board · {studentId}
-              {me ? ` · ${me.name}` : ""}
-            </div>
+              {me ? ` · ${me.name}` : ""}            </div>
           </div>
           <div className="flex gap-1">
             {(["active", "done"] as const).map((k) => (
