@@ -8,6 +8,8 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { Tag, Stamp } from "@/components/ui";
 import { ITEM_TAGS, searchLocations, type CampusLocation } from "@/lib/campus";
+import { MAX_REWARD, MIN_REWARD, REWARD_PRESETS } from "@/lib/constants";
+import { RewardInput } from "@/components/RewardInput";
 
 /* ============================================================
    发布委托 —— 四段式 + 右侧实时更新的委托单
@@ -453,23 +455,44 @@ export function Publish() {
 
                   <input
                     type="range"
-                    min={1}
-                    max={20}
+                    min={MIN_REWARD}
+                    max={MAX_REWARD}
                     value={reward}
                     onChange={(e) => setReward(Number(e.target.value))}
                     className="mt-6 h-11 w-full accent-[#C86F58]"
                   />
                   <div className="mt-1 flex justify-between font-mono-ui text-[10px] text-ink-3">
                     <span>1</span>
-                    <span>5</span>
-                    <span>10</span>
-                    <span>15</span>
-                    <span>20</span>
+                    <span>50</span>
+                    <span>100</span>
+                    <span>150</span>
+                    <span>{MAX_REWARD}</span>
+                  </div>
+
+                  {/* 自定义金额 */}
+                  <div className="mt-4 flex items-center gap-3">
+                    <label
+                      htmlFor="reward-custom"
+                      className="shrink-0 font-mono-ui text-[10px] uppercase tracking-[0.16em] text-ink-3"
+                    >
+                      自定义金额
+                    </label>
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 border border-line bg-paper-2/40 px-3 py-2">
+                      <span className="font-display text-[15px] text-brick">¥</span>
+                      <RewardInput
+                        id="reward-custom"
+                        value={reward}
+                        onChange={setReward}
+                        className="min-w-0 flex-1 bg-transparent font-display text-[15px] text-ink outline-none"
+                      />                      <span className="shrink-0 font-mono-ui text-[10px] text-ink-3">
+                        上限 {MAX_REWARD}
+                      </span>
+                    </div>
                   </div>
 
                   {/* 快捷金额 */}
                   <div className="mt-5 flex flex-wrap gap-2">
-                    {[5, 8, 12, 15, 18, 20].map((v) => (
+                    {REWARD_PRESETS.map((v) => (
                       <button
                         key={v}
                         onClick={() => setReward(v)}

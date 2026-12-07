@@ -13,6 +13,7 @@ import {
   TASKS,
   getStudent,
 } from "@/lib/campus";
+import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 
 /* ============================================================
    管理台 —— 真实 Appeal / Transaction / Administrator 投影
@@ -27,16 +28,25 @@ const STATUS_TONE: Record<string, "brick" | "forest" | "mustard" | "lilac" | "de
 
 export function AdminConsole({ adminId }: { adminId: number }) {
   const admin = ADMINS.find((a) => a.id === adminId);
+  const { appealDecisionOf } = useLiveOps();
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED" | "PENDING_COMPENSATION">(
     "ALL",
   );
   const [sel, setSel] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const list = useMemo(
     () => (filter === "ALL" ? APPEALS : APPEALS.filter((a) => a.status === filter)),
     [filter],
   );
   const current = APPEALS.find((a) => a.id === sel) ?? list[0];
+
+  /* 本地处理结论覆盖数据库快照 */
+  const decision = current ? appealDecisionOf(current.id) : null;
+  const effectiveStatus = decision ? decision.status : current?.status;
+  const effectiveResolution = decision ? decision.resolution : current?.resolution;
+  const effectiveReviewer = decision ? decision.reviewerId : current?.reviewerId;
+  const effectiveReviewedAt = decision ? decision.reviewedAt : current?.reviewedAt;
 
   const stats = useMemo(
     () => ({
@@ -49,6 +59,23 @@ export function AdminConsole({ adminId }: { adminId: number }) {
   );
 
   const txById = useMemo(() => new Map(TRANSACTIONS.map((t) => [t.id, t])), []);
+
+  const apply = (
+    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION",
+    resolution: string,
+  ) => {
+    if (!current) return;
+    decideAppeal(current.id, status, resolution, admin?.username ?? "admin");
+    setNotice(
+      `已记录处理结论：${
+        status === "APPROVED"
+          ? "申诉成立，恢复被扣信誉分"
+          : status === "REJECTED"
+            ? "申诉不成立，维持原判定"
+            : "成立但补偿待余额可用时执行"
+      }`,
+    );
+  };
 
   return (
     <main className="min-h-svh bg-paper pt-16">
@@ -103,12 +130,15 @@ export function AdminConsole({ adminId }: { adminId: number }) {
               </span>
             </div>
             <div className="divide-y divide-line lg:max-h-[640px] lg:overflow-y-auto">
-              {list.map((a) => {
+              {              list.map((a) => {
                 const who = getStudent(a.appellantId);
+                const d = appealDecisionOf(a.id);
+                const st = d ? d.status : a.status;
                 const active = current?.id === a.id;
                 return (
                   <button
                     key={a.id}
+                    type="button"
                     onClick={() => setSel(a.id)}
                     className={`flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:gap-4 sm:px-5 ${
                       active ? "bg-paper-2" : "hover:bg-paper-2/60"
@@ -121,7 +151,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                         {a.appellantId} · {who?.name ?? "—"} · {a.createdAt}
                       </div>
                     </div>
-                    <Tag tone={STATUS_TONE[a.status]}>{a.status}</Tag>
+                    <Tag tone={STATUS_TONE[st]}>{st}</Tag>
                   </button>
                 );
               })}
@@ -141,7 +171,9 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                 >
                   <div className="flex items-center justify-between">
                     <Stamp text={`APPEAL #${current.id}`} color="var(--color-brick)" />
-                    <Tag tone={STATUS_TONE[current.status]}>{current.status}</Tag>
+                    <Tag tone={STATUS_TONE[effectiveStatus ?? ""]}>
+                      {effectiveStatus}
+                    </Tag>
                   </div>
 
                   <h2 className="mt-5 font-display text-xl leading-snug">{current.reason}</h2>
@@ -151,8 +183,8 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                     <Row k="target_credit_ledger_id" v={String(current.targetCreditId ?? "—")} />
                     <Row k="target_transaction_id" v={String(current.targetTransactionId ?? "—")} />
                     <Row k="created_at" v={current.createdAt} />
-                    <Row k="reviewer_id" v={current.reviewerId || "—"} />
-                    <Row k="reviewed_at" v={current.reviewedAt || "—"} />
+                    <Row k="reviewer_id" v={effectiveReviewer || "—"} />
+                    <Row k="reviewed_at" v={effectiveReviewedAt || "—"} />
                   </dl>
 
                   {current.evidence && (
@@ -178,23 +210,47 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                     </div>
                   )}
 
-                  {current.resolution && (
+                  {effectiveResolution && (
                     <div className="mt-5 border-t border-line pt-4">
                       <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
                         Resolution 处理结论
                       </span>
-                      <p className="mt-2 font-sans text-[13px] leading-relaxed">{current.resolution}</p>
+                      <p className="mt-2 font-sans text-[13px] leading-relaxed">{effectiveResolution}</p>
                     </div>
                   )}
 
                   <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
-                    <RelayButton variant="solid" className="px-5 py-2.5 text-[13px]">
+                    {notice && (
+                      <span className="w-full border border-forest/35 bg-forest/8 px-3.5 py-2.5 font-sans text-[12.5px] text-forest">
+                        {notice}
+                      </span>
+                    )}
+                    <RelayButton
+                      variant="solid"
+                      className="px-5 py-2.5 text-[13px]"
+                      onClick={() =>
+                        apply(
+                          "APPROVED",
+                          "申诉成立：恢复被扣信誉分，补偿通过账本记录（APPEAL_ADJUSTMENT）。",
+                        )
+                      }
+                    >
                       批准并补偿
                     </RelayButton>
-                    <RelayButton variant="outline" className="px-5 py-2.5 text-[13px]">
+                    <RelayButton
+                      variant="outline"
+                      className="px-5 py-2.5 text-[13px]"
+                      onClick={() => apply("REJECTED", "申诉不成立：维持原判定，申诉结束。")}
+                    >
                       驳回申诉
                     </RelayButton>
-                    <RelayButton variant="ghost" className="px-5 py-2.5 text-[13px]">
+                    <RelayButton
+                      variant="ghost"
+                      className="px-5 py-2.5 text-[13px]"
+                      onClick={() =>
+                        apply("PENDING_COMPENSATION", "申诉成立，补偿待余额可用时执行。")
+                      }
+                    >
                       标记待补偿
                     </RelayButton>
                   </div>

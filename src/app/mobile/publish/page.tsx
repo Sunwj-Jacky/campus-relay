@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CampusMap } from "@/components/CampusMap";
 import { ITEM_TAGS, searchLocations, type CampusLocation } from "@/lib/campus";
+import { MAX_REWARD, MIN_REWARD, REWARD_PRESETS } from "@/lib/constants";
+import { RewardInput } from "@/components/RewardInput";
 import { ISearch, IClose, IAdd, ILocationDot } from "../icons";
 
 /* ============================================================
@@ -353,24 +355,38 @@ export default function MobilePublish() {
 
               <input
                 type="range"
-                min={1}
-                max={20}
+                min={MIN_REWARD}
+                max={MAX_REWARD}
                 value={reward}
                 onChange={(e) => setReward(Number(e.target.value))}
                 className="mt-6 w-full accent-[#e5483f]"
                 aria-label="报酬金额"
               />
               <div className="mt-1 flex justify-between text-[11px] text-[#bbb]">
-                {[1, 5, 10, 15, 20].map((v) => (
+                {[1, 50, 100, 150, 200].map((v) => (
                   <span key={v}>{v}</span>
                 ))}
+              </div>
+
+              {/* 自定义金额 */}
+              <div className="mt-4 flex items-center gap-2.5">
+                <span className="shrink-0 text-[12.5px] text-[#999]">自定义金额</span>
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] bg-[#fafafa] px-3 py-2.5">
+                  <span className="text-[14px] font-semibold text-[#e5483f]">¥</span>
+                  <RewardInput
+                    value={reward}
+                    onChange={setReward}
+                    className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-[#252525] outline-none"
+                  />
+                  <span className="shrink-0 text-[11px] text-[#aaa]">上限 {MAX_REWARD}</span>
+                </div>
               </div>
             </div>
 
             <div className="m-section px-4 py-3.5">
               <div className="m-label">快速选择</div>
               <div className="flex flex-wrap gap-2">
-                {[5, 8, 12, 15, 18, 20].map((v) => (
+                {REWARD_PRESETS.map((v) => (
                   <button
                     key={v}
                     type="button"

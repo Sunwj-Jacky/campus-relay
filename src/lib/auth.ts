@@ -182,7 +182,6 @@ export function checkStudentId(id: string): PasswordRule {
 }
 
 /* ---------- 会话存取 ---------- */
-
 /** 读取当前会话 */
 export function readSession(): AuthSession | null {
   if (typeof window === "undefined") return null;

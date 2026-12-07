@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APPEALS, TRANSACTIONS, getStudent } from "@/lib/campus";
+import { useSession } from "@/lib/auth";
+import { decideAppeal, useLiveOps } from "@/lib/live-ops";
+import { useSafeBack } from "@/lib/nav-helpers";
 import { MSection } from "../shell";
 import { IBack } from "../icons";
 
@@ -35,18 +38,38 @@ const STATUS_TEXT: Record<string, string> = {
 
 export default function MobileAppeal() {
   const router = useRouter();
+  const goBack = useSafeBack("/mobile/mine");
+  const { user } = useSession();
+  const { appealDecisionOf } = useLiveOps();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
   const [sel, setSel] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const list = filter === "ALL" ? APPEALS : APPEALS.filter((a) => a.status === filter);
   const current = APPEALS.find((a) => a.id === sel) ?? list[0];
   const txById = new Map(TRANSACTIONS.map((t) => [t.id, t]));
 
+  /* 本地处理结论覆盖数据库快照 */
+  const decision = current ? appealDecisionOf(current.id) : null;
+  const effectiveStatus = decision ? decision.status : current?.status;
+  const effectiveResolution = decision ? decision.resolution : current?.resolution;
+  const effectiveReviewer = decision ? decision.reviewerId : current?.reviewerId;
+  const effectiveReviewedAt = decision ? decision.reviewedAt : current?.reviewedAt;
+
+  const apply = (
+    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION",
+    resolution: string,
+  ) => {
+    if (!current) return;
+    decideAppeal(current.id, status, resolution, user?.id ?? "admin");
+    setNotice(`已记录处理结论：${STATUS_TEXT[status]}`);
+  };
+
   return (
     <div className="m-shell">
       <header className="m-topbar !bg-white !text-[#252525] border-b border-[#eee]">
         <div className="m-topbar-in">
-          <button type="button" onClick={() => router.back()} className="m-icon-btn" aria-label="返回">
+          <button type="button" onClick={goBack} className="m-icon-btn" aria-label="返回">
             <IBack />
           </button>
           <div className="m-topbar-title">申诉与处理</div>
@@ -81,6 +104,8 @@ export default function MobileAppeal() {
           ) : (
             list.map((a) => {
               const who = getStudent(a.appellantId);
+              const d = appealDecisionOf(a.id);
+              const st = d ? d.status : a.status;
               return (
                 <button
                   key={a.id}
@@ -96,8 +121,8 @@ export default function MobileAppeal() {
                       {who?.name ?? a.appellantId} · {a.createdAt}
                     </span>
                   </span>
-                  <span className={`m-tag flex-shrink-0 ${STATUS_TONE[a.status]}`}>
-                    {STATUS_TEXT[a.status] ?? a.status}
+                  <span className={`m-tag flex-shrink-0 ${STATUS_TONE[st]}`}>
+                    {STATUS_TEXT[st] ?? st}
                   </span>
                 </button>
               );
@@ -114,8 +139,9 @@ export default function MobileAppeal() {
                 <KV k="目标信誉流水" v={String(current.targetCreditId ?? "—")} />
                 <KV k="目标交易" v={String(current.targetTransactionId ?? "—")} />
                 <KV k="创建时间" v={current.createdAt} />
-                <KV k="处理人" v={current.reviewerId || "—"} />
-                <KV k="处理时间" v={current.reviewedAt || "—"} />
+                <KV k="处理人" v={effectiveReviewer || "—"} />
+                <KV k="处理时间" v={effectiveReviewedAt || "—"} />
+                <KV k="当前状态" v={STATUS_TEXT[effectiveStatus ?? ""] ?? effectiveStatus ?? "—"} />
               </div>
 
               {current.evidence && (
@@ -137,11 +163,53 @@ export default function MobileAppeal() {
                 </div>
               )}
 
-              {current.resolution && (
+              {effectiveResolution && (
                 <div className="mt-4 border-t border-[#eee] pt-3">
                   <div className="text-[12.5px] font-medium text-[#555]">处理结论</div>
                   <div className="mt-1 text-[12.5px] leading-relaxed text-[#777]">
-                    {current.resolution}
+                    {effectiveResolution}
+                  </div>
+                </div>
+              )}
+
+              {/* 管理员可直接作出处理结论 */}
+              {user?.role === "admin" && (
+                <div className="mt-4 border-t border-[#eee] pt-3">
+                  <div className="text-[12.5px] font-medium text-[#555]">处理结论（管理员）</div>
+                  {notice && (
+                    <div className="mt-2 rounded-[8px] bg-[#eaf7f1] px-3 py-2 text-[12px] text-[#20a66a]">
+                      {notice}
+                    </div>
+                  )}
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        apply(
+                          "APPROVED",
+                          "申诉成立：恢复被扣信誉分，补偿通过账本记录（APPEAL_ADJUSTMENT）。",
+                        )
+                      }
+                      className="m-btn m-btn-red flex-1"
+                    >
+                      批准并补偿
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => apply("REJECTED", "申诉不成立：维持原判定，申诉结束。")}
+                      className="m-btn m-btn-ghost flex-1"
+                    >
+                      驳回申诉
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        apply("PENDING_COMPENSATION", "申诉成立，补偿待余额可用时执行。")
+                      }
+                      className="m-btn m-btn-ghost flex-1"
+                    >
+                      标记待补偿
+                    </button>
                   </div>
                 </div>
               )}

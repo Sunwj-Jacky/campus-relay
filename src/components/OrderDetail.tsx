@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Nav } from "@/components/Nav";
@@ -15,6 +16,13 @@ import {
   STATUS_LABEL,
   type RelayTask,
 } from "@/lib/campus";
+import { useSession } from "@/lib/auth";
+import {
+  acceptTask,
+  uploadEvidence,
+  confirmDelivery,
+  useLiveOps,
+} from "@/lib/live-ops";
 import { statusTone } from "@/lib/map-colors";
 
 const FLOW = ["已接单", "前往取物", "已取物", "前往送达", "已上传凭证", "确认完成"];
@@ -29,14 +37,53 @@ function stepOf(a: (typeof ACCEPTANCES)[number]): number {
 }
 
 export function OrderDetail({ task }: { task: RelayTask }) {
+  const { user } = useSession();
+  const { acceptanceOf } = useLiveOps();
+  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
   const pickup = getLocation(task.pickupId);
   const delivery = getLocation(task.deliveryId);
 
-  // 该委托的真实接单记录（TaskAcceptance）
-  const acc = ACCEPTANCES.find((a) => a.taskId === task.id);
-  const realStep = acc ? stepOf(acc) : 0;
+  // 该委托的真实接单记录（TaskAcceptance）+ 本次演示中新增的接单
+  const dbAcc = ACCEPTANCES.find((a) => a.taskId === task.id);
+  const liveAcc = acceptanceOf(task.id);
+  const acc = liveAcc ?? dbAcc;
+  const realStep = acc ? stepOf(acc as (typeof ACCEPTANCES)[number]) : 0;
   const publisher = getStudent(task.publisherId);
   const review = acc ? getReview(acc.id) : undefined;
+
+  /* ---------- 操作 ---------- */
+
+  const onAccept = () => {
+    if (!user) {
+      setNotice({ kind: "err", text: "请先登录后再接单" });
+      return;
+    }
+    if (user.id === task.publisherId) {
+      setNotice({ kind: "err", text: "不能接自己发布的委托" });
+      return;
+    }
+    const res = acceptTask(task.id, user.id);
+    if (res.ok) {
+      setNotice({ kind: "ok", text: "接单成功，报酬已从委托人余额转入冻结" });
+    } else {
+      setNotice({ kind: "err", text: res.error });
+    }
+  };
+
+  const onEvidence = (stage: "PICKUP" | "DELIVERY") => {
+    const res = uploadEvidence(task.id, stage);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: stage === "PICKUP" ? "取物凭证已上传" : "送达凭证已上传" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  const onConfirm = () => {
+    const res = confirmDelivery(task.id, "acceptor");
+    setNotice(res.ok ? { kind: "ok", text: "已确认交付，等待委托人确认" } : { kind: "err", text: res.error });
+  };
 
   // 事件时间线：用真实时间戳
   const timeline: { label: string; detail: string }[] = acc
@@ -202,7 +249,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               </div>
             </div>
 
-            <div className="border border-ink/15 bg-paper p-5">
+            <div id="evidence" className="scroll-mt-24 border border-ink/15 bg-paper p-5">
               <div className="font-display text-[15px]">交付凭证</div>
               {acc && acc.evidence.length > 0 ? (
                 <div className="mt-4 space-y-2">
@@ -291,13 +338,77 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               )}
             </div>
 
+            {/* 操作区 */}
+            <div className="border border-ink/15 bg-paper p-4 sm:p-5">
+              {notice && (
+                <div
+                  className={`mb-4 border px-3.5 py-2.5 font-sans text-[12.5px] ${
+                    notice.kind === "ok"
+                      ? "border-forest/35 bg-forest/8 text-forest"
+                      : "border-brick/35 bg-brick/8 text-brick"
+                  }`}
+                >
+                  {notice.text}
+                </div>
+              )}
+
+              {!acc ? (
+                <>
+                  <div className="font-display text-[15px]">我要接这一单</div>
+                  <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
+                    接单后报酬从委托人余额转入冻结余额，双方确认完成才结算给你。
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onAccept}
+                    className="mt-4 flex min-h-[46px] w-full items-center justify-center bg-ink px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+                  >
+                    我要接这一单
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="font-display text-[15px]">履约操作</div>
+                  <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
+                    接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
+                  </p>
+
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      onClick={() => onEvidence("PICKUP")}
+                      className="flex min-h-[46px] flex-1 items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[13px] text-ink transition-colors hover:border-forest hover:text-forest"
+                    >
+                      上传取物凭证
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onEvidence("DELIVERY")}
+                      className="flex min-h-[46px] flex-1 items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[13px] text-ink transition-colors hover:border-forest hover:text-forest"
+                    >
+                      上传送达凭证
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onConfirm}
+                      className="flex min-h-[46px] flex-1 items-center justify-center bg-forest px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+                    >
+                      确认交付
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Link href={`/order/${task.id}`}
+              <Link
+                href={`/order/${task.id}#evidence`}
                 className="flex min-h-[46px] flex-1 items-center justify-center bg-ink px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
               >
-                {acc ? "查看凭证与结算" : "我要接这一单"}
+                {acc ? "查看凭证与结算" : "查看详情与结算"}
               </Link>
-              <Link href="/account"
+              <Link
+                href="/my-relay/appeal"
                 className="flex min-h-[46px] items-center justify-center border border-ink/25 px-4 py-3 font-sans text-[13px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
               >
                 申诉 / 账本

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { CampusMap } from "@/components/CampusMap";
 import {
   ACCEPTANCES,
@@ -12,6 +13,9 @@ import {
   STATUS_LABEL,
   type RelayTask,
 } from "@/lib/campus";
+import { useSession } from "@/lib/auth";
+import { acceptTask, uploadEvidence, confirmDelivery, useLiveOps } from "@/lib/live-ops";
+import { useSafeBack } from "@/lib/nav-helpers";
 import { MSection } from "../../shell";
 import { IBack, ICheck, ICamera, IClock } from "../../icons";
 
@@ -31,13 +35,54 @@ function stepOf(a: (typeof ACCEPTANCES)[number]): number {
 
 export default function MobileOrderDetail({ task }: { task: RelayTask }) {
   const router = useRouter();
+  const goBack = useSafeBack("/mobile/hall");
+  const { user } = useSession();
+  const { acceptanceOf } = useLiveOps();
+  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const pickup = getLocation(task.pickupId);
   const delivery = getLocation(task.deliveryId);
-  const acc = ACCEPTANCES.find((a) => a.taskId === task.id);
-  const realStep = acc ? stepOf(acc) : 0;
+  const dbAcc = ACCEPTANCES.find((a) => a.taskId === task.id);
+  const liveAcc = acceptanceOf(task.id);
+  const acc = liveAcc ?? dbAcc;
+  const realStep = acc ? stepOf(acc as (typeof ACCEPTANCES)[number]) : 0;
   const publisher = getStudent(task.publisherId);
   const review = acc ? getReview(acc.id) : undefined;
+
+  /* ---------- 操作 ---------- */
+
+  const onAccept = () => {
+    if (!user) {
+      setNotice({ kind: "err", text: "请先登录后再接单" });
+      return;
+    }
+    if (user.id === task.publisherId) {
+      setNotice({ kind: "err", text: "不能接自己发布的委托" });
+      return;
+    }
+    const res = acceptTask(task.id, user.id);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "接单成功，报酬已从委托人余额转入冻结" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  const onEvidence = (stage: "PICKUP" | "DELIVERY") => {
+    const res = uploadEvidence(task.id, stage);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: stage === "PICKUP" ? "取物凭证已上传" : "送达凭证已上传" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  const onConfirm = () => {
+    const res = confirmDelivery(task.id, "acceptor");
+    setNotice(
+      res.ok ? { kind: "ok", text: "已确认交付，等待委托人确认" } : { kind: "err", text: res.error },
+    );
+  };
 
   const timeline = acc
     ? [
@@ -70,7 +115,12 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
       {/* 顶部栏 */}
       <header className="m-topbar !bg-white !text-[#252525] border-b border-[#eee]">
         <div className="m-topbar-in">
-          <button type="button" onClick={() => router.back()} className="m-icon-btn" aria-label="返回">
+          <button
+            type="button"
+            onClick={goBack}
+            className="m-icon-btn"
+            aria-label="返回"
+          >
             <IBack />
           </button>
           <div className="m-topbar-title">订单详情</div>
@@ -198,6 +248,7 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
 
         {/* 交付凭证 */}
         <MSection title="交付凭证">
+          <div id="evidence" className="scroll-mt-20" />
           {acc && acc.evidence.length > 0 ? (
             <>
               {acc.evidence.map((e, i) => (
@@ -275,14 +326,64 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
       {/* 底部操作 */}
       <div className="m-actionbar">
         <div className="m-actionbar-in">
-          <Link href="/mobile/mine" className="m-btn m-btn-ghost flex-1">
+          <Link href="/mobile/appeal" className="m-btn m-btn-ghost flex-1">
             申诉 / 账本
           </Link>
-          <Link href={`/mobile/order/${task.id}`} className="m-btn m-btn-red flex-1">
-            {acc ? "查看凭证与结算" : "我要接这一单"}
-          </Link>
+          {!acc ? (
+            <button type="button" onClick={onAccept} className="m-btn m-btn-red flex-1">
+              我要接这一单
+            </button>
+          ) : (
+            <Link href="#evidence" className="m-btn m-btn-red flex-1">
+              查看凭证与结算
+            </Link>
+          )}
         </div>
       </div>
+
+      {/* 履约操作 */}
+      {acc && (
+        <div className="mx-auto max-w-[520px] px-4 pb-4">
+          {notice && (
+            <div
+              className={`mb-3 rounded-[8px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
+                notice.kind === "ok" ? "bg-[#eaf7f1] text-[#20a66a]" : "bg-[#fff1ef] text-[#e5483f]"
+              }`}
+            >
+              {notice.text}
+            </div>
+          )}
+          <div className="m-card m-card-pad">
+            <div className="text-[13.5px] font-medium">履约操作</div>
+            <div className="mt-1 text-[11.5px] text-[#999]">
+              接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => onEvidence("PICKUP")} className="m-btn m-btn-ghost flex-1">
+                取物凭证
+              </button>
+              <button type="button" onClick={() => onEvidence("DELIVERY")} className="m-btn m-btn-ghost flex-1">
+                送达凭证
+              </button>
+              <button type="button" onClick={onConfirm} className="m-btn m-btn-red flex-1">
+                确认交付
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!acc && notice && (
+        <div className="mx-auto max-w-[520px] px-4 pb-4">
+          <div
+            className={`rounded-[8px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
+              notice.kind === "ok" ? "bg-[#eaf7f1] text-[#20a66a]" : "bg-[#fff1ef] text-[#e5483f]"
+            }`}
+          >
+            {notice.text}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
