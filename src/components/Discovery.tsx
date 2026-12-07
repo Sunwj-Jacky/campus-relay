@@ -7,11 +7,16 @@ import { CampusMap } from "./CampusMap";
 import { Tag, Stamp, Reveal, SectionNum } from "./ui";
 import { TASKS, OPEN_TASKS, getLocation } from "@/lib/campus";
 import { zoneColor } from "@/lib/map-colors";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import { SpringWord } from "./Interactions";
 
 export function Discovery() {
   const [active, setActive] = useState<string | null>(null);
   const sorted = [...TASKS].sort((a, b) => b.reward - a.reward);
+
+  /* 分页加载 */
+  const paged = useLoadMore(sorted);
 
   return (
     <section className="relative py-16 sm:py-20 lg:py-32">
@@ -63,7 +68,7 @@ export function Discovery() {
                 </span>
               </div>
               <div className="flex-1 divide-y divide-line overflow-y-auto">
-                {sorted.slice(0, 7).map((t, i) => (
+                {paged.visible.map((t, i) => (
                   <motion.a
                     key={t.id}
                     href={`/order/${t.id}`}
@@ -112,6 +117,13 @@ export function Discovery() {
                     </div>
                   </motion.a>
                 ))}
+                <LoadMore
+                  shown={paged.shown}
+                  total={paged.total}
+                  onMore={paged.loadMore}
+                  onAll={paged.loadAll}
+                  variant="desktop"
+                />
               </div>
               <div className="border-t border-line p-4">
                 <Link href="/hall"

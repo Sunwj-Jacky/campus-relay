@@ -6,6 +6,8 @@ import { motion } from "motion/react";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { Tag, Stamp, Reveal, StatCell, SectionNum } from "@/components/ui";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import {
   BALANCES,
   CREDITS,
@@ -192,6 +194,9 @@ function Credit({ studentId }: { studentId: string }) {
 
   const tone = (n: number) => (n > 0 ? "forest" : n < 0 ? "brick" : "default");
 
+  /* 分页加载 */
+  const paged = useLoadMore(rows);
+
   return (
     <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
       <div className="border border-line bg-paper p-4 sm:p-6">
@@ -222,7 +227,7 @@ function Credit({ studentId }: { studentId: string }) {
               暂无接单记录
             </p>
           )}
-          {rows.slice(0, 40).map(({ a, delta }) => (
+          {paged.visible.map(({ a, delta }) => (
             <div key={a.id} className="flex items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6">
               <span className="font-mono-ui text-[10px] text-ink-3">#{a.id}</span>
               <div className="min-w-0 flex-1">
@@ -241,6 +246,13 @@ function Credit({ studentId }: { studentId: string }) {
               )}
             </div>
           ))}
+          <LoadMore
+            shown={paged.shown}
+            total={paged.total}
+            onMore={paged.loadMore}
+            onAll={paged.loadAll}
+            variant="desktop"
+          />
         </div>
       </div>
     </div>
@@ -251,6 +263,7 @@ function Credit({ studentId }: { studentId: string }) {
 
 function Profile({ me }: { me: Student }) {
   const published = tasksOf(me.id);
+  const paged = useLoadMore(published);
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="border border-line bg-paper p-4 sm:p-6">
@@ -286,7 +299,7 @@ function Profile({ me }: { me: Student }) {
               暂无发布记录
             </p>
           )}
-          {published.slice(0, 20).map((t) => (
+          {paged.visible.map((t) => (
             <Link key={t.id}
               href={`/order/${t.id}`}
               className="flex items-center gap-2 px-4 py-4 transition-colors hover:bg-paper-2 sm:gap-4 sm:px-6"
@@ -299,6 +312,13 @@ function Profile({ me }: { me: Student }) {
               <span className="font-display text-[18px] text-brick">¥{t.reward}</span>
             </Link>
           ))}
+          <LoadMore
+            shown={paged.shown}
+            total={paged.total}
+            onMore={paged.loadMore}
+            onAll={paged.loadAll}
+            variant="desktop"
+          />
         </div>
       </div>
     </div>

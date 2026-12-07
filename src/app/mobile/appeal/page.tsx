@@ -9,6 +9,8 @@ import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 import { useSafeBack } from "@/lib/nav-helpers";
 import { APPEAL_STATUS_TEXT, APPEAL_STATUS_TONE } from "@/lib/constants";
 import { AppealComposer } from "@/components/AppealComposer";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import { MSection } from "../shell";
 import { IBack } from "../icons";
 
@@ -59,7 +61,10 @@ export default function MobileAppeal() {
   }, [user, allAppeals]);
 
   const list = filter === "ALL" ? scoped : scoped.filter((a) => a.status === filter);
-  const current = scoped.find((a) => a.id === sel) ?? list[0];
+
+  /* 分页加载：切换状态筛选时回到第一页 */
+  const paged = useLoadMore(list, filter);
+  const current = scoped.find((a) => a.id === sel) ?? paged.visible[0];
   const txById = new Map(TRANSACTIONS.map((t) => [t.id, t]));
 
   /* 本地处理结论覆盖数据库快照 */
@@ -138,7 +143,7 @@ export default function MobileAppeal() {
               </div>
             </div>
           ) : (
-            list.map((a) => {
+            paged.visible.map((a) => {
               const who = getStudent(a.appellantId);
               const d = appealDecisionOf(a.id);
               const st = d ? d.status : a.status;
@@ -163,6 +168,14 @@ export default function MobileAppeal() {
                 </button>
               );
             })
+          )}
+          {list.length > 0 && (
+            <LoadMore
+              shown={paged.shown}
+              total={paged.total}
+              onMore={paged.loadMore}
+              onAll={paged.loadAll}
+            />
           )}
         </MSection>
 

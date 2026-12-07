@@ -15,6 +15,8 @@ import {
 } from "@/lib/campus";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 import { APPEAL_STATUS_TEXT } from "@/lib/constants";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 
 /* ============================================================
    管理台 —— 真实 Appeal / Transaction / Administrator 投影
@@ -58,7 +60,10 @@ export function AdminConsole({ adminId }: { adminId: number }) {
     () => (filter === "ALL" ? allAppeals : allAppeals.filter((a) => a.status === filter)),
     [allAppeals, filter],
   );
-  const current = allAppeals.find((a) => a.id === sel) ?? list[0];
+
+  /* 分页加载：切换状态筛选时回到第一页 */
+  const paged = useLoadMore(list, filter);
+  const current = allAppeals.find((a) => a.id === sel) ?? paged.visible[0];
 
   /* 本地处理结论覆盖数据库快照 */
   const decision = current ? appealDecisionOf(current.id) : null;
@@ -149,7 +154,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
               </span>
             </div>
             <div className="divide-y divide-line lg:max-h-[640px] lg:overflow-y-auto">
-              {              list.map((a) => {
+              {              paged.visible.map((a) => {
                 const who = getStudent(a.appellantId);
                 const d = appealDecisionOf(a.id);
                 const st = d ? d.status : a.status;
@@ -174,6 +179,13 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                   </button>
                 );
               })}
+              <LoadMore
+                shown={paged.shown}
+                total={paged.total}
+                onMore={paged.loadMore}
+                onAll={paged.loadAll}
+                variant="desktop"
+              />
             </div>
           </div>
 

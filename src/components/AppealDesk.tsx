@@ -9,6 +9,8 @@ import { useSession } from "@/lib/auth";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 import { APPEAL_STATUS_TEXT } from "@/lib/constants";
 import { AppealComposer } from "@/components/AppealComposer";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 
 /* ============================================================
    申诉与账本 —— 桌面端
@@ -76,7 +78,9 @@ export function AppealDesk() {
     [scoped, filter],
   );
 
-  const current = scoped.find((a) => a.id === sel) ?? list[0];
+  /* 分页加载：切换状态筛选时回到第一页 */
+  const paged = useLoadMore(list, filter);
+  const current = scoped.find((a) => a.id === sel) ?? paged.visible[0];
   const decision = current ? appealDecisionOf(current.id) : null;
 
   /* 生效状态：本地处理结论优先于数据库快照 */
@@ -200,10 +204,19 @@ export function AppealDesk() {
                         {a.appellantId} · {who?.name ?? "—"} · {a.createdAt}
                       </div>
                     </div>
-                    <Tag tone={STATUS_TONE[st]}>{STATUS_TEXT[st] ?? st}</Tag>
+                    <Tag tone={STATUS_TONE[st]}>{APPEAL_STATUS_TEXT[st] ?? st}</Tag>
                   </button>
                 );
               })
+            )}
+            {list.length > 0 && (
+              <LoadMore
+                shown={paged.shown}
+                total={paged.total}
+                onMore={paged.loadMore}
+                onAll={paged.loadAll}
+                variant="desktop"
+              />
             )}
           </div>
         </div>

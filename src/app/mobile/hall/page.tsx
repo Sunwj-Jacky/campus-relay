@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CampusMap } from "@/components/CampusMap";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import { TASKS, getLocation, ZONES } from "@/lib/campus";
 import { ISearch, IMapPin, IClock } from "../icons";
 
@@ -48,6 +50,9 @@ export default function MobileHall() {
     setMinReward(0);
     setQ("");
   };
+
+  /* 分页加载：筛选条件变化时自动回到第一页 */
+  const paged = useLoadMore(filtered, `${cat}|${zone}|${minReward}|${q}`);
 
   return (
     <>
@@ -198,14 +203,15 @@ export default function MobileHall() {
           </div>
         ) : (
           <>
-            {filtered.slice(0, 60).map((t) => (
+            {paged.visible.map((t) => (
               <TaskRow key={t.id} task={t} />
             ))}
-            {filtered.length > 60 && (
-              <div className="px-4 py-3 text-center text-[11.5px] text-[#aaa]">
-                显示前 60 单 · 共 {filtered.length} 单符合条件
-              </div>
-            )}
+            <LoadMore
+              shown={paged.shown}
+              total={paged.total}
+              onMore={paged.loadMore}
+              onAll={paged.loadAll}
+            />
           </>
         )}
       </div>

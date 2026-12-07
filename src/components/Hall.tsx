@@ -6,6 +6,8 @@ import { CampusMap } from "@/components/CampusMap";
 import { Tag, Stamp } from "@/components/ui";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import { TASKS, getLocation, ZONES, type RelayTask } from "@/lib/campus";
 import { zoneColor } from "@/lib/map-colors";
 
@@ -32,6 +34,9 @@ export function Hall() {
   }, [cat, zone, minReward]);
 
   const activeZone = hover ?? zone;
+
+  /* 分页加载：筛选条件变化时自动回到第一页 */
+  const paged = useLoadMore(filtered, `${cat}|${zone}|${minReward}`);
 
   return (
     <main className="min-h-svh bg-paper pt-16">
@@ -128,7 +133,7 @@ export function Hall() {
 
             <div className="flex-1 divide-y divide-line overflow-y-auto">
               <AnimatePresence mode="popLayout">
-                {filtered.slice(0, 60).map((t, i) => (
+                {paged.visible.map((t, i) => (
                   <TaskTicket
                     key={t.id}
                     task={t}
@@ -138,11 +143,13 @@ export function Hall() {
                 ))}
               </AnimatePresence>
 
-              {filtered.length > 60 && (
-                <div className="px-5 py-4 text-center font-mono-ui text-[10px] uppercase tracking-[0.18em] text-ink-3">
-                  显示前 60 单 · 共 {filtered.length} 单符合条件
-                </div>
-              )}
+              <LoadMore
+                shown={paged.shown}
+                total={paged.total}
+                onMore={paged.loadMore}
+                onAll={paged.loadAll}
+                variant="desktop"
+              />
 
               {filtered.length === 0 && (
                 <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">

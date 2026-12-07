@@ -16,6 +16,8 @@ import {
   IClock,
 } from "./icons";
 import { TASKS, getLocation } from "@/lib/campus";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import { HOME_RULES, HOME_RULES_DOC, HOME_RULES_SUMMARY } from "@/lib/policy-content";
 import { MPolicySheet } from "./policy-sheet";
 
@@ -204,10 +206,11 @@ function FeaturedList({ cat, q }: { cat: string; q: string }) {
         if (!hit) return false;
       }
       return true;
-    })
-      .sort((a, b) => b.reward - a.reward)
-      .slice(0, 6);
+    }).sort((a, b) => b.reward - a.reward);
   }, [cat, q]);
+
+  /* 分页加载：筛选条件变化时自动回到第一页 */
+  const paged = useLoadMore(list, `${cat}|${q}`);
 
   if (list.length === 0) {
     return (
@@ -220,9 +223,15 @@ function FeaturedList({ cat, q }: { cat: string; q: string }) {
 
   return (
     <div>
-      {list.map((t) => (
+      {paged.visible.map((t) => (
         <TaskRow key={t.id} task={t} />
       ))}
+      <LoadMore
+        shown={paged.shown}
+        total={paged.total}
+        onMore={paged.loadMore}
+        onAll={paged.loadAll}
+      />
     </div>
   );
 }

@@ -27,6 +27,7 @@ export function AppealComposer({
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>(APPEAL_REASONS[0]);
   const [evidence, setEvidence] = useState("");
+  const [mineExpanded, setMineExpanded] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const mine = submittedAppeals.filter((a) => a.appellantId === userId);
@@ -221,7 +222,7 @@ export function AppealComposer({
             我提交的申诉
           </div>
           <div className={compact ? "mt-2 space-y-2" : "mt-3 space-y-2.5"}>
-            {mine.slice(0, 5).map((a) => (
+            {mine.slice(0, mineExpanded ? mine.length : 5).map((a) => (
               <div
                 key={a.id}
                 className={
@@ -267,6 +268,22 @@ export function AppealComposer({
               </div>
             ))}
           </div>
+
+          {mine.length > 5 && (
+            <button
+              type="button"
+              onClick={() => setMineExpanded((v) => !v)}
+              className={
+                compact
+                  ? "mt-2 w-full text-center text-[12px] text-[#999] underline underline-offset-2"
+                  : "mt-3 font-sans text-[12.5px] text-ink-3 underline underline-offset-4 transition-colors hover:text-brick"
+              }
+            >
+              {mineExpanded
+                ? "收起"
+                : `加载更多（还有 ${mine.length - 5} 条）`}
+            </button>
+          )}
         </div>
       )}
     </div>

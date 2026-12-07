@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth";
+import { LoadMore } from "@/components/LoadMore";
+import { useLoadMore } from "@/lib/use-load-more";
 import {
   BALANCES,
   CREDITS,
@@ -111,6 +113,25 @@ export function MobileCredit() {
   const router = useRouter();
   const me = sid ? getStudent(sid) : undefined;
 
+  const score = CREDITS[sid ?? ""] ?? 0;
+  const accs = sid ? acceptancesOf(sid) : [];
+  const rows = accs
+    .map((a) => {
+      const delta =
+        a.endType === "COMPLETED"
+          ? 2
+          : a.endType === "AGENT_WITHDRAW" || a.endType === "TIMEOUT"
+            ? -5
+            : 0;
+      return { a, delta };
+    })
+    .sort((x, y) =>
+      (y.a.endedAt || y.a.acceptedAt).localeCompare(x.a.endedAt || x.a.acceptedAt),
+    );
+
+  /* 分页加载 */
+  const paged = useLoadMore(rows);
+
   if (!me) {
     return (
       <div className="m-shell">
@@ -126,22 +147,6 @@ export function MobileCredit() {
       </div>
     );
   }
-
-  const score = CREDITS[me.id] ?? 0;
-  const accs = acceptancesOf(me.id);
-  const rows = accs
-    .map((a) => {
-      const delta =
-        a.endType === "COMPLETED"
-          ? 2
-          : a.endType === "AGENT_WITHDRAW" || a.endType === "TIMEOUT"
-            ? -5
-            : 0;
-      return { a, delta };
-    })
-    .sort((x, y) =>
-      (y.a.endedAt || y.a.acceptedAt).localeCompare(x.a.endedAt || x.a.acceptedAt),
-    );
 
   return (
     <div className="m-shell">
@@ -174,27 +179,37 @@ export function MobileCredit() {
               <div className="m-empty-sub">暂无接单记录</div>
             </div>
           ) : (
-            rows.slice(0, 40).map(({ a, delta }) => (
-              <Link key={a.id} href={`/mobile/order/${a.taskId}`} className="m-row">
-                <span className="m-row-main">
-                  <span className="m-row-title block">
-                    #{a.id}
-                    <span className="ml-2 font-normal text-[12px] text-[#999]">
-                      {a.endType ? END_TYPE_LABEL[a.endType] : "进行中"}
+            <>
+              {paged.visible.map(({ a, delta }) => (
+                <Link key={a.id} href={`/mobile/order/${a.taskId}`} className="m-row">
+                  <span className="m-row-main">
+                    <span className="m-row-title block">
+                      #{a.id}
+                      <span className="ml-2 font-normal text-[12px] text-[#999]">
+                        {a.endType ? END_TYPE_LABEL[a.endType] : "进行中"}
+                      </span>
+                    </span>
+                    <span className="m-row-sub block">
+                      {a.acceptedAt}
+                      {a.endReason ? ` · ${a.endReason}` : ""}
                     </span>
                   </span>
-                  <span className="m-row-sub block">
-                    {a.acceptedAt}
-                    {a.endReason ? ` · ${a.endReason}` : ""}
-                  </span>
-                </span>
-                {delta !== 0 && (
-                  <span className={`m-tag ${delta > 0 ? "m-tag-green" : "m-tag-red"}`}>
-                    {delta > 0 ? `+${delta}` : delta}
-                  </span>
-                )}
-              </Link>
-            ))
+                  {delta !== 0 && (
+                    <span className={`m-tag ${delta > 0 ? "m-tag-green" : "m-tag-red"}`}>
+                      {delta > 0 ? `+${delta}` : delta}
+                    </span>
+                  )}
+                </Link>
+              ))}
+            </>
+          )}
+          {rows.length > 0 && (
+            <LoadMore
+              shown={paged.shown}
+              total={paged.total}
+              onMore={paged.loadMore}
+              onAll={paged.loadAll}
+            />
           )}
         </MSection>
       </div>
@@ -253,6 +268,9 @@ export function MobilePublished() {
   const me = sid ? getStudent(sid) : undefined;
   const published = sid ? tasksOf(sid) : [];
 
+  /* 分页加载 */
+  const paged = useLoadMore(published);
+
   if (!me) {
     return (
       <div className="m-shell">
@@ -279,7 +297,7 @@ export function MobilePublished() {
               <div className="m-empty-sub">暂无发布记录</div>
             </div>
           ) : (
-            published.slice(0, 20).map((t) => (
+            published.map((t) => (
               <Link key={t.id} href={`/mobile/order/${t.id}`} className="m-row">
                 <span className="m-row-main">
                   <span className="m-row-title block truncate">{t.title}</span>
@@ -294,6 +312,14 @@ export function MobilePublished() {
               </Link>
             ))
           )}
+          {published.length > 0 && (
+            <LoadMore
+              shown={paged.shown}
+              total={paged.total}
+              onMore={paged.loadMore}
+              onAll={paged.loadAll}
+            />
+          )}
         </MSection>
       </div>
     </div>
@@ -306,6 +332,13 @@ export function MobileAccepted() {
   const sid = useStudentId();
   const router = useRouter();
   const accs = sid ? acceptancesOf(sid) : [];
+
+  const sorted = [...accs].sort((a, b) =>
+    (b.endedAt || b.acceptedAt).localeCompare(a.endedAt || a.acceptedAt),
+  );
+
+  /* 分页加载 */
+  const paged = useLoadMore(sorted);
 
   if (!sid) {
     return (
@@ -323,10 +356,6 @@ export function MobileAccepted() {
     );
   }
 
-  const sorted = [...accs].sort((a, b) =>
-    (b.endedAt || b.acceptedAt).localeCompare(a.endedAt || a.acceptedAt),
-  );
-
   return (
     <div className="m-shell">
       <Header title="我接的单" onBack={() => router.back()} />
@@ -340,7 +369,7 @@ export function MobileAccepted() {
               </Link>
             </div>
           ) : (
-            sorted.map((a) => {
+            paged.visible.map((a) => {
               const t = getTask(a.taskId);
               return (
                 <Link key={a.id} href={`/mobile/order/${a.taskId}`} className="m-row">
@@ -359,6 +388,14 @@ export function MobileAccepted() {
                 </Link>
               );
             })
+          )}
+          {sorted.length > 0 && (
+            <LoadMore
+              shown={paged.shown}
+              total={paged.total}
+              onMore={paged.loadMore}
+              onAll={paged.loadAll}
+            />
           )}
         </MSection>
       </div>
