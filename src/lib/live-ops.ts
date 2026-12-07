@@ -11,7 +11,7 @@
  * 组件层的调用签名保持不变。
  */
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { EndType } from "@/lib/campus";
 
 /* ---------- 键名 ---------- */
@@ -46,6 +46,32 @@ export interface LiveAppealDecision {
   reviewedAt: string;
 }
 
+/** 用户新提交的申诉（尚未被管理员处理） */
+export interface LiveAppeal {
+  id: number;
+  appellantId: string;
+  targetTransactionId: number | null;
+  targetCreditId: number | null;
+  /** 关联的委托 id（可选） */
+  taskId: number | null;
+  reason: string;
+  evidence: string;
+  createdAt: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "PENDING_COMPENSATION";
+  reviewerId: string;
+  resolution: string;
+  reviewedAt: string;
+}
+
+/** 委托人追加报酬的记录 */
+export interface LiveRewardTopUp {
+  taskId: number;
+  publisherId: string;
+  /** 累计追加金额 */
+  total: number;
+  history: { amount: number; at: string }[];
+}
+
 export interface LiveOps {
   /** taskId → 接单记录 */
   acceptances: Record<string, LiveAcceptance>;
@@ -53,9 +79,19 @@ export interface LiveOps {
   appeals: Record<string, LiveAppealDecision>;
   /** 已接单的 taskId 列表 */
   acceptedTaskIds: number[];
+  /** 用户新提交的申诉 */
+  submittedAppeals: Record<string, LiveAppeal>;
+  /** taskId → 报酬追加记录 */
+  topUps: Record<string, LiveRewardTopUp>;
 }
 
-const EMPTY: LiveOps = { acceptances: {}, appeals: {}, acceptedTaskIds: [] };
+const EMPTY: LiveOps = {
+  acceptances: {},
+  appeals: {},
+  acceptedTaskIds: [],
+  submittedAppeals: {},
+  topUps: {},
+};
 
 /* ---------- 底层存取 ---------- */
 
@@ -82,6 +118,8 @@ function readOps(): LiveOps {
       acceptances: parsed.acceptances ?? {},
       appeals: parsed.appeals ?? {},
       acceptedTaskIds: parsed.acceptedTaskIds ?? [],
+      submittedAppeals: parsed.submittedAppeals ?? {},
+      topUps: parsed.topUps ?? {},
     };
   } catch {
     cache = EMPTY;
@@ -240,6 +278,87 @@ export function decideAppeal(
   return decision;
 }
 
+/**
+ * 提交一条申诉。
+ * 管理员与普通用户都可以提交 —— 提交后进入待审队列，由管理员核实处理。
+ */
+export function submitAppeal(input: {
+  appellantId: string;
+  reason: string;
+  evidence: string;
+  taskId?: number | null;
+  targetTransactionId?: number | null;
+  targetCreditId?: number | null;
+}): LiveAppeal {
+  const ops = readOps();
+
+  /* 本地 id 用负数，避免与数据库自增 id 冲突 */
+  const id = -(Date.now() % 1000000);
+
+  const appeal: LiveAppeal = {
+    id,
+    appellantId: input.appellantId,
+    targetTransactionId: input.targetTransactionId ?? null,
+    targetCreditId: input.targetCreditId ?? null,
+    taskId: input.taskId ?? null,
+    reason: input.reason.trim() || "对处理结果提出异议",
+    evidence: input.evidence.trim(),
+    createdAt: nowStamp(),
+    status: "PENDING",
+    reviewerId: "",
+    resolution: "",
+    reviewedAt: "",
+  };
+
+  writeOps({
+    ...ops,
+    submittedAppeals: { ...ops.submittedAppeals, [String(id)]: appeal },
+  });
+
+  return appeal;
+}
+
+/**
+ * 委托人给已发布的委托追加报酬。
+ * 规则：接单之前可以追加；接单之后金额已锁定，不能再改。
+ */
+export type TopUpResult =
+  | { ok: true; topUp: LiveRewardTopUp }
+  | { ok: false; error: string };
+
+export function topUpReward(
+  taskId: number,
+  publisherId: string,
+  amount: number,
+  accepted = false,
+): TopUpResult {
+  const ops = readOps();
+  const key = String(taskId);
+
+  /* 已接单的委托金额已锁定 */
+  const acc = ops.acceptances[key];
+  if (acc || accepted) {
+    return { ok: false, error: "该委托已被接单，报酬已锁定，无法追加" };
+  }
+
+  const prev = ops.topUps[key];
+  const total = (prev?.total ?? 0) + amount;
+
+  const topUp: LiveRewardTopUp = {
+    taskId,
+    publisherId,
+    total,
+    history: [...(prev?.history ?? []), { amount, at: nowStamp() }],
+  };
+
+  writeOps({
+    ...ops,
+    topUps: { ...ops.topUps, [key]: topUp },
+  });
+
+  return { ok: true, topUp };
+}
+
 /** 清空所有现场操作（演示重置） */
 export function resetOps(): void {
   writeOps(EMPTY);
@@ -281,5 +400,15 @@ export function useLiveOps() {
     [ops],
   );
 
-  return { ops, acceptanceOf, appealDecisionOf };
+  const submittedAppeals = useMemo(
+    () => Object.values(ops.submittedAppeals).sort((a, b) => b.id - a.id),
+    [ops],
+  );
+
+  const topUpOf = useCallback(
+    (taskId: number) => ops.topUps[String(taskId)] ?? null,
+    [ops],
+  );
+
+  return { ops, acceptanceOf, appealDecisionOf, submittedAppeals, topUpOf };
 }

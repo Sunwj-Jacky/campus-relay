@@ -7,6 +7,8 @@ import { Tag, Stamp, SectionNum, StatCell, RelayButton } from "@/components/ui";
 import { APPEALS, TRANSACTIONS, CREDITS, getStudent } from "@/lib/campus";
 import { useSession } from "@/lib/auth";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
+import { APPEAL_STATUS_TEXT } from "@/lib/constants";
+import { AppealComposer } from "@/components/AppealComposer";
 
 /* ============================================================
    申诉与账本 —— 桌面端
@@ -40,16 +42,34 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 export function AppealDesk() {
   const { user } = useSession();
-  const { appealDecisionOf } = useLiveOps();
+  const { appealDecisionOf, submittedAppeals } = useLiveOps();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [sel, setSel] = useState<number | null>(null);
 
+  /* 数据库快照 + 本次演示中用户新提交的申诉 */
+  const allAppeals = useMemo(() => {
+    const live = submittedAppeals.map((a) => ({
+      id: a.id,
+      appellantId: a.appellantId,
+      targetTransactionId: a.targetTransactionId,
+      targetCreditId: a.targetCreditId,
+      reason: a.reason,
+      evidence: a.evidence,
+      createdAt: a.createdAt,
+      status: a.status,
+      reviewerId: a.reviewerId,
+      resolution: a.resolution,
+      reviewedAt: a.reviewedAt,
+    }));
+    return [...live, ...APPEALS].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [submittedAppeals]);
+
   /* 管理员看全部，普通用户只看自己的 */
   const scoped = useMemo(() => {
-    if (!user) return APPEALS;
-    if (user.role === "admin") return APPEALS;
-    return APPEALS.filter((a) => a.appellantId === user.id);
-  }, [user]);
+    if (!user) return allAppeals;
+    if (user.role === "admin") return allAppeals;
+    return allAppeals.filter((a) => a.appellantId === user.id);
+  }, [user, allAppeals]);
 
   const list = useMemo(
     () => (filter === "ALL" ? scoped : scoped.filter((a) => a.status === filter)),
@@ -96,6 +116,26 @@ export function AppealDesk() {
           <StatCell label="Approved 通过" value={stats.approved} tone="forest" />
           <StatCell label="Rejected 驳回" value={stats.rejected} tone="brick" />
         </div>
+      </div>
+
+      {/* 发起申诉 —— 管理员与普通用户都可以提交 */}
+      <div className="mt-6">
+        {user ? (
+          <AppealComposer userId={user.id} />
+        ) : (
+          <div className="border border-ink/15 bg-paper p-5">
+            <div className="font-display text-[15px]">发起申诉</div>
+            <p className="mt-1.5 font-sans text-[12.5px] leading-relaxed text-ink-3">
+              登录后可以提交申诉内容，管理员核实后会给出处理结论。
+            </p>
+            <Link
+              href="/login?next=/my-relay/appeal"
+              className="mt-4 inline-flex min-h-[46px] items-center justify-center bg-ink px-6 py-3 font-sans text-[13px] text-paper"
+            >
+              去登录
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* 状态筛选 */}
@@ -245,8 +285,7 @@ export function AppealDesk() {
                       查看完整申诉流程 ›
                     </Link>
                   </div>
-                )}
-              </motion.div>
+                )}              </motion.div>
             ) : (
               <p className="px-4 py-16 text-center font-sans text-[14px] text-ink-3">
                 左侧选择一条申诉查看详情

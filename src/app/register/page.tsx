@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { AuthShell } from "@/components/AuthShell";
 
 export default function RegisterPage() {
-  return <AuthShell mode="register" />;
+  return (
+    <Suspense fallback={<div className="min-h-svh bg-paper" />}>
+      <AuthShell mode="register" />
+    </Suspense>
+  );
 }

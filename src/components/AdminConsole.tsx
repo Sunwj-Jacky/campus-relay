@@ -14,6 +14,7 @@ import {
   getStudent,
 } from "@/lib/campus";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
+import { APPEAL_STATUS_TEXT } from "@/lib/constants";
 
 /* ============================================================
    管理台 —— 真实 Appeal / Transaction / Administrator 投影
@@ -28,18 +29,36 @@ const STATUS_TONE: Record<string, "brick" | "forest" | "mustard" | "lilac" | "de
 
 export function AdminConsole({ adminId }: { adminId: number }) {
   const admin = ADMINS.find((a) => a.id === adminId);
-  const { appealDecisionOf } = useLiveOps();
+  const { appealDecisionOf, submittedAppeals } = useLiveOps();
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED" | "PENDING_COMPENSATION">(
     "ALL",
   );
   const [sel, setSel] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  /* 数据库快照 + 用户新提交的申诉（按创建时间倒序，新的在最前） */
+  const allAppeals = useMemo(() => {
+    const live = submittedAppeals.map((a) => ({
+      id: a.id,
+      appellantId: a.appellantId,
+      targetTransactionId: a.targetTransactionId,
+      targetCreditId: a.targetCreditId,
+      reason: a.reason,
+      evidence: a.evidence,
+      createdAt: a.createdAt,
+      status: a.status,
+      reviewerId: a.reviewerId,
+      resolution: a.resolution,
+      reviewedAt: a.reviewedAt,
+    }));
+    return [...live, ...APPEALS].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [submittedAppeals]);
+
   const list = useMemo(
-    () => (filter === "ALL" ? APPEALS : APPEALS.filter((a) => a.status === filter)),
-    [filter],
+    () => (filter === "ALL" ? allAppeals : allAppeals.filter((a) => a.status === filter)),
+    [allAppeals, filter],
   );
-  const current = APPEALS.find((a) => a.id === sel) ?? list[0];
+  const current = allAppeals.find((a) => a.id === sel) ?? list[0];
 
   /* 本地处理结论覆盖数据库快照 */
   const decision = current ? appealDecisionOf(current.id) : null;
@@ -50,12 +69,12 @@ export function AdminConsole({ adminId }: { adminId: number }) {
 
   const stats = useMemo(
     () => ({
-      pending: APPEALS.filter((a) => a.status === "PENDING").length,
-      approved: APPEALS.filter((a) => a.status === "APPROVED").length,
-      rejected: APPEALS.filter((a) => a.status === "REJECTED").length,
-      comp: APPEALS.filter((a) => a.status === "PENDING_COMPENSATION").length,
+      pending: allAppeals.filter((a) => a.status === "PENDING").length,
+      approved: allAppeals.filter((a) => a.status === "APPROVED").length,
+      rejected: allAppeals.filter((a) => a.status === "REJECTED").length,
+      comp: allAppeals.filter((a) => a.status === "PENDING_COMPENSATION").length,
     }),
-    [],
+    [allAppeals],
   );
 
   const txById = useMemo(() => new Map(TRANSACTIONS.map((t) => [t.id, t])), []);
@@ -151,7 +170,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                         {a.appellantId} · {who?.name ?? "—"} · {a.createdAt}
                       </div>
                     </div>
-                    <Tag tone={STATUS_TONE[st]}>{st}</Tag>
+                    <Tag tone={STATUS_TONE[st]}>{APPEAL_STATUS_TEXT[st] ?? st}</Tag>
                   </button>
                 );
               })}
@@ -172,7 +191,7 @@ export function AdminConsole({ adminId }: { adminId: number }) {
                   <div className="flex items-center justify-between">
                     <Stamp text={`APPEAL #${current.id}`} color="var(--color-brick)" />
                     <Tag tone={STATUS_TONE[effectiveStatus ?? ""]}>
-                      {effectiveStatus}
+                      {APPEAL_STATUS_TEXT[effectiveStatus ?? ""] ?? effectiveStatus}
                     </Tag>
                   </div>
 

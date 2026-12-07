@@ -125,7 +125,7 @@ export default function MobileMine() {
               icon={<IShieldCheck size={18} />}
               title="申诉管理台"
               sub="处理资金与信誉申诉"
-              href="/admin"
+              href="/mobile/appeal"
             />
           </MSection>
         )}

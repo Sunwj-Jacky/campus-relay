@@ -60,8 +60,10 @@ const NAV = [
   { label: "我的接力", en: "My Relay", href: "/my-relay" },
   { label: "校园地图", en: "Map", href: "/hall#map" },
   { label: "我的账户", en: "Account", href: "/account" },
-  { label: "管理台", en: "Admin", href: "/admin" },
 ];
+
+/** 只有管理员才看得到的入口 */
+const ADMIN_NAV = [{ label: "管理台", en: "Admin", href: "/admin" }];
 
 export function Nav({
   variant = "light",
@@ -75,6 +77,9 @@ export function Nav({
   const [open, setOpen] = useState(false);
   const dark = variant === "dark";
   const { user, logout } = useSession();
+
+  /* 管理台入口只有管理员可见 */
+  const navItems = user?.role === "admin" ? [...NAV, ...ADMIN_NAV] : NAV;
 
   return (
     <header
@@ -99,7 +104,7 @@ export function Nav({
         </Link>
 
         <nav className="ml-auto hidden items-center gap-8 lg:flex">
-          {NAV.map((n) => (
+          {navItems.map((n) => (
             <Link key={n.href} href={n.href} className="group relative flex flex-col leading-none">
               <span className="font-sans text-[13.5px] transition-colors group-hover:text-brick">{n.label}</span>
               <span className="mt-[3px] font-mono-ui text-[8px] uppercase tracking-[0.2em] opacity-45">{n.en}</span>
@@ -205,7 +210,7 @@ export function Nav({
           className={`overflow-hidden border-t lg:hidden ${dark ? "border-paper/15 bg-ink" : "border-line bg-paper"}`}
         >
           <nav className="flex flex-col px-6 py-3">
-            {NAV.map((n) => (
+            {navItems.map((n) => (
               <Link key={n.href}
                 href={n.href}
                 onClick={() => setOpen(false)}

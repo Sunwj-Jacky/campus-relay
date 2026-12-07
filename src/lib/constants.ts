@@ -23,3 +23,35 @@ export function clampReward(value: number): number {
   if (!Number.isFinite(value)) return MIN_REWARD;
   return Math.min(MAX_REWARD, Math.max(MIN_REWARD, Math.round(value)));
 }
+
+/* ============================================================
+   申诉
+   ============================================================ */
+
+/** 申诉理由选项 —— 对应 Appeal.reason */
+export const APPEAL_REASONS = [
+  "对信誉扣分提出异议",
+  "对已结算的报酬提出异议",
+  "对被取消的委托提出异议",
+  "接单方未按约定完成",
+  "凭证或交接记录有误",
+  "其他异议",
+] as const;
+
+export type AppealReason = (typeof APPEAL_REASONS)[number];
+
+/** 申诉对应的处理状态文案 */
+export const APPEAL_STATUS_TEXT: Record<string, string> = {
+  PENDING: "待审",
+  APPROVED: "已通过",
+  REJECTED: "已驳回",
+  PENDING_COMPENSATION: "待补偿",
+};
+
+/** 申诉状态对应的标签色（手机端 m-tag-*） */
+export const APPEAL_STATUS_TONE: Record<string, string> = {
+  PENDING: "m-tag-orange",
+  APPROVED: "m-tag-green",
+  REJECTED: "m-tag-red",
+  PENDING_COMPENSATION: "m-tag-gray",
+};

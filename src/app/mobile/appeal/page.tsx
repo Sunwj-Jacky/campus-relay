@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { APPEALS, TRANSACTIONS, getStudent } from "@/lib/campus";
 import { useSession } from "@/lib/auth";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 import { useSafeBack } from "@/lib/nav-helpers";
+import { APPEAL_STATUS_TEXT, APPEAL_STATUS_TONE } from "@/lib/constants";
+import { AppealComposer } from "@/components/AppealComposer";
 import { MSection } from "../shell";
 import { IBack } from "../icons";
 
@@ -22,31 +24,42 @@ const FILTERS = [
   { key: "PENDING_COMPENSATION", label: "待补偿" },
 ] as const;
 
-const STATUS_TONE: Record<string, string> = {
-  PENDING: "m-tag-orange",
-  APPROVED: "m-tag-green",
-  REJECTED: "m-tag-red",
-  PENDING_COMPENSATION: "m-tag-gray",
-};
-
-const STATUS_TEXT: Record<string, string> = {
-  PENDING: "待审",
-  APPROVED: "已通过",
-  REJECTED: "已驳回",
-  PENDING_COMPENSATION: "待补偿",
-};
-
 export default function MobileAppeal() {
   const router = useRouter();
   const goBack = useSafeBack("/mobile/mine");
   const { user } = useSession();
-  const { appealDecisionOf } = useLiveOps();
+  const { appealDecisionOf, submittedAppeals } = useLiveOps();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
   const [sel, setSel] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const list = filter === "ALL" ? APPEALS : APPEALS.filter((a) => a.status === filter);
-  const current = APPEALS.find((a) => a.id === sel) ?? list[0];
+  /* 数据库快照 + 用户新提交的申诉 */
+  const allAppeals = useMemo(() => {
+    const live = submittedAppeals.map((a) => ({
+      id: a.id,
+      appellantId: a.appellantId,
+      targetTransactionId: a.targetTransactionId,
+      targetCreditId: a.targetCreditId,
+      reason: a.reason,
+      evidence: a.evidence,
+      createdAt: a.createdAt,
+      status: a.status,
+      reviewerId: a.reviewerId,
+      resolution: a.resolution,
+      reviewedAt: a.reviewedAt,
+    }));
+    return [...live, ...APPEALS].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [submittedAppeals]);
+
+  /* 管理员看全部，普通用户只看自己的 */
+  const scoped = useMemo(() => {
+    if (!user) return [];
+    if (user.role === "admin") return allAppeals;
+    return allAppeals.filter((a) => a.appellantId === user.id);
+  }, [user, allAppeals]);
+
+  const list = filter === "ALL" ? scoped : scoped.filter((a) => a.status === filter);
+  const current = scoped.find((a) => a.id === sel) ?? list[0];
   const txById = new Map(TRANSACTIONS.map((t) => [t.id, t]));
 
   /* 本地处理结论覆盖数据库快照 */
@@ -62,7 +75,7 @@ export default function MobileAppeal() {
   ) => {
     if (!current) return;
     decideAppeal(current.id, status, resolution, user?.id ?? "admin");
-    setNotice(`已记录处理结论：${STATUS_TEXT[status]}`);
+    setNotice(`已记录处理结论：${APPEAL_STATUS_TEXT[status]}`);
   };
 
   return (
@@ -88,18 +101,41 @@ export default function MobileAppeal() {
             {f.label}
             <span className="ml-1 opacity-60">
               {f.key === "ALL"
-                ? APPEALS.length
-                : APPEALS.filter((a) => a.status === f.key).length}
+                ? scoped.length
+                : scoped.filter((a) => a.status === f.key).length}
             </span>
           </button>
         ))}
       </div>
 
       <div className="mx-auto max-w-[520px]">
+        {/* 发起申诉 —— 管理员与普通用户都可以提交 */}
+        <div className="px-4 pt-3">
+          {user ? (
+            <AppealComposer userId={user.id} compact />
+          ) : (
+            <div className="m-card m-card-pad">
+              <div className="text-[13.5px] font-medium">发起申诉</div>
+              <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+                登录后可以提交申诉内容，管理员核实后会给出处理结论。
+              </div>
+              <Link href="/mobile/login" className="m-btn m-btn-red m-btn-block mt-3">
+                去登录
+              </Link>
+            </div>
+          )}
+        </div>
+
         <MSection title="申诉记录" extra={`${list.length} 条`}>
           {list.length === 0 ? (
             <div className="m-empty !py-8">
-              <div className="m-empty-sub">该状态下暂无申诉</div>
+              <div className="m-empty-sub">
+                {!user
+                  ? "登录后可以查看申诉记录"
+                  : user.role === "admin"
+                    ? "该状态下暂无申诉"
+                    : "你还没有提交过申诉"}
+              </div>
             </div>
           ) : (
             list.map((a) => {
@@ -121,8 +157,8 @@ export default function MobileAppeal() {
                       {who?.name ?? a.appellantId} · {a.createdAt}
                     </span>
                   </span>
-                  <span className={`m-tag flex-shrink-0 ${STATUS_TONE[st]}`}>
-                    {STATUS_TEXT[st] ?? st}
+                  <span className={`m-tag flex-shrink-0 ${APPEAL_STATUS_TONE[st]}`}>
+                    {APPEAL_STATUS_TEXT[st] ?? st}
                   </span>
                 </button>
               );
@@ -141,7 +177,7 @@ export default function MobileAppeal() {
                 <KV k="创建时间" v={current.createdAt} />
                 <KV k="处理人" v={effectiveReviewer || "—"} />
                 <KV k="处理时间" v={effectiveReviewedAt || "—"} />
-                <KV k="当前状态" v={STATUS_TEXT[effectiveStatus ?? ""] ?? effectiveStatus ?? "—"} />
+                <KV k="当前状态" v={APPEAL_STATUS_TEXT[effectiveStatus ?? ""] ?? effectiveStatus ?? "—"} />
               </div>
 
               {current.evidence && (

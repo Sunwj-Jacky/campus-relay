@@ -16,8 +16,10 @@ import {
 import { useSession } from "@/lib/auth";
 import { acceptTask, uploadEvidence, confirmDelivery, useLiveOps } from "@/lib/live-ops";
 import { useSafeBack } from "@/lib/nav-helpers";
+import { AppealComposer } from "@/components/AppealComposer";
+import { RewardTopUp } from "@/components/RewardTopUp";
 import { MSection } from "../../shell";
-import { IBack, ICheck, ICamera, IClock } from "../../icons";
+import { IBack, ICheck, ICamera, IClock, IHome } from "../../icons";
 
 /* ============================================================
    手机端订单详情
@@ -37,7 +39,7 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
   const router = useRouter();
   const goBack = useSafeBack("/mobile/hall");
   const { user } = useSession();
-  const { acceptanceOf } = useLiveOps();
+  const { acceptanceOf, topUpOf } = useLiveOps();
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const pickup = getLocation(task.pickupId);
@@ -48,6 +50,11 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
   const realStep = acc ? stepOf(acc as (typeof ACCEPTANCES)[number]) : 0;
   const publisher = getStudent(task.publisherId);
   const review = acc ? getReview(acc.id) : undefined;
+
+  /* 委托人追加的报酬 */
+  const topUp = topUpOf(task.id);
+  const totalReward = task.reward + (topUp?.total ?? 0);
+  const isPublisher = !!user && user.id === task.publisherId;
 
   /* ---------- 操作 ---------- */
 
@@ -124,6 +131,17 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
             <IBack />
           </button>
           <div className="m-topbar-title">订单详情</div>
+          {/* 始终可用的「回首页」入口：
+              直接访问链接时 history 里没有上一页，返回键会失效，
+              所以额外提供首页图标按钮。 */}
+          <button
+            type="button"
+            onClick={() => router.push("/mobile")}
+            className="m-icon-btn"
+            aria-label="返回首页"
+          >
+            <IHome size={21} />
+          </button>
         </div>
       </header>
 
@@ -151,9 +169,11 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
               <div className="text-[11.5px] text-[#aaa]">委托报酬</div>
               <div className="m-task-price mt-0.5 !text-[26px]">
                 <small>¥</small>
-                {task.reward}
+                {totalReward}
               </div>
-              <div className="mt-0.5 text-[11px] text-[#aaa]">模拟币</div>
+              <div className="mt-0.5 text-[11px] text-[#aaa]">
+                {topUp && topUp.total > 0 ? `模拟币 · 含追加 ¥${topUp.total}` : "模拟币"}
+              </div>
             </div>
             <div className="text-right">
               <div className="text-[11.5px] text-[#aaa]">截止送达</div>
@@ -292,6 +312,10 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
         <MSection title="报酬记录">
           <div className="px-4 py-1">
             <KV k="委托报酬" v={`¥${task.reward}`} strong />
+            {topUp && topUp.total > 0 && (
+              <KV k="追加奖励 TOPUP" v={`+¥${topUp.total}`} />
+            )}
+            <KV k="当前应付总额" v={`¥${totalReward}`} strong />
             <KV k="委托人" v={`${publisher?.name ?? "—"}（${task.publisherId}）`} />
             {acc ? (
               <>
@@ -302,12 +326,12 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
                 <KV
                   k="结算状态"
                   v={
-                    acc.endType === "COMPLETED" ? `¥${task.reward} 已结算` : `¥${task.reward} 冻结中`
+                    acc.endType === "COMPLETED" ? `¥${totalReward} 已结算` : `¥${totalReward} 冻结中`
                   }
                 />
               </>
             ) : (
-              <KV k="接单时锁定金额" v={`¥${task.reward}`} />
+              <KV k="接单时锁定金额" v={`¥${totalReward}`} />
             )}
           </div>
 
@@ -321,6 +345,33 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
             </div>
           )}
         </MSection>
+
+        {/* 委托人追加报酬 */}
+        {isPublisher && (
+          <div className="px-4 pt-3">
+            <RewardTopUp
+              taskId={task.id}
+              publisherId={task.publisherId}
+              currentReward={task.reward}
+              accepted={!!acc}
+              compact
+            />
+          </div>
+        )}
+
+        {/* 发起申诉 —— 登录后即可提交 */}
+        {user && (
+          <div className="px-4 pt-3">
+            <AppealComposer
+              userId={user.id}
+              taskId={task.id}
+              compact
+              onSubmitted={() =>
+                setNotice({ kind: "ok", text: "申诉已提交，等待管理员核实处理" })
+              }
+            />
+          </div>
+        )}
       </div>
 
       {/* 底部操作 */}
@@ -328,8 +379,7 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
         <div className="m-actionbar-in">
           <Link href="/mobile/appeal" className="m-btn m-btn-ghost flex-1">
             申诉 / 账本
-          </Link>
-          {!acc ? (
+          </Link>          {!acc ? (
             <button type="button" onClick={onAccept} className="m-btn m-btn-red flex-1">
               我要接这一单
             </button>

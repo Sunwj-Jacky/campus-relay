@@ -129,7 +129,10 @@ body:has(.m-app) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  /* 跟随顶部栏文字颜色：
+     默认（品牌红底）为白色，白底浅色顶部栏则继承深色文字。
+     之前这里写死 #fff，导致白底顶栏上的返回箭头白底白图标，完全看不见。 */
+  color: currentColor;
   opacity: 0.92;
   margin: -3px 0;
 }

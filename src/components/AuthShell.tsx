@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Stamp, Tag } from "@/components/ui";
@@ -45,8 +45,18 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
 
   const router = useRouter();
   const { login: startSession, user, ready } = useSession();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
 
   const isLogin = tab === "login";
+
+  /** 登录成功后的跳转目标：优先 ?next=，其次按角色 */
+  const destination = (role: "admin" | "student") =>
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? nextPath
+      : role === "admin"
+        ? "/admin"
+        : "/hall";
 
   /** 提交处理 */
   async function handleSubmit(e: React.FormEvent) {
@@ -65,9 +75,9 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
       }
       startSession(res.user);
       setStatus({ kind: "ok", text: `欢迎回来，${res.user.name}` });
-      // 管理员进入管理台，学生进入委托大厅
+      // 管理员进入管理台，学生进入委托大厅（带 ?next= 时优先）
       setTimeout(() => {
-        router.push(res.user.role === "admin" ? "/admin" : "/hall");
+        router.push(destination(res.user.role));
       }, 700);
       return;
     }
@@ -98,7 +108,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
             当前账号 {user.id} · {user.name}
           </p>
           <Link
-            href={user.role === "admin" ? "/admin" : "/hall"}
+            href={destination(user.role)}
             className="mt-8 inline-block bg-ink px-7 py-3 font-sans text-[13.5px] text-paper"
           >
             继续浏览 →

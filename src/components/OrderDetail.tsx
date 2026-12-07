@@ -24,6 +24,8 @@ import {
   useLiveOps,
 } from "@/lib/live-ops";
 import { statusTone } from "@/lib/map-colors";
+import { AppealComposer } from "@/components/AppealComposer";
+import { RewardTopUp } from "@/components/RewardTopUp";
 
 const FLOW = ["已接单", "前往取物", "已取物", "前往送达", "已上传凭证", "确认完成"];
 
@@ -38,7 +40,7 @@ function stepOf(a: (typeof ACCEPTANCES)[number]): number {
 
 export function OrderDetail({ task }: { task: RelayTask }) {
   const { user } = useSession();
-  const { acceptanceOf } = useLiveOps();
+  const { acceptanceOf, topUpOf } = useLiveOps();
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const pickup = getLocation(task.pickupId);
@@ -51,6 +53,11 @@ export function OrderDetail({ task }: { task: RelayTask }) {
   const realStep = acc ? stepOf(acc as (typeof ACCEPTANCES)[number]) : 0;
   const publisher = getStudent(task.publisherId);
   const review = acc ? getReview(acc.id) : undefined;
+
+  /* 委托人追加的报酬 */
+  const topUp = topUpOf(task.id);
+  const totalReward = task.reward + (topUp?.total ?? 0);
+  const isPublisher = !!user && user.id === task.publisherId;
 
   /* ---------- 操作 ---------- */
 
@@ -132,7 +139,12 @@ export function OrderDetail({ task }: { task: RelayTask }) {
           <div className="flex w-full items-end justify-between gap-4 sm:w-auto sm:gap-6">
             <div className="text-right">
               <div className="font-mono-ui text-[10px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9.5px] sm:tracking-[0.2em]">报酬</div>
-              <div className="font-display text-[clamp(28px,9vw,40px)] leading-none text-brick">¥{task.reward}</div>
+              <div className="font-display text-[clamp(28px,9vw,40px)] leading-none text-brick">¥{totalReward}</div>
+              {topUp && topUp.total > 0 && (
+                <div className="mt-1 font-mono-ui text-[9.5px] text-ink-3">
+                  含追加 ¥{topUp.total}
+                </div>
+              )}
             </div>
             <div className="text-right">
               <div className="font-mono-ui text-[10px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9.5px] sm:tracking-[0.2em]">截止</div>
@@ -304,8 +316,18 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                   <span className="text-ink-3">Task.reward 委托报酬</span>
                   <span className="shrink-0 text-ink-2">¥{task.reward}</span>
                 </div>
+                {topUp && topUp.total > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-ink-3">追加奖励 TOPUP</span>
+                    <span className="shrink-0 text-ink-2">+¥{topUp.total}</span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3 border-t border-line pt-2">
+                  <span className="text-ink-3">当前应付总额</span>
+                  <span className="shrink-0 font-semibold text-brick">¥{totalReward}</span>
+                </div>
                 <div className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate text-ink-3">委托人 {task.publisherId}</span>
+                  <span className="text-ink-3">委托人 {task.publisherId}</span>
                   <span className="shrink-0 text-ink-2">{publisher?.name ?? "—"}</span>
                 </div>
                 {acc ? (
@@ -314,13 +336,13 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                       接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
                     </span>
                     <span className="shrink-0 text-forest">
-                      {acc.endType === "COMPLETED" ? `¥${task.reward} 已结算` : `¥${task.reward} 冻结中`}
+                      {acc.endType === "COMPLETED" ? `¥${totalReward} 已结算` : `¥${totalReward} 冻结中`}
                     </span>
                   </div>
                 ) : (
                   <div className="flex justify-between gap-3 border-t border-line pt-2">
                     <span className="text-ink-3">接单时锁定金额</span>
-                    <span className="shrink-0 text-forest">¥{task.reward}</span>
+                    <span className="shrink-0 text-forest">¥{totalReward}</span>
                   </div>
                 )}
               </div>
@@ -337,6 +359,16 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                 </div>
               )}
             </div>
+
+            {/* 委托人追加报酬 */}
+            {isPublisher && (
+              <RewardTopUp
+                taskId={task.id}
+                publisherId={task.publisherId}
+                currentReward={task.reward}
+                accepted={!!acc}
+              />
+            )}
 
             {/* 操作区 */}
             <div className="border border-ink/15 bg-paper p-4 sm:p-5">
@@ -414,6 +446,17 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                 申诉 / 账本
               </Link>
             </div>
+
+            {/* 发起申诉 —— 登录后即可提交，管理员与普通用户都可以 */}
+            {user && (
+              <AppealComposer
+                userId={user.id}
+                taskId={task.id}
+                onSubmitted={() =>
+                  setNotice({ kind: "ok", text: "申诉已提交，等待管理员核实处理" })
+                }
+              />
+            )}
           </div>
         </div>
       </div>
