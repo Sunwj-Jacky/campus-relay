@@ -16,10 +16,13 @@ import {
   IClock,
 } from "./icons";
 import { TASKS, getLocation } from "@/lib/campus";
+import { HOME_RULES, HOME_RULES_DOC, HOME_RULES_SUMMARY } from "@/lib/policy-content";
+import { MPolicySheet } from "./policy-sheet";
 
 /* ============================================================
    手机端首页 —— 简化版
    品牌红头部（位置 + 搜索）→ 白底服务入口网格 → 精选待接任务
+   规则说明：首页只给一句话摘要，点开才看要点与完整条款
    ============================================================ */
 
 const FILTERS = ["全部", "书籍", "快递", "学习资料", "文具", "日用品"];
@@ -28,6 +31,7 @@ export default function MobileHome() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("全部");
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   return (
     <>
@@ -90,10 +94,39 @@ export default function MobileHome() {
           <Entry icon={<IPackage size={22} />} label="我的委托" href="/mobile/mine/published" />
           <Entry icon={<IWallet size={22} />} label="我的钱包" href="/mobile/mine/wallet" />
           <Entry icon={<IShieldCheck size={22} />} label="信誉分" href="/mobile/mine/credit" />
-          <Entry icon={<IBook size={22} />} label="规则说明" href="/mobile/rules" />
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            className="flex flex-col items-center gap-1.5"
+          >
+            <span className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-[#fff1ef] text-[#e5483f]">
+              <IBook size={22} />
+            </span>
+            <span className="text-[11.5px] text-[#252525]">平台规则</span>
+          </button>
           <Entry icon={<IClock size={22} />} label="申诉流程" href="/mobile/appeal" />
           <Entry icon={<IHeadset size={22} />} label="联系客服" href="/mobile/mine/contact" />
         </div>
+      </div>
+
+      {/* 平台规则摘要 —— 首页只放一句话，点开才看细节 */}
+      <div className="mx-auto max-w-[520px]">
+        <button
+          type="button"
+          onClick={() => setRulesOpen(true)}
+          className="m-card m-card-pad mt-3 flex w-full items-start gap-2.5 text-left"
+        >
+          <span className="mt-[3px] flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-[5px] bg-[#fff1ef] text-[#e5483f]">
+            <IBook size={12} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] font-medium text-[#252525]">平台规则</span>
+            <span className="mt-1 block text-[11.5px] leading-[1.75] text-[#888]">{HOME_RULES}</span>
+            <span className="mt-1.5 inline-flex items-center text-[11.5px] text-[#e5483f]">
+              查看完整规则 ›
+            </span>
+          </span>
+        </button>
       </div>
 
       {/* 精选待接任务 */}
@@ -123,6 +156,14 @@ export default function MobileHome() {
       </div>
 
       <div className="h-4" />
+
+      {/* 平台规则抽屉：默认 3 条要点，可展开完整条款 */}
+      <MPolicySheet
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        doc={HOME_RULES_DOC}
+        summary={HOME_RULES_SUMMARY}
+      />
     </>
   );
 }
