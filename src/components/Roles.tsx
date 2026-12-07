@@ -239,10 +239,10 @@ export function FinalCTA() {
                 initial={{ scale: 0 }} whileInView={{ scale: 1 }}
                 viewport={{ once: true }} transition={{ delay: 2 }}
               />
-              <text x="30" y="278" fontSize="9" fill="rgba(240,238,230,0.5)" fontFamily="var(--font-mono)" letterSpacing="2">
+              <text x="30" y="278" fontSize="11" fill="rgba(240,238,230,0.5)" fontFamily="var(--font-mono)" letterSpacing="2">
                 PICK UP
               </text>
-              <text x="318" y="24" fontSize="9" fill="rgba(240,238,230,0.5)" fontFamily="var(--font-mono)" letterSpacing="2">
+              <text x="318" y="24" fontSize="11" fill="rgba(240,238,230,0.5)" fontFamily="var(--font-mono)" letterSpacing="2">
                 DROP OFF
               </text>
             </svg>

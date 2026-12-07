@@ -7,8 +7,11 @@ import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
 import { Stamp, Tag } from "@/components/ui";
 import { Footer } from "@/components/Footer";
+import { Modal } from "@/components/Modal";
 import { useSession } from "@/lib/auth";
 import { login as doLogin, register as doRegister } from "@/lib/auth-service";
+import { TERMS, TERMS_SUMMARY, PRIVACY } from "@/lib/policy-content";
+import type { PolicyBlock } from "@/lib/policy-content";
 
 /* ============================================================
    登录 / 注册 —— 校园地图 + 票据视觉语言
@@ -37,6 +40,8 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
   const [showPwd, setShowPwd] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [agreed, setAgreed] = useState(false);
+  const [doc, setDoc] = useState<null | "terms" | "privacy">(null);
 
   const router = useRouter();
   const { login: startSession, user, ready } = useSession();
@@ -46,6 +51,10 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
   /** 提交处理 */
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!isLogin && !agreed) {
+      setStatus({ kind: "error", text: "请先阅读并勾选同意《使用条款》" });
+      return;
+    }
     setStatus({ kind: "working", text: "正在核验…" });
 
     if (isLogin) {
@@ -193,7 +202,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
           {/* 移动端顶部 logo */}
           <Link
             href="/"
-            className="mb-10 flex items-center gap-2.5 lg:hidden"
+            className="-ml-2 mb-10 flex min-h-[40px] items-center gap-2.5 px-2 lg:hidden"
           >
             <svg width="30" height="30" viewBox="0 0 30 30" className="shrink-0">
               <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.45" />
@@ -209,8 +218,8 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
             </span>
           </Link>
 
-          {/* 切换 */}
-          <div className="mb-9 flex gap-6 border-b border-line">
+          {/* 切换 —— 下划线用 CSS 过渡滑移，避免 motion layoutId 的 SSR 水合不一致 */}
+          <div className="relative mb-9 flex gap-6 border-b border-line">
             {(["login", "register"] as const).map((k) => (
               <button
                 key={k}
@@ -218,17 +227,13 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                   setTab(k);
                   setStatus({ kind: "idle" });
                 }}
-                className={`relative pb-3 font-sans text-[14px] transition-colors ${
+                className={`relative min-h-[40px] pb-3 font-sans text-[14px] transition-colors ${
                   tab === k ? "text-ink" : "text-ink-3 hover:text-ink-2"
                 }`}
               >
                 {k === "login" ? "登录" : "注册"}
                 {tab === k && (
-                  <motion.span
-                    layoutId="auth-tab"
-                    className="absolute -bottom-px left-0 h-[2px] w-full bg-brick"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  />
+                  <span className="absolute -bottom-px left-0 h-[2px] w-full bg-brick" />
                 )}
               </button>
             ))}
@@ -285,7 +290,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                     {isLogin && (
                       <button
                         type="button"
-                        className="font-mono-ui text-[10px] text-ink-3 underline-sweep hover:text-brick"
+                        className="-my-2 min-h-[40px] px-1 font-mono-ui text-[10px] text-ink-3 underline-sweep hover:text-brick"
                       >
                         忘记密码？
                       </button>
@@ -312,7 +317,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                     <button
                       type="button"
                       onClick={() => setShowPwd(!showPwd)}
-                      className="font-mono-ui text-[10px] text-ink-3 transition-colors hover:text-brick"
+                      className="-my-2 min-h-[40px] px-1 font-mono-ui text-[10px] text-ink-3 transition-colors hover:text-brick"
                     >
                       {showPwd ? "隐藏" : "显示"}
                     </button>
@@ -353,14 +358,46 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
 
                 {!isLogin && (
                   <div className="flex items-start gap-2.5 pt-1">
-                    <input
-                      type="checkbox"
-                      id="terms"
-                      className="mt-1 h-3.5 w-3.5 accent-[#C86F58]"
-                    />
-                    <label htmlFor="terms" className="text-[12px] leading-[1.7] text-ink-3">
-                      我已阅读并同意《校园接力使用条款》与《隐私政策》。我的学号仅用于校内身份核验。
-                    </label>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={agreed}
+                      aria-label="同意使用条款与隐私政策"
+                      onClick={() => {
+                        setAgreed((v) => !v);
+                        if (status.kind !== "idle") setStatus({ kind: "idle" });
+                      }}
+                      /* 视觉 18px，用伪元素把点击区域扩到 40px */
+                      className={`relative mt-px flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center border transition-colors before:absolute before:-left-[11px] before:-top-[11px] before:h-[40px] before:w-[40px] before:content-[''] ${
+                        agreed
+                          ? "border-brick bg-brick text-paper"
+                          : "border-ink/30 bg-transparent text-transparent"
+                      }`}
+                    >
+                      <span className="relative block h-[9px] w-[9px]">
+                        <span className="absolute left-0 top-1/2 h-px w-[7px] rotate-45 bg-current" />
+                        <span className="absolute left-[4px] top-[1px] h-[9px] w-[2px] rotate-[-45deg] bg-current" />
+                      </span>
+                    </button>
+                    <div className="text-[12px] leading-[1.75] text-ink-3">
+                      我已阅读并同意
+                      <button
+                        type="button"
+                        onClick={() => setDoc("terms")}
+                        className="underline-sweep mx-0.5 inline-flex min-h-[40px] items-center py-1 text-brick"
+                      >
+                        《使用条款》
+                      </button>
+                      与
+                      <button
+                        type="button"
+                        onClick={() => setDoc("privacy")}
+                        className="underline-sweep mx-0.5 inline-flex min-h-[40px] items-center py-1 text-brick"
+                      >
+                        《隐私政策》
+                      </button>
+                      ，并知悉本平台为课程演示项目，报酬为模拟币。
+                    </div>
                   </div>
                 )}
 
@@ -426,7 +463,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                         setPwd(a.pwd);
                         setStatus({ kind: "idle" });
                       }}
-                      className="flex w-full items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-paper"
+                      className="flex min-h-[40px] w-full items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-paper"
                     >
                       <Tag tone={a.role === "管理员" ? "brick" : "default"}>{a.role}</Tag>
                       <span className="font-mono-ui text-[11px] text-ink-2">{a.id}</span>
@@ -446,7 +483,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                     setTab(isLogin ? "register" : "login");
                     setStatus({ kind: "idle" });
                   }}
-                  className="underline-sweep text-brick"
+                  className="underline-sweep inline-flex min-h-[40px] items-center text-brick"
                 >
                   {isLogin ? "立即注册" : "去登录"}
                 </button>
@@ -458,6 +495,139 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
     </main>
 
     <Footer />
+
+    {/* 条款全文弹层 */}
+    <Modal
+      open={doc === "terms"}
+      onClose={() => setDoc(null)}
+      eyebrow="CAMPUS RELAY / LEGAL"
+      en="Legal"
+      title="使用条款"
+      width="max-w-[680px]"
+    >
+      <ul className="mb-7 space-y-2.5 border-l-2 border-brick/40 pl-4">
+        {TERMS_SUMMARY.map((t, i) => (
+          <li key={i} className="flex gap-2.5 text-[13px] leading-[1.95] text-ink-2">
+            <span className="mt-[9px] h-[4px] w-[4px] shrink-0 rounded-full bg-brick" />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+      {TERMS.sections.map((s) => (
+        <section key={s.id} className="mt-7 first:mt-0">
+          <h3 className="font-display text-[17px]">
+            <span className="mr-2 font-mono-ui text-[11px] text-brick">{s.num}</span>
+            {s.title}
+          </h3>
+          <div className="mt-3 space-y-2.5">
+            {s.blocks.map((b, i) => (
+              <DocBlock key={i} block={b} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </Modal>
+
+    <Modal
+      open={doc === "privacy"}
+      onClose={() => setDoc(null)}
+      eyebrow="CAMPUS RELAY / LEGAL"
+      en="Legal"
+      title="隐私政策"
+      width="max-w-[680px]"
+    >
+      {PRIVACY.sections.map((s) => (
+        <section key={s.id} className="mt-7 first:mt-0">
+          <h3 className="font-display text-[17px]">
+            <span className="mr-2 font-mono-ui text-[11px] text-brick">{s.num}</span>
+            {s.title}
+          </h3>
+          <div className="mt-3 space-y-2.5">
+            {s.blocks.map((b, i) => (
+              <DocBlock key={i} block={b} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </Modal>
+    </div>
+  );
+}
+
+/* ---------- 条款内容块 ---------- */
+function DocBlock({ block }: { block: PolicyBlock }) {
+  if (block.kind === "p") {
+    return <p className="text-[13.5px] leading-[2] text-ink-2">{block.text}</p>;
+  }
+  if (block.kind === "h") {
+    return <h4 className="font-display text-[15px]">{block.text}</h4>;
+  }
+  if (block.kind === "note") {
+    return (
+      <p className="border-l-2 border-mustard bg-mustard/8 px-4 py-2.5 text-[12.5px] leading-[1.95] text-ink-2">
+        {block.text}
+      </p>
+    );
+  }
+  if (block.kind === "list") {
+    return (
+      <ul className="space-y-1.5">
+        {block.items.map((it, i) => (
+          <li key={i} className="flex gap-2.5 text-[13px] leading-[1.9] text-ink-2">
+            <span className="mt-[8px] h-[3px] w-[3px] shrink-0 rounded-full bg-brick/70" />
+            <span>{it}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (block.kind === "flow") {
+    return (
+      <ol className="space-y-1">
+        {block.steps.map((st, i) => (
+          <li key={i} className="flex gap-2.5 text-[13px] leading-[1.9] text-ink-2">
+            <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-line font-mono-ui text-[9px] text-ink-3">
+              {i + 1}
+            </span>
+            <span>{st}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  /* table */
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[420px] border-collapse text-left">
+        <thead>
+          <tr className="border-y border-line">
+            {block.head.map((h) => (
+              <th
+                key={h}
+                className="py-2 pr-4 font-mono-ui text-[10px] uppercase tracking-[0.14em] text-ink-3"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {block.rows.map((r, ri) => (
+            <tr key={ri} className="border-b border-line/60">
+              {r.map((c, ci) => (
+                <td
+                  key={ci}
+                  className={`py-2.5 pr-4 align-top text-[12.5px] leading-[1.8] ${
+                    ci === 0 ? "font-medium text-ink" : "text-ink-2"
+                  }`}
+                >
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

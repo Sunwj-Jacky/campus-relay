@@ -521,10 +521,10 @@ export function CampusMap({
         </g>
 
         <g opacity="0.5">
-          <text x="12" y="22" fontSize="9" fill="rgba(32,44,42,0.6)" fontFamily="var(--font-mono)">
+          <text x="12" y="22" fontSize="11" fill="rgba(32,44,42,0.6)" fontFamily="var(--font-mono)">
             116.2995°E — 116.3145°E
           </text>
-          <text x="12" y="35" fontSize="9" fill="rgba(32,44,42,0.6)" fontFamily="var(--font-mono)">
+          <text x="12" y="37" fontSize="11" fill="rgba(32,44,42,0.6)" fontFamily="var(--font-mono)">
             39.9658°N — 39.9730°N
           </text>
         </g>

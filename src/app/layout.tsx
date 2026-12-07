@@ -1,27 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_SC, Noto_Serif_SC, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const sansSC = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
-  variable: "--font-noto-sans-sc",
-  display: "swap",
-});
-
-const serifSC = Noto_Serif_SC({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-  variable: "--font-noto-serif-sc",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
-  display: "swap",
-});
+/**
+ * 字体已本地化（public/fonts/），不再使用 next/font/google。
+ *
+ * 原因：next/font 在构建时需要访问 fonts.googleapis.com，
+ * 国内网络下会失败，导致拿到项目的同学无法构建。
+ * 三套字体（Noto Sans SC / Noto Serif SC / IBM Plex Mono）
+ * 的 @font-face 已由 scripts/extract-fonts.js 生成到 public/fonts/fonts.css。
+ */
 
 export const metadata: Metadata = {
   title: "校园接力 Campus Relay — 人大中关村校区物品代领平台",
@@ -38,7 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className={`${sansSC.variable} ${serifSC.variable} ${plexMono.variable}`}>
+    <html lang="zh-CN" className="font-noto-sans-sc font-noto-serif-sc font-ibm-plex-mono">
       <body>{children}</body>
     </html>
   );

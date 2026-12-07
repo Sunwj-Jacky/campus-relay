@@ -83,7 +83,7 @@ export function Nav({
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 sm:gap-8 sm:px-8">
-        <Link href="/" className="group flex items-center gap-2.5">
+        <Link href="/" className="group -ml-2 flex min-h-[40px] items-center gap-2.5 px-2">
           <svg width="30" height="30" viewBox="0 0 30 30" className="shrink-0">
             <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.45" />
             <circle cx="15" cy="15" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.7" />

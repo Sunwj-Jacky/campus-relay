@@ -24,6 +24,7 @@ const RULE_LINKS = [
   { label: "计分标准", en: "Scoring", href: "/guidelines/scoring" },
   { label: "申诉流程", en: "Appeals", href: "/guidelines/appeals" },
   { label: "信誉分说明", en: "Reputation", href: "/guidelines/reputation" },
+  { label: "使用条款", en: "Terms", href: "/legal/terms" },
   { label: "隐私政策", en: "Privacy", href: "/legal/privacy" },
 ];
 
@@ -142,7 +143,7 @@ function FooterLink({ href, label }: { href: string; label: string }) {
     <li>
       <Link
         href={href}
-        className="underline-sweep block py-2.5 text-[13.5px] text-ink-2 hover:text-ink sm:py-0 sm:text-[13px]"
+        className="underline-sweep -mx-2 flex min-h-[40px] items-center px-2 py-2.5 text-[13.5px] text-ink-2 hover:text-ink sm:min-h-0 sm:py-0 sm:text-[13px]"
       >
         {label}
       </Link>

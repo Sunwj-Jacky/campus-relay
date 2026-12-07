@@ -45,6 +45,9 @@ next-env.d.ts
 server.log
 *.log
 
+# 开发期审计快照（临时产物）
+.audit/
+
 # OSM 原始抓取数据（体积大，可由 scripts/ 重新生成）
 osm_barrier.json
 osm_buildings.json

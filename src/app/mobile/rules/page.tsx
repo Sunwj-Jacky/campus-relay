@@ -15,6 +15,7 @@ const TABS = [
   { key: "scoring", label: "计分标准" },
   { key: "appeals", label: "申诉流程" },
   { key: "reputation", label: "信誉分说明" },
+  { key: "terms", label: "使用条款" },
   { key: "privacy", label: "隐私政策" },
 ] as const;
 

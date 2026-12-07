@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/lib/auth";
 import { login as doLogin, register as doRegister } from "@/lib/auth-service";
+import { TERMS, TERMS_SUMMARY, PRIVACY } from "@/lib/policy-content";
+import { MPolicySheet } from "./policy-sheet";
 import { IBack, ICheck } from "./icons";
 
 /* ============================================================
@@ -34,6 +36,8 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
   const [pwd2, setPwd2] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [agreed, setAgreed] = useState(false);
+  const [sheet, setSheet] = useState<null | "terms" | "privacy">(null);
 
   const isLogin = tab === "login";
 
@@ -63,6 +67,10 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (status.kind === "working") return;
+    if (!isLogin && !agreed) {
+      setStatus({ kind: "error", text: "请先阅读并勾选同意《使用条款》" });
+      return;
+    }
     setStatus({ kind: "working", text: isLogin ? "正在核验…" : "正在创建账户…" });
 
     if (isLogin) {
@@ -228,6 +236,54 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
             </>
           )}
 
+          {/* 条款同意 —— APP 常见做法：默认折叠，只勾选，点链接才看全文 */}
+          {!isLogin && (
+            <div className="mt-4 flex items-start gap-1">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={agreed}
+                aria-label="同意使用条款与隐私政策"
+                onClick={() => {
+                  setAgreed((v) => !v);
+                  if (status.kind !== "idle") setStatus({ kind: "idle" });
+                }}
+                className={`flex h-[40px] w-[40px] flex-shrink-0 items-center justify-center rounded-[5px] transition-colors ${
+                  agreed ? "text-white" : "text-transparent"
+                }`}
+              >
+                <span
+                  className={`flex h-[20px] w-[20px] items-center justify-center rounded-[5px] border ${
+                    agreed
+                      ? "border-[#e5483f] bg-[#e5483f]"
+                      : "border-[#d5d5d5] bg-white"
+                  }`}
+                >
+                  <ICheck size={13} />
+                </span>
+              </button>
+              <div className="min-w-0 flex-1 text-[12px] leading-[1.75] text-[#999]">
+                我已阅读并同意
+                <button
+                  type="button"
+                  onClick={() => setSheet("terms")}
+                  className="mx-0.5 inline-flex min-h-[40px] items-center align-middle text-[#e5483f]"
+                >
+                  《使用条款》
+                </button>
+                与
+                <button
+                  type="button"
+                  onClick={() => setSheet("privacy")}
+                  className="mx-0.5 inline-flex min-h-[40px] items-center align-middle text-[#e5483f]"
+                >
+                  《隐私政策》
+                </button>
+                ，并知悉本平台为课程演示项目，报酬为模拟币。
+              </div>
+            </div>
+          )}
+
           {status.kind !== "idle" && (
             <div
               className={`mt-3 flex items-start gap-2 rounded-[10px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
@@ -298,6 +354,19 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
           </Link>
         </div>
       </div>
+
+      {/* 条款弹层 */}
+      <MPolicySheet
+        open={sheet === "terms"}
+        onClose={() => setSheet(null)}
+        doc={TERMS}
+        summary={TERMS_SUMMARY}
+      />
+      <MPolicySheet
+        open={sheet === "privacy"}
+        onClose={() => setSheet(null)}
+        doc={PRIVACY}
+      />
     </div>
   );
 }

@@ -1,9 +1,19 @@
 @import "tailwindcss";
-
+@import "../fonts/fonts.css";
 /* ============================================================
    CAMPUS RELAY — Design System
    纸张 × 地图 × 邮递 × 刊物
    ============================================================ */
+
+/* ============================================================
+   字体变量 —— 指向 public/fonts/fonts.css 中本地化的 @font-face
+   （原本由 next/font/google 注入，已改为项目内置，构建无需联网）
+   ============================================================ */
+:root {
+  --font-noto-sans-sc: "Noto Sans SC";
+  --font-noto-serif-sc: "Noto Serif SC";
+  --font-ibm-plex-mono: "IBM Plex Mono";
+}
 
 @theme {
   /* --- 纸 / 墨 --- */
@@ -148,6 +158,7 @@ body {
    统一在窄屏提升到 10px；桌面端完全不受影响。
    ============================================================ */
 @media (max-width: 639px) {
+  .text-\[7\.5px\],
   .text-\[8px\],
   .text-\[8\.5px\],
   .text-\[9px\],
@@ -198,6 +209,20 @@ body::before {
 }
 
 /* ============ 文字 ============ */
+
+/*
+ * 原本由 next/font/google 注入的字体变量类。
+ * 字体已本地化到 public/fonts/，这里补上等价的工具类。
+ */
+.font-noto-sans-sc {
+  font-family: var(--font-noto-sans-sc), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+.font-noto-serif-sc {
+  font-family: var(--font-noto-serif-sc), "Songti SC", "SimSun", Georgia, serif;
+}
+.font-ibm-plex-mono {
+  font-family: var(--font-ibm-plex-mono), "Space Grotesk", ui-monospace, monospace;
+}
 
 .font-display {
   font-family: var(--font-display);
