@@ -282,7 +282,8 @@ function nameOf(studentId?: string | null): string {
  * 例：CR—002001
  */
 function codeOf(taskId: number): string {
-  return `CR—${String(taskId).padStart(6, "0")}`;
+  /* 本地演示任务用负数 id 避开数据库自增；展示时取绝对值 */
+  return `CR—${String(Math.abs(taskId)).padStart(6, "0")}`;
 }
 
 export type AcceptResult =

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { APPEAL_REASONS, APPEAL_STATUS_TEXT } from "@/lib/constants";
+import { getTask, tasksOf } from "@/lib/campus";
 import { submitAppeal, useLiveOps } from "@/lib/live-ops";
 
 /* ============================================================
@@ -23,16 +24,35 @@ export function AppealComposer({
   onSubmitted?: (id: number) => void;
   compact?: boolean;
 }) {
-  const { submittedAppeals } = useLiveOps();
+  const { submittedAppeals, acceptancesOfStudent } = useLiveOps();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>(APPEAL_REASONS[0]);
   const [evidence, setEvidence] = useState("");
   const [mineExpanded, setMineExpanded] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(taskId ?? null);
 
   const mine = submittedAppeals.filter((a) => a.appellantId === userId);
 
+  /* 本人发布过或接过的订单（含历史订单），供申诉中心选择 */
+  const myTasks = useMemo(() => {
+    const ids = new Set<number>();
+    for (const t of tasksOf(userId)) ids.add(t.id);
+    for (const a of acceptancesOfStudent(userId)) ids.add(a.taskId);
+    return [...ids]
+      .map((id) => getTask(id))
+      .filter((t): t is NonNullable<typeof t> => !!t)
+      .sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
+  }, [userId, acceptancesOfStudent]);
+
+  const linkedTask = taskId ? getTask(taskId) : null;
+  const effectiveTaskId = taskId ?? selectedTaskId;
+
   const onSubmit = () => {
+    if (!effectiveTaskId) {
+      setNotice({ kind: "err", text: "请选择要关联的订单" });
+      return;
+    }
     if (!evidence.trim()) {
       setNotice({ kind: "err", text: "请填写申诉说明，便于管理员核实" });
       return;
@@ -41,7 +61,7 @@ export function AppealComposer({
       appellantId: userId,
       reason,
       evidence,
-      taskId,
+      taskId: effectiveTaskId,
     });
     setNotice({
       kind: "ok",
@@ -110,6 +130,60 @@ export function AppealComposer({
       >
         申诉针对已经记入信誉记录的扣减，或对订单处理结果有异议的事项提出。提交后由管理员核实并作出结论或直接回复。
       </p>
+
+      {/* 关联订单 */}
+      <div className={compact ? "mt-3" : "mt-4"}>
+        <label
+          className={
+            compact
+              ? "mb-1.5 block text-[12px] text-[#999]"
+              : "mb-2 block font-mono-ui text-[10px] uppercase tracking-[0.16em] text-ink-3"
+          }
+        >
+          关联订单（必填）
+        </label>
+        {taskId ? (
+          <div
+            className={
+              compact
+                ? "rounded-[8px] border border-[#eee] bg-white px-3 py-2.5 text-[13px] text-[#555]"
+                : "border border-ink/20 bg-paper px-3 py-2.5 font-sans text-[13px] text-ink-2"
+            }
+          >
+            已关联 {linkedTask ? `${linkedTask.code} · ${linkedTask.title}` : `#${taskId}`}
+          </div>
+        ) : (
+          <>
+            <select
+              value={selectedTaskId ?? ""}
+              onChange={(e) => setSelectedTaskId(Number(e.target.value) || null)}
+              className={
+                compact
+                  ? "w-full rounded-[8px] border border-[#eee] bg-white px-3 py-2.5 text-[13px] text-[#252525] outline-none focus:border-[#e5483f]"
+                  : "w-full border border-ink/20 bg-paper px-3 py-2.5 font-sans text-[13px] text-ink outline-none focus:border-brick"
+              }
+            >
+              <option value="">请选择关联订单</option>
+              {myTasks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.code} · {t.title}
+                </option>
+              ))}
+            </select>
+            {myTasks.length === 0 && (
+              <p
+                className={
+                  compact
+                    ? "mt-1.5 text-[11.5px] text-[#d94a4a]"
+                    : "mt-1.5 font-sans text-[11.5px] text-brick"
+                }
+              >
+                暂无可关联的订单（需要先发布或接过委托）
+              </p>
+            )}
+          </>
+        )}
+      </div>
 
       {/* 申诉理由 */}
       <div className={compact ? "mt-3" : "mt-4"}>

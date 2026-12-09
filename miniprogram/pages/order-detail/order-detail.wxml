@@ -26,7 +26,7 @@
         <view class="od-hero-top">
           <text class="od-hero-code">{{task.code}}</text>
           <text class="od-hero-tag">{{stateLabel}}</text>
-          <text wx:if="{{expired}}" class="od-hero-tag">已过截止时间</text>
+          <text wx:if="{{expired && !ended}}" class="od-hero-tag">已过截止时间</text>
         </view>
         <view class="od-hero-title">{{task.title}}</view>
         <view class="od-hero-stats">
@@ -145,7 +145,7 @@
         </view>
 
         <view wx:if="{{evidence.length === 0}}" class="od-ev-empty">
-          {{acceptance ? '该接单尚无凭证记录' : '该委托尚未被接单'}}
+          {{acceptance ? '该接单尚无凭证记录' : (state === 'IN_PROGRESS' ? '接单明细暂不可见' : '该委托尚未被接单')}}
         </view>
 
         <!-- 接单人上传区 -->
@@ -153,13 +153,15 @@
           <view class="od-ev-upload-title">上传凭证</view>
           <view class="od-ev-upload-note">取物后拍一张，送达后再拍一张，双方都能看到。</view>
           <view class="od-ev-chips">
-            <view class="m-chip {{evidenceStage === 'PICKUP' ? 'on' : ''}}" data-stage="PICKUP" bindtap="onEvidenceStageTap">取物凭证</view>
-            <view class="m-chip {{evidenceStage === 'DELIVERY' ? 'on' : ''}}" data-stage="DELIVERY" bindtap="onEvidenceStageTap">送达凭证</view>
+            <view class="m-chip {{evidenceStage === 'PICKUP' ? 'on' : ''}} {{canPickupUpload ? '' : 'dis'}}" data-stage="PICKUP" bindtap="onEvidenceStageTap">取物凭证</view>
+            <view class="m-chip {{evidenceStage === 'DELIVERY' ? 'on' : ''}} {{canDeliveryUpload ? '' : 'dis'}}" data-stage="DELIVERY" bindtap="onEvidenceStageTap">送达凭证</view>
           </view>
           <view class="od-ev-btns">
-            <view class="m-btn m-btn-ghost od-ev-btn" bindtap="onEvidenceTap">拍照上传</view>
-            <view class="m-btn m-btn-ghost od-ev-btn" bindtap="onEvidenceTap">从相册 / 电脑选择</view>
+            <view class="m-btn m-btn-ghost od-ev-btn {{((evidenceStage === 'PICKUP' && canPickupUpload) || (evidenceStage === 'DELIVERY' && canDeliveryUpload)) ? '' : 'dis'}}" bindtap="onEvidenceTap">拍照上传</view>
+            <view class="m-btn m-btn-ghost od-ev-btn {{((evidenceStage === 'PICKUP' && canPickupUpload) || (evidenceStage === 'DELIVERY' && canDeliveryUpload)) ? '' : 'dis'}}" bindtap="onEvidenceTap">从相册 / 电脑选择</view>
           </view>
+          <view wx:if="{{pickupHint && evidenceStage === 'PICKUP'}}" class="od-ev-hint od-ev-hint-red">{{pickupHint}}</view>
+          <view wx:if="{{evidenceStage === 'DELIVERY' && !pickedUp}}" class="od-ev-hint od-ev-hint-red">请先确认取物，再上传送达凭证。</view>
           <view class="od-ev-hint">手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。</view>
         </view>
 
@@ -306,17 +308,21 @@
 
         <view wx:if="{{isAcceptor && !ended}}" class="m-field">
           <view class="od-ev-chips">
-            <view class="m-chip {{evidenceStage === 'PICKUP' ? 'on' : ''}}" data-stage="PICKUP" bindtap="onEvidenceStageTap">取物凭证</view>
-            <view class="m-chip {{evidenceStage === 'DELIVERY' ? 'on' : ''}}" data-stage="DELIVERY" bindtap="onEvidenceStageTap">送达凭证</view>
+            <view class="m-chip {{evidenceStage === 'PICKUP' ? 'on' : ''}} {{canPickupUpload ? '' : 'dis'}}" data-stage="PICKUP" bindtap="onEvidenceStageTap">取物凭证</view>
+            <view class="m-chip {{evidenceStage === 'DELIVERY' ? 'on' : ''}} {{canDeliveryUpload ? '' : 'dis'}}" data-stage="DELIVERY" bindtap="onEvidenceStageTap">送达凭证</view>
           </view>
-          <view class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onEvidenceTap">拍照上传凭证</view>
-          <view class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onConfirm" data-by="acceptor">确认送达，等待发布人确认</view>
+          <view class="m-btn m-btn-red m-btn-block od-ev-btn mt {{((evidenceStage === 'PICKUP' && canPickupUpload) || (evidenceStage === 'DELIVERY' && canDeliveryUpload)) ? '' : 'dis'}}" bindtap="onEvidenceTap">拍照上传凭证</view>
+          <view wx:if="{{pickupHint && evidenceStage === 'PICKUP'}}" class="od-ev-hint od-ev-hint-red">{{pickupHint}}</view>
+          <view wx:if="{{evidenceStage === 'DELIVERY' && !pickedUp}}" class="od-ev-hint od-ev-hint-red">请先确认取物，再上传送达凭证。</view>
+          <view wx:if="{{canConfirmDelivery}}" class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onConfirm" data-by="acceptor">确认送达，等待发布人确认</view>
+          <view wx:if="{{acceptorConfirmed && !ended}}" class="od-review-note mt">已确认送达，等待发布人确认收货。</view>
         </view>
 
         <view wx:if="{{isPublisher && !ended}}" class="m-field">
-          <view class="m-btn m-btn-ghost m-btn-block od-ev-btn mt" bindtap="onRelease">取消该接单人的接单 · 释放为未接单</view>
-          <view wx:if="{{acceptorConfirmed}}" class="od-review-note mt">接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。</view>
-          <view wx:if="{{acceptorConfirmed}}" class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onConfirm" data-by="publisher">确认已收到 · 更新收益与信誉分</view>
+          <view wx:if="{{canPublisherRelease}}" class="m-btn m-btn-ghost m-btn-block od-ev-btn mt" bindtap="onRelease">取消该接单人的接单 · 释放为未接单</view>
+          <view wx:if="{{waitingReceipt}}" class="od-review-note mt">接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。</view>
+          <view wx:if="{{canPublisherConfirm}}" class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onConfirm" data-by="publisher">确认已收到 · 更新收益与信誉分</view>
+          <view wx:if="{{pickedUp && !acceptorConfirmed}}" class="od-review-note mt">接单人已取物，等待送达确认；取物后不能再取消接单或委托。</view>
         </view>
 
         <view wx:if="{{!isPublisher && !isAcceptor}}" class="m-field">
@@ -341,25 +347,29 @@
       <view class="m-actionbar-in">
         <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onGoAppeal">申诉 / 记录</view>
 
-        <block wx:if="{{!acceptance || ended}}">
-          <view class="m-btn m-btn-red od-bar-red {{expired ? 'dis' : ''}}" bindtap="onAccept">{{expired ? '已超时' : '我要接这一单'}}</view>
+        <block wx:if="{{canAccept}}">
+          <view class="m-btn m-btn-red od-bar-red" bindtap="onAccept">我要接这一单</view>
+        </block>
+        <block wx:elif="{{ended}}">
+          <view class="m-btn m-btn-red od-bar-red dis">{{endedLabel}}</view>
         </block>
         <block wx:elif="{{isPublisher}}">
-          <view wx:if="{{ended}}" class="m-btn m-btn-red od-bar-red dis">{{endedLabel}}</view>
-          <block wx:else>
-            <view wx:if="{{acceptorConfirmed}}" class="m-btn m-btn-red od-bar-red" bindtap="onConfirm" data-by="publisher">确认已收到</view>
-            <view wx:else class="m-btn m-btn-ghost od-bar-ghost" bindtap="onRelease">取消接单 · 释放</view>
-            <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onCancelTask">取消委托</view>
+          <view wx:if="{{canPublisherConfirm}}" class="m-btn m-btn-red od-bar-red" bindtap="onConfirm" data-by="publisher">确认已收到</view>
+          <block wx:elif="{{canPublisherRelease}}">
+            <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onRelease">取消接单 · 释放</view>
+            <view wx:if="{{canPublisherCancel}}" class="m-btn m-btn-ghost od-bar-ghost" bindtap="onCancelTask">取消委托</view>
           </block>
+          <view wx:else class="m-btn m-btn-ghost od-bar-ghost dis">{{acceptance ? acceptorState : '等待接单人'}}</view>
         </block>
         <block wx:elif="{{isAcceptor}}">
-          <view wx:if="{{ended}}" class="m-btn m-btn-red od-bar-red dis">{{endedLabel}}</view>
-          <block wx:else>
-            <view class="m-btn m-btn-red od-bar-red" bindtap="onConfirm" data-by="acceptor">确认送达</view>
-            <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onWithdraw">退出接单</view>
-          </block>
+          <view wx:if="{{canConfirmDelivery}}" class="m-btn m-btn-red od-bar-red" bindtap="onConfirm" data-by="acceptor">确认送达</view>
+          <view wx:elif="{{canAcceptorWithdraw}}" class="m-btn m-btn-ghost od-bar-ghost" bindtap="onWithdraw">退出接单</view>
+          <view wx:else class="m-btn m-btn-ghost od-bar-ghost dis">{{acceptance ? acceptorState : '等待接单人'}}</view>
         </block>
-        <view wx:else class="m-btn m-btn-red od-bar-red" bindtap="onGoEvidence">查看凭证与收益</view>
+        <block wx:else>
+          <view wx:if="{{acceptance}}" class="m-btn m-btn-red od-bar-red" bindtap="onGoEvidence">查看凭证与收益</view>
+          <view wx:else class="m-btn m-btn-ghost od-bar-ghost dis">该单已被接单</view>
+        </block>
       </view>
     </view>
   </block>

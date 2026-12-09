@@ -234,3 +234,39 @@
   font-size: 40px;
   opacity: 0.35;
 }
+
+/* 关联订单选择 */
+.ap-linked {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ap-linked-code {
+  font-size: 11.5px;
+  color: #999;
+}
+
+.ap-linked-title {
+  font-size: 13px;
+  color: #333;
+}
+
+.ap-picker {
+  padding: 10px 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: #999;
+}
+
+.ap-picker.on {
+  color: #333;
+  border-color: #f0c9d0;
+  background: #fff8f9;
+}

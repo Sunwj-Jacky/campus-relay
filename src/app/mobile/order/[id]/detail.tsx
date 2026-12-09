@@ -94,6 +94,14 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
 
   /* 是否已过截止时间 */
   const expired = isPastDeadline(task, now);
+  /* 当前用户是否可以接单：服务端状态已接单 / 有接单编号时都不再显示接单入口 */
+  const canAccept =
+    !activeAcc &&
+    !expired &&
+    !isPublisher &&
+    task.status === "OPEN" &&
+    !task.acceptanceId &&
+    !task.acceptorId;
 
   /* 订单展示状态（叠加超时判定） */
   const state = orderStateOf(task, {
@@ -124,7 +132,24 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
       : tooLate
         ? "已超过截止时间，无法再确认取物"
         : "";
-  const canDeliver = pickedUp;
+  const acceptorConfirmed = !!acc?.acceptorConfirmedAt;
+  const publisherConfirmed = !!acc?.publisherConfirmedAt;
+  const canDeliver = pickedUp && !acceptorConfirmed;
+  const canAcceptorConfirm = isAcceptor && !endType && pickedUp && !acceptorConfirmed;
+  const canAcceptorWithdraw = isAcceptor && !endType && !pickedUp;
+  const canPublisherRelease = isPublisher && !!acc && !endType && !pickedUp;
+  const canPublisherCancel = isPublisher && !!acc && !endType && !pickedUp;
+  const canPublisherConfirm =
+    isPublisher && !!acc && !endType && acceptorConfirmed && !publisherConfirmed;
+  const acceptorState = acc
+    ? endType
+      ? END_TYPE_LABEL[endType] || "已结束"
+      : acceptorConfirmed
+        ? "已确认送达，等待发布人确认"
+        : pickedUp
+          ? "已取物，等待送达"
+          : "已接单，等待取物"
+    : "";
 
   /* ---------- 操作 ---------- */
 
@@ -137,9 +162,8 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
       setNotice({ kind: "err", text: "不能接自己发布的委托" });
       return;
     }
-    /* 单接单锁定 —— 只看还没结束的接单 */
-    if (activeAcc && activeAcc.acceptorId !== myId) {
-      setNotice({ kind: "err", text: "这一单已被他人接走，不能重复接单" });
+    if (!canAccept) {
+      setNotice({ kind: "err", text: "这一单当前不可接单" });
       return;
     }
     const res = acceptTask(task.id, myId);
@@ -214,7 +238,7 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
 
   /* 接单人确认送达 */
   const onConfirm = () => {
-    if (!canDeliver) {
+    if (!canAcceptorConfirm) {
       setNotice({ kind: "err", text: "请先确认取物，再确认送达" });
       return;
     }
@@ -803,33 +827,40 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
                       />
                     )}
 
-                    <button
-                      type="button"
-                      onClick={onConfirm}
-                      disabled={!canDeliver}
-                      className={`m-btn m-btn-block ${
-                        canDeliver ? "m-btn-red" : "m-btn-ghost opacity-50"
-                      }`}
-                    >
-                      确认送达，等待发布人确认
-                    </button>
+                    {!acceptorConfirmed && (
+                      <button
+                        type="button"
+                        onClick={onConfirm}
+                        disabled={!canAcceptorConfirm}
+                        className={`m-btn m-btn-block ${
+                          canAcceptorConfirm ? "m-btn-red" : "m-btn-ghost opacity-50"
+                        }`}
+                      >
+                        确认送达，等待发布人确认
+                      </button>
+                    )}
                     {!pickedUp && (
                       <div className="text-[11.5px] text-[#999]">请先确认取物，再确认送达。</div>
+                    )}
+                    {acceptorConfirmed && !endType && (
+                      <div className="text-[11.5px] text-[#999]">已确认送达，等待发布人确认收货。</div>
                     )}
                   </div>
                 )
               ) : isPublisher ? (
                 <>
-                  {!endType && (
+                  {!endType && (canPublisherRelease || canPublisherConfirm) && (
                     <div className="mt-3 space-y-2">
-                      <button
-                        type="button"
-                        onClick={onRelease}
-                        className="m-btn m-btn-red-soft m-btn-block"
-                      >
-                        取消该接单人的接单 · 释放为未接单
-                      </button>
-                      {acc.acceptorConfirmedAt && (
+                      {canPublisherRelease && (
+                        <button
+                          type="button"
+                          onClick={onRelease}
+                          className="m-btn m-btn-red-soft m-btn-block"
+                        >
+                          取消该接单人的接单 · 释放为未接单
+                        </button>
+                      )}
+                      {canPublisherConfirm && (
                         <button
                           type="button"
                           onClick={onConfirmReceived}
@@ -840,9 +871,14 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
                       )}
                     </div>
                   )}
-                  {acc.acceptorConfirmedAt && !endType && (
+                  {canPublisherConfirm && (
                     <div className="mt-2 text-[11.5px] leading-relaxed text-[#999]">
                       接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。
+                    </div>
+                  )}
+                  {pickedUp && !acceptorConfirmed && !endType && (
+                    <div className="mt-2 text-[11.5px] leading-relaxed text-[#999]">
+                      接单人已取物，等待送达确认；取物后不能再取消接单或委托。
                     </div>
                   )}
                 </>
@@ -875,25 +911,30 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
             申诉 / 记录
           </Link>
           {!activeAcc ? (
-            <button
-              type="button"
-              onClick={onAccept}
-              disabled={expired}
-              className="m-btn m-btn-red flex-1"
-            >
-              {expired ? "已超时" : "我要接这一单"}
-            </button>
+            isPublisher ? (
+              <span className="m-btn m-btn-ghost flex-1 pointer-events-none opacity-60">
+                等待接单人
+              </span>
+            ) : canAccept ? (
+              <button type="button" onClick={onAccept} className="m-btn m-btn-red flex-1">
+                我要接这一单
+              </button>
+            ) : (
+              <span className="m-btn m-btn-ghost flex-1 pointer-events-none opacity-60">
+                {expired ? "已超时" : "该单当前不可接单"}
+              </span>
+            )
           ) : isPublisher && acc ? (
             /* 发布人：确认收款 / 取消接单 */
             endType ? (
               <span className="m-btn m-btn-ghost flex-1 pointer-events-none">
                 {endType === "COMPLETED" ? "已完成" : END_TYPE_LABEL[endType]}
               </span>
-            ) : acc.acceptorConfirmedAt ? (
+            ) : canPublisherConfirm ? (
               <button type="button" onClick={onConfirmReceived} className="m-btn m-btn-red flex-1">
                 确认已收到
               </button>
-            ) : (
+            ) : canPublisherRelease ? (
               <>
                 <button
                   type="button"
@@ -902,34 +943,38 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
                 >
                   取消接单 · 释放
                 </button>
-                <button
-                  type="button"
-                  onClick={onCancelTask}
-                  className="m-btn m-btn-ghost flex-1"
-                >
-                  取消委托
-                </button>
+                {canPublisherCancel && (
+                  <button
+                    type="button"
+                    onClick={onCancelTask}
+                    className="m-btn m-btn-ghost flex-1"
+                  >
+                    取消委托
+                  </button>
+                )}
               </>
+            ) : (
+              <span className="m-btn m-btn-ghost flex-1 pointer-events-none opacity-60">
+                {acceptorState || "等待接单人送达"}
+              </span>
             )
           ) : isAcceptor ? (
             endType ? (
               <span className="m-btn m-btn-ghost flex-1 pointer-events-none">
                 {endType === "COMPLETED" ? "已完成" : END_TYPE_LABEL[endType]}
               </span>
+            ) : canAcceptorConfirm ? (
+              <button type="button" onClick={onConfirm} className="m-btn m-btn-red flex-1">
+                确认送达
+              </button>
+            ) : canAcceptorWithdraw ? (
+              <button type="button" onClick={onWithdraw} className="m-btn m-btn-ghost flex-1">
+                退出接单
+              </button>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onConfirm}
-                  disabled={!canDeliver}
-                  className={`m-btn flex-1 ${canDeliver ? "m-btn-red" : "m-btn-ghost opacity-50"}`}
-                >
-                  确认送达
-                </button>
-                <button type="button" onClick={onWithdraw} className="m-btn m-btn-ghost flex-1">
-                  退出接单
-                </button>
-              </>
+              <span className="m-btn m-btn-ghost flex-1 pointer-events-none opacity-60">
+                等待发布人确认
+              </span>
             )
           ) : (
             <Link href="#evidence" className="m-btn m-btn-red flex-1">

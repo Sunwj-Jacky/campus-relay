@@ -88,6 +88,14 @@ export function OrderDetail({ task }: { task: RelayTask }) {
 
   /* 是否已过截止时间 */
   const expired = isPastDeadline(task, now);
+  /* 当前用户是否可以接单：服务端状态已接单 / 有接单编号时都不再显示接单入口 */
+  const canAccept =
+    !activeAcc &&
+    !expired &&
+    !isPublisher &&
+    task.status === "OPEN" &&
+    !task.acceptanceId &&
+    !task.acceptorId;
 
   /* 订单展示状态（叠加超时判定） */
   const state = orderStateOf(task, {
@@ -118,7 +126,15 @@ export function OrderDetail({ task }: { task: RelayTask }) {
       : tooLate
         ? "已超过截止时间，无法再确认取物"
         : "";
-  const canDeliver = pickedUp;
+  const acceptorConfirmed = !!acc?.acceptorConfirmedAt;
+  const publisherConfirmed = !!acc?.publisherConfirmedAt;
+  const canDeliver = pickedUp && !acceptorConfirmed;
+  const canAcceptorConfirm = isAcceptor && !endType && pickedUp && !acceptorConfirmed;
+  const canAcceptorWithdraw = isAcceptor && !endType && !pickedUp;
+  const canPublisherRelease = isPublisher && !!acc && !endType && !pickedUp;
+  const canPublisherCancel = isPublisher && !!acc && !endType && !pickedUp;
+  const canPublisherConfirm =
+    isPublisher && !!acc && !endType && acceptorConfirmed && !publisherConfirmed;
 
   /* ---------- 操作 ---------- */
 
@@ -131,9 +147,8 @@ export function OrderDetail({ task }: { task: RelayTask }) {
       setNotice({ kind: "err", text: "不能接自己发布的委托" });
       return;
     }
-    /* 单接单锁定 —— 有人接了就不能再接（已结束的接单不再锁定） */
-    if (activeAcc && activeAcc.acceptorId !== myId) {
-      setNotice({ kind: "err", text: "这一单已被他人接走，不能重复接单" });
+    if (!canAccept) {
+      setNotice({ kind: "err", text: "这一单当前不可接单" });
       return;
     }
     const res = acceptTask(task.id, myId);
@@ -208,7 +223,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
 
   /* 接单人确认送达 */
   const onConfirm = () => {
-    if (!canDeliver) {
+    if (!canAcceptorConfirm) {
       setNotice({ kind: "err", text: "请先确认取物，再确认送达" });
       return;
     }
@@ -643,7 +658,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                 </div>
               )}
 
-              {!activeAcc ? (
+              {canAccept ? (
                 <>
                   <div className="font-display text-[15px]">我要接这一单</div>
                   <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
@@ -663,6 +678,13 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                     </p>
                   )}
                 </>
+              ) : isPublisher && !acc ? (
+                <>
+                  <div className="font-display text-[15px]">等待接单人</div>
+                  <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
+                    这一单还没有人接单，发布后会对附近的接单用户可见。
+                  </p>
+                </>
               ) : isPublisher && acc ? (
                 /* 发布人视角：确认收款 / 取消接单 */
                 <>
@@ -670,16 +692,18 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                   <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
                     接单人 {acc.acceptorId} · {endType ? END_TYPE_LABEL[endType] : "进行中"}
                   </p>
-                  {!endType && (
+                  {!endType && (canPublisherRelease || canPublisherConfirm) && (
                     <div className="mt-4 flex flex-col gap-2">
-                      <button
-                        type="button"
-                        onClick={onRelease}
-                        className="flex min-h-[46px] w-full items-center justify-center border border-brick/40 bg-brick/6 px-4 py-3 text-center font-sans text-[13px] text-brick transition-colors hover:bg-brick hover:text-paper"
-                      >
-                        取消该接单人的接单 · 释放为未接单
-                      </button>
-                      {acc.acceptorConfirmedAt && (
+                      {canPublisherRelease && (
+                        <button
+                          type="button"
+                          onClick={onRelease}
+                          className="flex min-h-[46px] w-full items-center justify-center border border-brick/40 bg-brick/6 px-4 py-3 text-center font-sans text-[13px] text-brick transition-colors hover:bg-brick hover:text-paper"
+                        >
+                          取消该接单人的接单 · 释放为未接单
+                        </button>
+                      )}
+                      {canPublisherConfirm && (
                         <button
                           type="button"
                           onClick={onConfirmReceived}
@@ -688,18 +712,25 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                           确认已收到 · 更新收益与信誉分
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={onCancelTask}
-                        className="flex min-h-[44px] w-full items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[12.5px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
-                      >
-                        取消整个委托 · 接单结束，信誉分 −5
-                      </button>
+                      {canPublisherCancel && (
+                        <button
+                          type="button"
+                          onClick={onCancelTask}
+                          className="flex min-h-[44px] w-full items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[12.5px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
+                        >
+                          取消整个委托 · 接单结束，信誉分 −5
+                        </button>
+                      )}
                     </div>
                   )}
-                  {acc.acceptorConfirmedAt && !endType && (
+                  {canPublisherConfirm && (
                     <p className="mt-2 font-sans text-[11.5px] leading-relaxed text-ink-3">
                       接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。
+                    </p>
+                  )}
+                  {pickedUp && !acceptorConfirmed && !endType && (
+                    <p className="mt-2 font-sans text-[11.5px] leading-relaxed text-ink-3">
+                      接单人已取物，等待送达确认；取物后不能再取消接单或委托。
                     </p>
                   )}
                 </>
@@ -743,18 +774,20 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                     >
                       送达凭证
                     </button>
-                    <button
-                      type="button"
-                      onClick={onConfirm}
-                      disabled={!canDeliver}
-                      className={`flex min-h-[46px] flex-1 items-center justify-center px-4 py-3 text-center font-sans text-[13px] transition-colors ${
-                        canDeliver
-                          ? "bg-forest text-paper hover:bg-forest-deep"
-                          : "cursor-not-allowed bg-ink/10 text-ink-3/50"
-                      }`}
-                    >
-                      确认送达
-                    </button>
+                    {!acceptorConfirmed && (
+                      <button
+                        type="button"
+                        onClick={onConfirm}
+                        disabled={!canAcceptorConfirm}
+                        className={`flex min-h-[46px] flex-1 items-center justify-center px-4 py-3 text-center font-sans text-[13px] transition-colors ${
+                          canAcceptorConfirm
+                            ? "bg-forest text-paper hover:bg-forest-deep"
+                            : "cursor-not-allowed bg-ink/10 text-ink-3/50"
+                        }`}
+                      >
+                        确认送达
+                      </button>
+                    )}
                   </div>
                   {pickupHint && !pickedUp && (
                     <p className="mt-2 font-sans text-[11.5px] text-brick">{pickupHint}</p>
@@ -764,8 +797,13 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                       请先确认取物，再上传送达凭证或确认送达。
                     </p>
                   )}
+                  {acceptorConfirmed && !endType && (
+                    <p className="mt-2 font-sans text-[11.5px] text-ink-3">
+                      已确认送达，等待发布人确认收货。
+                    </p>
+                  )}
 
-                  {!endType && (
+                  {canAcceptorWithdraw && (
                     <button
                       type="button"
                       onClick={onWithdraw}
@@ -787,11 +825,17 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               ) : (
                 /* 别人接了这一单 —— 锁定 */
                 <>
-                  <div className="font-display text-[15px]">这一单已被接走</div>
+                  <div className="font-display text-[15px]">
+                    {acc ? "这一单已被接走" : expired ? "这一单已超时" : "这一单当前不可接单"}
+                  </div>
                   <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
-                    接单人 {acc?.acceptorId ?? "其他用户"} ·{" "}
-                    {endType ? END_TYPE_LABEL[endType] : "进行中"}。
-                    一单至多一位接单人，无法重复接单。
+                    {acc
+                      ? `接单人 ${acc.acceptorId} · ${
+                          endType ? END_TYPE_LABEL[endType] : "进行中"
+                        }。一单至多一位接单人，无法重复接单。`
+                      : expired
+                        ? "已过截止时间，不能重复接单。"
+                        : "当前状态不允许接单。"}
                   </p>
                 </>
               )}

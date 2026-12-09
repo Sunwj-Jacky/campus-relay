@@ -76,7 +76,8 @@ function nextId(state) {
 /* ---------- 文案辅助 ---------- */
 /** 单号 */
 function codeOf(taskId) {
-    return "CR—" + String(taskId).padStart(6, "0");
+    /* 本地演示任务用负数 id 避开数据库自增；展示时取绝对值 */
+    return "CR—" + String(Math.abs(taskId)).padStart(6, "0");
 }
 /** 用户显示名
  *  档案表以「学号」为 key，业务数据里存的也是学号，
@@ -143,13 +144,17 @@ function acceptTask(taskId, acceptorId, profiles) {
     const state = readState();
     const key = String(taskId);
     const existing = state.acceptances[key];
-    if (existing) {
+    /* 只有「仍然有效」的接单才锁定订单；已退出/已结束的接单不再占用 */
+    if (existing && !existing.endType) {
         if (existing.acceptorId === acceptorId) {
             return { ok: true, acceptance: existing };
         }
         return { ok: false, error: "这一单已被他人接走，不能重复接单" };
     }
     const task = state.tasks[key];
+    if (task && task.status && task.status !== "OPEN") {
+        return { ok: false, error: "这一单当前不可接单" };
+    }
     if (task && task.deadline) {
         const dl = new Date(task.deadline.replace(" ", "T")).getTime();
         if (dl && dl <= Date.now()) {

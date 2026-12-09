@@ -10,6 +10,7 @@
  */
 const config = require("../../utils/config");
 const store = require("../../utils/store");
+const view = require("../../utils/view");
 const { LOCATIONS } = require("../../utils/map-locations");
 const { ZONE_DATA } = require("../../utils/map-zones");
 const { onPrivacyAgreed, onPrivacyRejected } = require("../../utils/privacy-gate");
@@ -134,26 +135,13 @@ Page({
             tone: config.orderStateMobileTone(state),
         };
     },
-    /** 订单状态判定（与 Web 端 orderStateOfTask 一致） */
+    /**
+     * 订单状态判定 —— 与首页共用 view.orderStateOf。
+     * 服务端 status 已是 ACCEPTED/PICKED_UP/CONFIRMING 时，
+     * 即使列表里没有接单明细，也不能当成「待接」。
+     */
     stateOf(t) {
-        const acc = store.acceptanceOf(t.id);
-        if (t.status === "CANCELED")
-            return "CANCELED";
-        if (acc) {
-            if (acc.endType === "COMPLETED")
-                return "COMPLETED";
-            if (acc.endType === "TIMEOUT")
-                return "TIMEOUT_INCOMPLETE";
-            if (acc.endType)
-                return "CANCELED";
-            return "IN_PROGRESS";
-        }
-        if (t.deadline) {
-            const dl = new Date(String(t.deadline).replace(" ", "T")).getTime();
-            if (dl && dl <= Date.now())
-                return "TIMEOUT_UNACCEPTED";
-        }
-        return "UNACCEPTED";
+        return view.orderStateOf(t, store.acceptanceOf(t.id));
     },
     /** 地点所属片区 */
     zoneOf(locationId) {

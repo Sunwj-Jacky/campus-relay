@@ -30,6 +30,11 @@ Page({
         selectedId: null,
         /* 提交表单 */
         taskId: null,
+        taskCode: "",
+        taskTitle: "",
+        taskLocked: false,
+        taskOptions: [],
+        taskIndex: -1,
         reason: "",
         evidence: "",
         /* 管理员 */
@@ -49,7 +54,18 @@ Page({
     },
     onLoad(query) {
         applyNav(this);
-        this.setData({ taskId: query && query.taskId ? Number(query.taskId) : null });
+        const taskId = query && query.taskId ? Number(query.taskId) : null;
+        const task = taskId ? store.getTask(taskId) : null;
+        this.setData({
+            taskId: taskId,
+            /*
+             * 从订单详情进入时自动关联当前订单（taskLocked = true）；
+             * 从申诉中心进入时 taskId 为空，由用户在选择框里选。
+             */
+            taskLocked: !!taskId,
+            taskCode: task ? store.codeOf(task.id) : taskId ? "该订单已不存在" : "",
+            taskTitle: task ? task.title : "",
+        });
     },
     onShow() {
         applyNav(this);
@@ -87,9 +103,41 @@ Page({
             list: list,
             current: picked,
             selectedId: picked ? picked.id : null,
+            taskOptions: user ? this.buildTaskOptions(user.id) : [],
         });
         if (isAdmin)
             this.refreshCreditUsers();
+    },
+    /** 本人发布过或接过的订单（含历史订单），供申诉选择 */
+    buildTaskOptions(studentId) {
+        return store
+            .listTasks()
+            .filter((t) => {
+            if (t.publisherId === studentId)
+                return true;
+            const acc = store.acceptanceOf(t.id);
+            return !!(acc && acc.acceptorId === studentId);
+        })
+            .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
+            .map((t) => ({
+            id: t.id,
+            code: store.codeOf(t.id),
+            title: t.title,
+            label: store.codeOf(t.id) + " · " + t.title,
+        }));
+    },
+    /** 从申诉中心选择关联订单 */
+    onPickTask(e) {
+        const idx = Number(e.detail.value);
+        const t = this.data.taskOptions[idx];
+        if (!t)
+            return;
+        this.setData({
+            taskId: t.id,
+            taskIndex: idx,
+            taskCode: t.code,
+            taskTitle: t.title,
+        });
     },
     /* ---------- 筛选 ---------- */
     onFilterTap(e) {
@@ -111,6 +159,10 @@ Page({
         const user = users.currentUser();
         if (!user) {
             wx.navigateTo({ url: "/pages/login/login" });
+            return;
+        }
+        if (!this.data.taskId) {
+            wx.showToast({ title: "请选择要关联的订单", icon: "none" });
             return;
         }
         if (!this.data.reason.trim()) {

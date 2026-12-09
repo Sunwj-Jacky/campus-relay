@@ -42,6 +42,19 @@
       <view class="m-section">
         <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">申诉内容</text></view></view>
         <view class="m-field">
+          <text class="m-label">关联订单（必填）</text>
+          <view wx:if="{{taskLocked}}" class="ap-linked">
+            <text class="ap-linked-code">{{taskCode}}</text>
+            <text class="ap-linked-title">{{taskTitle}}</text>
+          </view>
+          <picker wx:else mode="selector" range="{{taskOptions}}" range-key="label" value="{{taskIndex}}" bindchange="onPickTask">
+            <view class="ap-picker {{taskId ? 'on' : ''}}">
+              {{taskId ? taskCode + ' · ' + taskTitle : '请选择关联订单'}}
+            </view>
+          </picker>
+          <view wx:if="{{!taskLocked && taskOptions.length === 0}}" class="ap-note-row">暂无可关联的订单（需要先发布或接过委托）</view>
+        </view>
+        <view class="m-field">
           <text class="m-label">申诉理由</text>
           <textarea class="m-textarea" placeholder="请说明遇到的情况与你的诉求" value="{{reason}}" bindinput="onReasonInput" maxlength="500" />
         </view>

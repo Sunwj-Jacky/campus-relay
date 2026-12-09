@@ -679,3 +679,12 @@
 .rv-ft-btn {
   flex: 1;
 }
+
+/* 不能点击的凭证阶段 / 提示 */
+.m-chip.dis {
+  opacity: 0.4;
+}
+
+.od-ev-hint-red {
+  color: var(--m-red);
+}

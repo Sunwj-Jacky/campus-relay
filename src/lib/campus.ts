@@ -173,6 +173,10 @@ export interface RelayTask {
    * 旧版接口没有这个字段时为 null → 显示「超时结束」。
    */
   expiryReason?: ExpiryReason | null;
+  /** 服务端返回的有效接单编号（列表接口可能没有接单明细，但会带这个字段） */
+  acceptanceId?: number | null;
+  /** 服务端返回的接单人学号（同上） */
+  acceptorId?: string;
   title: string;
   desc: string;
   reward: number;
@@ -696,6 +700,25 @@ export function orderStateOf(
 
   const expired = isPastDeadline(task, now);
 
+  /* 服务端状态表示已被接单，只是详情接口没带接单明细 */
+  if (
+    task.status === "ACCEPTED" ||
+    task.status === "PICKED_UP" ||
+    task.status === "CONFIRMING"
+  ) {
+    if (
+      task.status === "ACCEPTED" &&
+      expired &&
+      !pickedUp
+    ) {
+      return "TIMEOUT_INCOMPLETE";
+    }
+    return "IN_PROGRESS";
+  }
+  if (task.acceptanceId || task.acceptorId) {
+    return expired ? "TIMEOUT_INCOMPLETE" : "IN_PROGRESS";
+  }
+
   if (accepted) {
     /* 已确认取物：过截止时间仍保留送达 / 确认收货操作，状态保持进行中 */
     if (expired && !endedType && !pickedUp) return "TIMEOUT_INCOMPLETE";
@@ -731,6 +754,10 @@ export function orderStateOfTask(task: RelayTask, now?: Date | null): OrderState
     /* 已接单但快照里还没取物 → 过截止时间按超时未完成展示 */
     if (isPastDeadline(task, now)) return "TIMEOUT_INCOMPLETE";
     return "IN_PROGRESS";
+  }
+  /* 服务端的有效接单编号：列表没有接单明细也算进行中 */
+  if (task.acceptanceId || task.acceptorId) {
+    return isPastDeadline(task, now) ? "TIMEOUT_INCOMPLETE" : "IN_PROGRESS";
   }
   if (isPastDeadline(task, now)) return "TIMEOUT_UNACCEPTED";
   return "UNACCEPTED";
