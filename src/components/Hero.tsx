@@ -123,9 +123,9 @@ export function Hero() {
             className="mt-9 grid max-w-[34rem] grid-cols-3 gap-3 border-t border-line pt-5 sm:mt-14 sm:gap-6 sm:pt-7"
           >
             {[
-              { k: "2,000", l: "在册委托", s: "Task" },
+              { k: TASKS.length.toLocaleString("en-US"), l: "在册委托", s: "Task" },
               { k: "87", l: "校园地点", s: "Locations" },
-              { k: "500", l: "注册同学", s: "Students" },
+              { k: "500", l: "注册用户", s: "Students" },
             ].map((s) => (
               <div key={s.l} className="min-w-0">
                 <div className="font-display text-[clamp(20px,6vw,26px)] leading-none text-ink">{s.k}</div>

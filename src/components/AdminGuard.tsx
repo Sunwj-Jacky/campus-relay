@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth";
+import { useMounted } from "@/lib/use-mounted";
 
 /* ============================================================
    管理员守卫
@@ -27,8 +28,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
   /* 服务端渲染时拿不到 localStorage 里的会话（user 为 null），
      必须等客户端挂载、真实会话读出来之后再做判断，
      否则未登录的跳转会在水合阶段误触发。 */
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
 
   const isAdmin = mounted && user?.role === "admin";
   const isGuest = mounted && !user;

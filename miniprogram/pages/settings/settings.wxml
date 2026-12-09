@@ -1,0 +1,151 @@
+<!-- 设置 —— 与 Web 端 /mobile/settings 一致 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">设置</view>
+    </view>
+    </view>
+  </view>
+
+  <view class="m-body-plain">
+    <!-- 账户 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">账户</text></view></view>
+      <block wx:if="{{loggedIn}}">
+        <view class="m-row">
+          <view class="m-row-main">
+            <view class="m-row-title">{{user.name}}（{{user.id}}）</view>
+          </view>
+        </view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onSignOut">
+          <view class="m-row-main">
+            <view class="m-row-title">退出登录</view>
+            <view class="m-row-sub">清除本机会话</view>
+          </view>
+          <view class="m-tag m-tag-red">退出</view>
+        </view>
+      </block>
+      <view wx:else class="m-row" hover-class="m-row-hover" bindtap="onGoLogin">
+        <view class="m-row-main">
+          <view class="m-row-title">登录 / 注册</view>
+          <view class="m-row-sub">登录后查看委托、累计接单报酬与信誉分</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+    </view>
+
+    <!-- 联系方式（小程序可自行维护） -->
+    <view wx:if="{{loggedIn}}" class="m-section">
+      <view class="m-section-hd">
+        <view class="m-section-hd-h"><text class="m-section-title">联系方式</text></view>
+        <text class="sub">仅对方同意后可见</text>
+      </view>
+      <view class="m-input-box">
+        <input class="m-input" placeholder="手机号或微信号" value="{{contact}}" bindinput="onContactInput" />
+      </view>
+      <view class="st-save">
+        <button class="m-btn m-btn-red-soft m-btn-sm" bindtap="onSaveContact">保存</button>
+      </view>
+    </view>
+
+    <!-- 消息 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">消息</text></view></view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoNotifySettings">
+        <view class="m-row-main">
+          <view class="m-row-title">消息提醒设置</view>
+          <view class="m-row-sub">按分类开启或关闭提醒</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+    </view>
+
+    <!-- 帮助与规则 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">帮助与规则</text></view></view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoRules">
+        <view class="m-row-main">
+          <view class="m-row-title">计分标准</view>
+          <view class="m-row-sub">接单、评价、时限与争议处理</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoPrivacy">
+        <view class="m-row-main">
+          <view class="m-row-title">隐私保护指引</view>
+          <view class="m-row-sub">我们收集哪些信息、如何使用与保护</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoAppeal">
+        <view class="m-row-main">
+          <view class="m-row-title">提交申诉</view>
+          <view class="m-row-sub">对处理结果有异议时提交，由管理员核实</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoService">
+        <view class="m-row-main">
+          <view class="m-row-title">联系客服</view>
+          <view class="m-row-sub">项目邮箱与反馈入口</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+    </view>
+
+    <!-- 账号注销 -->
+    <view wx:if="{{loggedIn}}" class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">账号注销</text></view></view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onCloseAccount">
+        <view class="m-row-main">
+          <view class="m-row-title">注销账号</view>
+          <view class="m-row-sub">清除本机保存的账号资料、联系方式与登录态</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+    </view>
+
+    <!-- 本地存储 -->
+    <view class="m-section">
+      <view class="m-section-hd">
+        <view class="m-section-hd-h"><text class="m-section-title">本地存储</text></view>
+        <text class="sub">{{storageKB}} KB / 10 MB</text>
+      </view>
+      <view class="m-row">
+        <text class="m-row-title">本机数据占用</text>
+        <text class="m-row-extra">{{storageKB}} KB</text>
+      </view>
+      <view class="m-row">
+        <text class="m-row-sub">图片凭证上传到服务器，本地仅保存地址，不占用存储配额。</text>
+      </view>
+    </view>
+
+    <!-- 关于 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">关于</text></view></view>
+      <view class="st-about">
+        <view>校园接力 Campus Relay · 小程序 v1</view>
+        <view class="st-about-dim">中国人民大学中关村校区校园互助平台。账号由用户自行注册，本机不预置任何用户数据。</view>
+        <view class="st-about-dim">报酬以人民币计价，由双方线下自行结算；密码经 PBKDF2-SHA256 加盐存储，与后端数据库格式一致。</view>
+      </view>
+    </view>
+
+    <!-- 其他 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">其他</text></view></view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onClearData">
+        <view class="m-row-main">
+          <view class="m-row-title" style="color:var(--m-danger)">清空本地数据</view>
+          <view class="m-row-sub">清除本机保存的全部订单、接单、评价与通知记录</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+    </view>
+  </view>
+</view>

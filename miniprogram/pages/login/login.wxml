@@ -1,0 +1,193 @@
+<!-- 登录 / 注册 —— 与 Web 端 /mobile/login 完全一致 -->
+<view class="m-shell lg-shell">
+  <!-- 顶栏：标题居中，避开右上角胶囊按钮 -->
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+        <view class="m-topbar-title">{{mode === 'LOGIN' ? '登录' : '注册'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 品牌 -->
+  <view class="lg-brand">
+    <view class="lg-brand-name">校园接力</view>
+    <view class="lg-brand-sub">Campus Relay · 人大中关村校区</view>
+  </view>
+
+  <!-- 登录 / 注册 切换 -->
+  <view class="lg-tabs">
+    <view class="lg-tab {{mode === 'LOGIN' ? 'on' : ''}}" bindtap="onSwitchMode" data-mode="LOGIN">登录</view>
+    <view class="lg-tab {{mode === 'REGISTER' ? 'on' : ''}}" bindtap="onSwitchMode" data-mode="REGISTER">注册</view>
+  </view>
+
+  <!-- 微信快捷填充提示 -->
+  <view wx:if="{{wechatHint}}" class="lg-wechat-hint">{{wechatHint}}</view>
+
+  <view class="lg-form">
+    <!-- 登录：学号 + 密码 -->
+    <block wx:if="{{mode === 'LOGIN'}}">
+      <view class="m-input-box">
+        <text class="lg-label">学号</text>
+        <input class="m-input" type="number" maxlength="10" placeholder="10 位学号" value="{{studentNo}}" bindinput="onStudentNoInput" bindfocus="onStudentNoFocus" />
+      </view>
+      <view class="m-input-box">
+        <text class="lg-label">密码</text>
+        <input class="m-input" password="{{!showPwd}}" placeholder="请输入密码" value="{{password}}" data-field="password" bindinput="onInput" />
+        <view class="lg-eye" bindtap="onTogglePwd">{{showPwd ? '隐藏' : '显示'}}</view>
+      </view>
+      <view class="lg-privacy-hint">学号仅用于登录与身份核验，不会向其他用户公开展示，也不会提供给第三方。</view>
+      <view class="lg-forgot-row">
+        <text class="lg-forgot-link" bindtap="onOpenForgot">忘记密码？</text>
+      </view>
+    </block>
+
+    <!-- 注册：用户名 + 学号 + 联系方式 + 密码 + 确认密码 -->
+    <block wx:else>
+      <view class="m-input-box">
+        <text class="lg-label">用户名</text>
+        <input class="m-input" type="nickname" placeholder="给自己起个名字" value="{{name}}" data-field="name" bindinput="onInput" />
+        <text class="lg-hint">允许重名</text>
+      </view>
+      <view class="m-input-box">
+        <text class="lg-label">学号</text>
+        <input class="m-input" type="number" maxlength="10" placeholder="10 位数字，如 2024201578" value="{{studentNo}}" bindinput="onStudentNoInput" bindfocus="onStudentNoFocus" />
+      </view>
+      <view class="lg-privacy-hint">学号是唯一登录账号。收集学号仅用于注册登录、身份核验与账户管理，不会公开展示或向第三方泄露。</view>
+      <view class="m-input-box">
+        <text class="lg-label">联系方式</text>
+        <input class="m-input" type="text" placeholder="微信号或手机号" value="{{contact}}" data-field="contact" bindinput="onInput" />
+        <text class="lg-hint">默认隐藏，经对方同意后可见</text>
+      </view>
+      <view class="m-input-box">
+        <text class="lg-label">密码</text>
+        <input class="m-input" password="{{!showPwd}}" placeholder="至少 8 位，含字母与数字" value="{{password}}" data-field="password" bindinput="onInput" />
+        <view class="lg-eye" bindtap="onTogglePwd">{{showPwd ? '隐藏' : '显示'}}</view>
+      </view>
+      <view class="m-input-box">
+        <text class="lg-label">确认密码</text>
+        <input class="m-input" password="{{!showPwd}}" placeholder="再输入一次密码" value="{{password2}}" data-field="password2" bindinput="onInput" />
+      </view>
+    </block>
+
+    <!-- 条款同意（仅注册时） -->
+    <view wx:if="{{mode === 'REGISTER'}}" class="lg-agree">
+      <view class="lg-check" bindtap="onToggleAgree" hover-class="lg-check-hover">
+        <view class="lg-check-box {{agreed ? 'on' : ''}}">
+          <text wx:if="{{agreed}}" class="lg-check-tick">✓</text>
+        </view>
+      </view>
+      <view class="lg-agree-text">
+        <text>我已阅读并同意</text>
+        <text class="lg-agree-link" catchtap="onOpenTerms">《使用条款》</text>
+        <text>与</text>
+        <text class="lg-agree-link" catchtap="onOpenPrivacy">《隐私政策》</text>
+        <text>，并知悉本平台为校园互助服务，报酬以人民币计价，由双方线下诚信结算。</text>
+      </view>
+    </view>
+
+    <!-- 状态提示 -->
+    <view wx:if="{{error}}" class="lg-error">{{error}}</view>
+
+    <!-- 主按钮 -->
+    <button class="m-btn m-btn-red m-btn-block lg-submit" bindtap="onSubmit" loading="{{working}}" disabled="{{working}}">
+      {{working ? '处理中…' : (mode === 'LOGIN' ? '登录' : '注册并进入')}}
+    </button>
+
+    <!-- 微信一键登录 -->
+    <button class="m-btn m-btn-wx m-btn-block lg-wx" bindtap="onWechatLogin">微信一键登录</button>
+
+    <view class="lg-tip">
+      <text>· 浏览任务无需登录，发布或接单时才需要登录</text>
+      <text>· 你的联系方式默认隐藏，双方同意后才在该笔委托内展示</text>
+      <text>· 平台规则见「我的 → 平台规则」</text>
+    </view>
+  </view>
+
+  <!-- 条款弹层（可翻动） -->
+  <view wx:if="{{sheet}}" class="lg-sheet-mask" catchtouchmove="noop" bindtap="onCloseSheet">
+    <view class="lg-sheet" catchtap="noop">
+      <view class="lg-sheet-handle"></view>
+      <view class="lg-sheet-hd">
+        <view class="lg-sheet-hd-main">
+          <view class="lg-sheet-title">{{sheetTitle}}</view>
+          <view class="lg-sheet-updated">更新于 {{sheetUpdated}}</view>
+        </view>
+        <view class="lg-sheet-close" bindtap="onCloseSheet">✕</view>
+      </view>
+      <scroll-view class="lg-sheet-body" scroll-y="{{true}}">
+        <block wx:if="{{!sheetExpanded}}">
+          <view wx:for="{{sheetSummary}}" wx:key="*this" class="lg-sheet-bullet">
+            <view class="lg-sheet-dot"></view>
+            <text class="lg-sheet-bullet-text">{{item}}</text>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="lg-sheet-sub">{{sheetSubtitle}}</view>
+          <view wx:for="{{sheetSections}}" wx:key="id" class="lg-sheet-section">
+            <view class="lg-sheet-section-hd">
+              <text class="lg-sheet-section-num">{{item.num}}</text>
+              <text class="lg-sheet-section-title">{{item.title}}</text>
+            </view>
+            <block wx:for="{{item.blocks}}" wx:key="index" wx:for-item="blk">
+              <view wx:if="{{blk.kind === 'p'}}" class="lg-sheet-p">{{blk.text}}</view>
+              <view wx:elif="{{blk.kind === 'h'}}" class="lg-sheet-h">{{blk.text}}</view>
+              <view wx:elif="{{blk.kind === 'note'}}" class="lg-sheet-note">{{blk.text}}</view>
+              <view wx:elif="{{blk.kind === 'list'}}" class="lg-sheet-list">
+                <view wx:for="{{blk.items}}" wx:key="*this" wx:for-item="li" class="lg-sheet-li">
+                  <view class="lg-sheet-li-dot"></view>
+                  <text class="lg-sheet-li-text">{{li}}</text>
+                </view>
+              </view>
+              <view wx:elif="{{blk.kind === 'flow'}}" class="lg-sheet-flow">
+                <view wx:for="{{blk.steps}}" wx:key="*this" wx:for-item="st" wx:for-index="si" class="lg-sheet-step">
+                  <view class="lg-sheet-step-num">{{si + 1}}</view>
+                  <text class="lg-sheet-step-text">{{st}}</text>
+                </view>
+              </view>
+              <view wx:elif="{{blk.kind === 'table'}}" class="lg-sheet-table">
+                <view class="lg-sheet-tr head">
+                  <view wx:for="{{blk.head}}" wx:key="*this" wx:for-item="h" class="lg-sheet-th">{{h}}</view>
+                </view>
+                <view wx:for="{{blk.rows}}" wx:key="index" wx:for-item="row" class="lg-sheet-tr">
+                  <view wx:for="{{row}}" wx:key="index" wx:for-item="cell" class="lg-sheet-td">{{cell}}</view>
+                </view>
+              </view>
+            </block>
+          </view>
+        </block>
+      </scroll-view>
+      <view class="lg-sheet-ft">
+        <button wx:if="{{sheetExpanded}}" class="m-btn m-btn-ghost m-btn-block" bindtap="onCollapseSheet">收起，仅看要点</button>
+        <button wx:else class="m-btn m-btn-red m-btn-block" bindtap="onExpandSheet">查看完整条款</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 忘记密码：管理员联系方式 -->
+  <view wx:if="{{showForgot}}" class="lg-forgot-mask" catchtouchmove="noop" bindtap="onCloseForgot">
+    <view class="lg-forgot-card" catchtap="noop">
+      <view class="lg-forgot-hd">
+        <view class="lg-forgot-title">忘记密码？</view>
+        <text class="lg-forgot-close" bindtap="onCloseForgot">✕</text>
+      </view>
+      <view class="lg-forgot-text">密码无法在页面自助找回，请联系平台管理员核对身份后重置。</view>
+
+      <view class="lg-forgot-box">
+        <view class="lg-forgot-label">平台管理员 · {{supportName}}</view>
+        <text class="lg-forgot-mail" bindtap="onCopySupportEmail">{{supportEmail}}</text>
+      </view>
+
+      <view class="lg-forgot-tip">点邮箱可复制。来信请注明你的学号与注册时填写的联系方式，方便核实身份。</view>
+
+      <view class="lg-forgot-actions">
+        <button class="m-btn m-btn-red lg-forgot-btn" bindtap="onCopySupportEmail">{{forgotCopied ? '已复制' : '复制邮箱'}}</button>
+      </view>
+    </view>
+  </view>
+</view>

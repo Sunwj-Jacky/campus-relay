@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "privacy-gate": "/components/privacy-gate/index"
+  },
+  "navigationBarTitleText": "校园接力",
+  "navigationStyle": "custom",
+  "enablePullDownRefresh": true
+}

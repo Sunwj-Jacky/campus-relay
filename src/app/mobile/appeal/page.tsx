@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { APPEALS, TRANSACTIONS, getStudent } from "@/lib/campus";
 import { useSession } from "@/lib/auth";
+import { useCurrentAccount } from "@/lib/use-current-account";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 import { useSafeBack } from "@/lib/nav-helpers";
-import { APPEAL_STATUS_TEXT, APPEAL_STATUS_TONE } from "@/lib/constants";
+import { APPEAL_STATUS_TEXT, APPEAL_STATUS_TONE, TX_TYPE_TEXT } from "@/lib/constants";
 import { AppealComposer } from "@/components/AppealComposer";
+import { CreditAdmin } from "@/components/CreditAdmin";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
 import { MSection } from "../shell";
@@ -20,20 +21,24 @@ import { IBack } from "../icons";
 
 const FILTERS = [
   { key: "ALL", label: "全部" },
-  { key: "PENDING", label: "待审" },
-  { key: "APPROVED", label: "通过" },
-  { key: "REJECTED", label: "驳回" },
-  { key: "PENDING_COMPENSATION", label: "待补偿" },
+  { key: "PENDING", label: "待处理" },
+  { key: "APPROVED", label: "申诉成立" },
+  { key: "REJECTED", label: "申诉不成立" },
+  { key: "PENDING_COMPENSATION", label: "需补充材料" },
 ] as const;
 
 export default function MobileAppeal() {
-  const router = useRouter();
   const goBack = useSafeBack("/mobile/mine");
   const { user } = useSession();
+  const account = useCurrentAccount();
   const { appealDecisionOf, submittedAppeals } = useLiveOps();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
   const [sel, setSel] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
+
+  /* 参与业务的用户主码（管理员用自己关联的用户账户） */
+  const myId = account?.studentId ?? null;
 
   /* 数据库快照 + 用户新提交的申诉 */
   const allAppeals = useMemo(() => {
@@ -57,8 +62,8 @@ export default function MobileAppeal() {
   const scoped = useMemo(() => {
     if (!user) return [];
     if (user.role === "admin") return allAppeals;
-    return allAppeals.filter((a) => a.appellantId === user.id);
-  }, [user, allAppeals]);
+    return allAppeals.filter((a) => a.appellantId === myId);
+  }, [user, allAppeals, myId]);
 
   const list = filter === "ALL" ? scoped : scoped.filter((a) => a.status === filter);
 
@@ -75,17 +80,22 @@ export default function MobileAppeal() {
   const effectiveReviewedAt = decision ? decision.reviewedAt : current?.reviewedAt;
 
   const apply = (
-    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION",
+    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION" | "REPLIED",
     resolution: string,
   ) => {
     if (!current) return;
+    /* 处理人记录管理员 username（与数据库 reviewer_id 保持一致） */
     decideAppeal(current.id, status, resolution, user?.id ?? "admin");
-    setNotice(`已记录处理结论：${APPEAL_STATUS_TEXT[status]}`);
+    setNotice(
+      status === "REPLIED"
+        ? "回复已发送给申诉人"
+        : `已记录处理结论：${APPEAL_STATUS_TEXT[status]}`,
+    );
   };
 
   return (
     <div className="m-shell">
-      <header className="m-topbar !bg-white !text-[#252525] border-b border-[#eee]">
+      <header className="m-topbar !bg-white !text-[#242424] border-b border-[#eee]">
         <div className="m-topbar-in">
           <button type="button" onClick={goBack} className="m-icon-btn" aria-label="返回">
             <IBack />
@@ -116,8 +126,8 @@ export default function MobileAppeal() {
       <div className="mx-auto max-w-[520px]">
         {/* 发起申诉 —— 管理员与普通用户都可以提交 */}
         <div className="px-4 pt-3">
-          {user ? (
-            <AppealComposer userId={user.id} compact />
+          {user && myId ? (
+            <AppealComposer userId={myId} compact />
           ) : (
             <div className="m-card m-card-pad">
               <div className="text-[13.5px] font-medium">发起申诉</div>
@@ -185,7 +195,7 @@ export default function MobileAppeal() {
               <div className="text-[15px] font-semibold">{current.reason}</div>
               <div className="mt-3 space-y-2">
                 <KV k="申诉人" v={current.appellantId} />
-                <KV k="目标信誉流水" v={String(current.targetCreditId ?? "—")} />
+                <KV k="关联信誉记录" v={String(current.targetCreditId ?? "—")} />
                 <KV k="目标交易" v={String(current.targetTransactionId ?? "—")} />
                 <KV k="创建时间" v={current.createdAt} />
                 <KV k="处理人" v={effectiveReviewer || "—"} />
@@ -206,7 +216,9 @@ export default function MobileAppeal() {
                 <div className="mt-4 border-t border-[#eee] pt-3">
                   <div className="text-[12.5px] font-medium text-[#555]">关联交易</div>
                   <div className="mt-1 text-[12.5px] text-[#777]">
-                    #{current.targetTransactionId} · {txById.get(current.targetTransactionId)?.type} ·{" "}
+                    #{current.targetTransactionId} ·{" "}
+                    {TX_TYPE_TEXT[txById.get(current.targetTransactionId)?.type ?? ""] ??
+                      txById.get(current.targetTransactionId)?.type} ·{" "}
                     {txById.get(current.targetTransactionId)?.desc}
                   </div>
                 </div>
@@ -221,27 +233,48 @@ export default function MobileAppeal() {
                 </div>
               )}
 
-              {/* 管理员可直接作出处理结论 */}
+              {/* 管理员：写一句话回复 */}
               {user?.role === "admin" && (
                 <div className="mt-4 border-t border-[#eee] pt-3">
-                  <div className="text-[12.5px] font-medium text-[#555]">处理结论（管理员）</div>
+                  <div className="text-[12.5px] font-medium text-[#555]">回复申诉人</div>
                   {notice && (
-                    <div className="mt-2 rounded-[8px] bg-[#eaf7f1] px-3 py-2 text-[12px] text-[#20a66a]">
+                    <div className="mt-2 rounded-[8px] bg-[#eaf7f1] px-3 py-2 text-[12px] text-[#269b68]">
                       {notice}
                     </div>
                   )}
+                  <textarea
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    rows={3}
+                    placeholder="写一句话回复申诉人，例如：经核实本次交接记录完整，维持原判定。"
+                    className="mt-2 w-full rounded-[8px] border border-[#eee] bg-[#fafafa] px-3 py-2 text-[12.5px] leading-relaxed text-[#242424] outline-none focus:border-[#ae112a]"
+                  />
                   <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!reply.trim()) {
+                          setNotice("请先写下回复内容");
+                          return;
+                        }
+                        apply("REPLIED", reply.trim());
+                        setReply("");
+                      }}
+                      className="m-btn m-btn-red flex-1"
+                    >
+                      发送回复
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
                         apply(
                           "APPROVED",
-                          "申诉成立：恢复被扣信誉分，补偿通过账本记录（APPEAL_ADJUSTMENT）。",
+                          "申诉成立：恢复被扣信誉分。",
                         )
                       }
-                      className="m-btn m-btn-red flex-1"
+                      className="m-btn m-btn-ghost flex-1"
                     >
-                      批准并补偿
+                      批准并恢复信誉分
                     </button>
                     <button
                       type="button"
@@ -249,15 +282,6 @@ export default function MobileAppeal() {
                       className="m-btn m-btn-ghost flex-1"
                     >
                       驳回申诉
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        apply("PENDING_COMPENSATION", "申诉成立，补偿待余额可用时执行。")
-                      }
-                      className="m-btn m-btn-ghost flex-1"
-                    >
-                      标记待补偿
                     </button>
                   </div>
                 </div>
@@ -268,11 +292,18 @@ export default function MobileAppeal() {
 
         <MSection title="说明">
           <div className="px-4 py-3 text-[12px] leading-relaxed text-[#777]">
-            <p>· 申诉针对资金交易（Transaction）或信誉分流水（CreditLedger）发起。</p>
-            <p>· 申诉成立的补偿同样通过账本记录（APPEAL_ADJUSTMENT）。</p>
-            <p>· 管理员在核实后作出结论，结论与处理人会记录在申诉记录中。</p>
+            <p>· 申诉针对已经记入信誉记录的扣减，或对订单处理结果有异议的事项发起。</p>
+            <p>· 管理员可以直接写一句话回复申诉人，回复会记录在申诉记录中。</p>
+            <p>· 管理员也可以在下方根据核实情况为用户调整分数，调整会留痕。</p>
           </div>
         </MSection>
+
+        {/* 管理员：信誉分管理 */}
+        {user?.role === "admin" && (
+          <div className="px-4 py-3">
+            <CreditAdmin operatorId={user.studentId ?? user.id} compact />
+          </div>
+        )}
 
         <div className="px-4 py-5">
           <Link href="/mobile/mine" className="m-btn m-btn-ghost m-btn-block">

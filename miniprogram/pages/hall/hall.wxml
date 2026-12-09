@@ -1,0 +1,188 @@
+<!-- 大厅 —— 接任务（与 Web 端 /mobile/hall 一致） -->
+<view class="m-shell">
+  <!-- ============ 导航栏：标题居中 ============ -->
+  <view class="hall-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="hall-nav-bar" style="height: {{navContentHeight}}px;">
+      <view class="hall-nav-title">接任务</view>
+    </view>
+  </view>
+
+  <!-- ============ 顶部：搜索栏 + 筛选 + 地图/列表切换 ============ -->
+  <view class="hall-top" style="top: {{navTotalHeight}}px;">
+    <view class="hall-top-in">
+      <view class="m-search hall-search">
+        <image class="hall-search-icon" src="/images/icons/search-gray.png" mode="widthFix" />
+        <input
+          class="hall-search-input"
+          value="{{q}}"
+          placeholder="搜索物品或取送地点"
+          placeholder-class="m-placeholder"
+          bindinput="onSearchInput"
+        />
+      </view>
+
+      <!-- 筛选按钮：面板打开或已应用筛选时变成红色（和网页端一致的红色选中态） -->
+      <view
+        class="hall-btn {{hasFilter || showPanel ? 'on' : ''}}"
+        hover-class="hall-btn-hover"
+        bindtap="onTogglePanel"
+      >
+        <image class="hall-btn-icon" src="/images/icons/filter-{{hasFilter || showPanel ? 'red' : 'gray'}}.png" mode="widthFix" />
+        <text>筛选</text>
+      </view>
+
+      <!-- 地图 / 列表 切换 -->
+      <view
+        class="hall-btn {{view === 'map' ? 'solid' : ''}}"
+        hover-class="hall-btn-hover"
+        bindtap="onToggleView"
+      >
+        <image class="hall-btn-icon" src="/images/icons/map-pin-{{view === 'map' ? 'white' : 'gray'}}.png" mode="widthFix" />
+        <text>{{view === 'list' ? '地图' : '列表'}}</text>
+      </view>
+    </view>
+
+    <!-- 状态筛选 chips -->
+    <scroll-view class="hall-state-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+      <view class="hall-state-row">
+        <view
+          wx:for="{{stateFilters}}"
+          wx:key="key"
+          class="m-chip {{stateFilter === item.key ? 'on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onStateFilterTap"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- ============ 筛选面板 ============ -->
+  <view wx:if="{{showPanel}}" class="hall-panel-wrap">
+    <view class="m-card m-card-pad">
+      <!-- 物品分类 -->
+      <view class="m-label">物品分类</view>
+      <view class="hall-chip-row">
+        <view
+          wx:for="{{categories}}"
+          wx:key="*this"
+          class="m-chip {{category === item ? 'on' : ''}}"
+          data-cat="{{item}}"
+          bindtap="onCategoryTap"
+        >{{item}}</view>
+      </view>
+
+      <!-- 报酬 -->
+      <view class="m-label hall-label-gap">报酬</view>
+      <view class="hall-chip-row">
+        <view
+          wx:for="{{rewardSteps}}"
+          wx:key="*this"
+          class="m-chip {{minReward === item ? 'on' : ''}}"
+          data-value="{{item}}"
+          bindtap="onRewardTap"
+        >{{item === 0 ? '不限' : '¥' + item + '+'}}</view>
+      </view>
+
+      <!-- 区域 -->
+      <view class="m-label hall-label-gap">区域</view>
+      <view class="hall-chip-row">
+        <view
+          class="m-chip {{!selectedZone ? 'on' : ''}}"
+          bindtap="onZoneChipTap"
+        >全部区域</view>
+        <view
+          wx:for="{{zones}}"
+          wx:key="key"
+          class="m-chip {{selectedZone === item.key ? 'on' : ''}}"
+          data-zone="{{item.key}}"
+          bindtap="onZoneChipTap"
+        >{{item.name}}<text class="hall-chip-count">{{item.count}}</text></view>
+      </view>
+
+      <view class="hall-panel-ft">
+        <view class="m-btn m-btn-ghost hall-reset-btn" bindtap="onClearFilters">重置</view>
+        <view class="m-btn m-btn-red hall-apply-btn" bindtap="onClosePanel">查看 {{filteredCount}} 单</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 结果计数 ============ -->
+  <view class="hall-count">
+    <text>共 {{filteredCount}} 单</text>
+    <text wx:if="{{hasFilter}}" class="hall-clear" bindtap="onClearFilters">清除筛选</text>
+  </view>
+
+  <!-- ============ 地图视图 ============ -->
+  <view wx:if="{{view === 'map'}}" class="hall-map-wrap">
+    <view class="hall-map-card">
+      <campus-map
+        show-bubbles="{{true}}"
+        zone-counts="{{zoneCounts}}"
+        highlight-zone="{{selectedZone}}"
+        bind:zoneTap="onZoneTap"
+      />
+    </view>
+    <view class="hall-map-note">气泡大小表示该区域待接单量，点击气泡可筛选该区域。</view>
+  </view>
+
+  <!-- ============ 列表 ============ -->
+  <view class="hall-list">
+    <view wx:if="{{tasks.length === 0}}" class="m-empty">
+      <view class="m-empty-title">这一片暂时没有单子</view>
+      <view class="m-empty-sub">换个区域或者放宽报酬条件试试。气泡越大，说明那一带现在越缺人手。</view>
+      <view class="m-btn m-btn-red-soft hall-empty-btn" bindtap="onClearFilters">清除筛选</view>
+    </view>
+
+    <block wx:else>
+      <view
+        wx:for="{{tasks}}"
+        wx:key="id"
+        class="m-task hall-task"
+        data-id="{{item.id}}"
+        bindtap="onTaskTap"
+        hover-class="hall-task-hover"
+      >
+        <view class="hall-task-row">
+          <view class="hall-task-main">
+            <view class="hall-task-title-row">
+              <text class="hall-task-title">{{item.title}}</text>
+              <text class="m-tag hall-state-tag {{item.tone}}">{{item.stateLabel}}</text>
+            </view>
+
+            <view class="m-task-route">
+              <text class="hall-route-text">取 {{item.fromName}}</text>
+              <text class="hall-route-dot">·</text>
+              <text class="hall-route-text">送 {{item.toName}}</text>
+            </view>
+
+            <view class="hall-task-tags">
+              <text wx:for="{{item.itemNames}}" wx:key="*this" wx:for-item="nm" class="m-tag m-tag-gray">{{nm}}</text>
+              <text wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tg" class="m-tag m-tag-red">{{tg}}</text>
+            </view>
+
+            <view class="hall-task-deadline">
+              <image class="hall-clock" src="/images/icons/clock-gray.png" mode="widthFix" />
+              <text>截止 {{item.deadline}}</text>
+            </view>
+          </view>
+
+          <view class="hall-task-price">
+            <view class="m-task-price"><text class="hall-price-sym">¥</text>{{item.reward}}</view>
+            <view class="hall-task-settle">线下结算</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 加载更多 -->
+      <view wx:if="{{hasMore}}" class="hall-more">
+        <view class="m-btn m-btn-ghost m-btn-block hall-more-btn" bindtap="onLoadMore">加载更多（还有 {{remainCount}} 条）</view>
+        <view class="hall-more-all" bindtap="onLoadAll">全部加载出来</view>
+      </view>
+      <view wx:else class="hall-end">已经到底了 · 共 {{filteredCount}} 条</view>
+    </block>
+  </view>
+
+  <view class="hall-bottom"></view>
+
+  <privacy-gate show="{{showPrivacy}}" bind:agree="onPrivacyAgree" bind:reject="onPrivacyReject" />
+</view>

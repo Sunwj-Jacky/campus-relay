@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MAX_REWARD, MIN_REWARD, clampReward } from "@/lib/constants";
 
 /**
@@ -27,11 +27,16 @@ export function RewardInput({
   id?: string;
 }) {
   const [text, setText] = useState(String(value));
+  /* 上一次渲染时的外部值 —— 用来判断外部是不是变了 */
+  const [lastValue, setLastValue] = useState(value);
 
-  /* 外部值变化 → 同步显示 */
-  useEffect(() => {
+  /* 外部值变化 → 同步显示。
+     这里不用 effect，而是在渲染中比对「上次的外部值」，
+     避免 effect 里同步 setState 造成的额外渲染。 */
+  if (value !== lastValue) {
+    setLastValue(value);
     setText(String(value));
-  }, [value]);
+  }
 
   /** 夹紧并回写 */
   const commit = (raw: string) => {

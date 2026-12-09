@@ -6,7 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "mp:geo": "node scripts/build-mp-geo.js",
+    "mp:policy": "node scripts/build-mp-policy.cjs",
+    "mp:cjs": "node scripts/mp-esm-to-cjs.cjs",
+    "mp:types": "node scripts/mp-strip-types.cjs",
+    "mp:build": "npm run mp:geo && npm run mp:policy && npm run mp:cjs && npm run mp:types",
+    "mp:verify": "node scripts/verify-mp.cjs && node scripts/verify-mp-requires.cjs && node scripts/check-wxml-tags.cjs && node scripts/check-wxml-nesting.cjs && node scripts/check-mp-nav.cjs && node scripts/check-mp-classes.cjs",
+    "mp:smoke": "node scripts/smoke-mp.cjs",
+    "mp:test": "node scripts/test-mp-rules.cjs && node scripts/test-mp-map.cjs && node scripts/test-mp-notify.cjs",
+    "mp:images": "node scripts/check-mp-images.cjs",
+    "mp:check": "npm run mp:build && npm run mp:verify && npm run mp:smoke && npm run mp:test && npm run mp:images",
+    "mp:preview": "node scripts/preview-mp.cjs && node scripts/shot-mp-preview.cjs",
+    "mp:center": "node scripts/preview-mp.cjs && node scripts/check-title-center.cjs",
+    "mp:compare": "node scripts/compare-web-mp.cjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -25,6 +38,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "playwright": "^1.65.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

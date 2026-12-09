@@ -6,7 +6,7 @@
    哈希格式（与数据库 Student.password_hash / Administrator.password_hash 一致）：
        pbkdf2_sha256$<iterations>$<hex_salt>$<hex_digest>
 
-   参数：HMAC-SHA256，120000 次迭代，盐为 16 字节随机值。
+   参数：HMAC-SHA256，310000 次迭代，盐为 16 字节随机值。
    本模块只负责「校验已有账号」和「生成新账号的哈希」，
    真正的会话签发与数据库写入将在后端接入后替换，
    调用方（AuthShell / Nav）的接口签名保持不变。
@@ -17,7 +17,7 @@ import { useCallback, useSyncExternalStore } from "react";
 /* ---------- 常量 ---------- */
 
 const ALGO = "pbkdf2_sha256";
-const ITERATIONS = 120000;
+const ITERATIONS = 310000;
 const KEY_BITS = 256;
 
 /** localStorage 中的会话键 */
@@ -33,6 +33,15 @@ export interface AuthUser {
   name: string;
   /** 学生或管理员 */
   role: "student" | "admin";
+  /**
+   * 登录账号对应的主码。
+   * 管理员账号在 Student 表中有一一对应的用户账户，
+   * 登录后以这个主码参与发布 / 接单 / 收益 / 信誉等全部业务，
+   * 管理员身份只是在此之上额外拥有申诉审理权限。
+   */
+  studentId?: string;
+  /** 联系方式（注册时填写） */
+  contact?: string;
 }
 
 export interface AuthSession {
@@ -171,26 +180,58 @@ export function checkPasswordStrength(pwd: string): PasswordRule {
 }
 
 /**
- * 学号格式校验：S + 6 位数字
- * 与原始数据 student_id 格式一致
+ * 学号格式校验。
+ *
+ * 学号是平台唯一的账户主码：10 位数字字符串（如 2024201578）。
+ * 用户名允许重名，学号必须唯一。
+ * 学号只用于登录、身份核验与必要的账户管理，不会向其他用户公开展示。
  */
-export function checkStudentId(id: string): PasswordRule {
-  if (!/^S\d{6}$/.test(id)) {
-    return { ok: false, msg: "学号格式应为 S + 6 位数字，如 S000001" };
+export function checkStudentNo(id: string): PasswordRule {
+  const v = id.trim();
+  if (!v) return { ok: false, msg: "请填写学号" };
+  if (!/^\d{10}$/.test(v)) {
+    return { ok: false, msg: "学号应为 10 位数字，如 2024201578" };
   }
   return { ok: true, msg: "格式正确" };
 }
 
 /* ---------- 会话存取 ---------- */
+
+/**
+ * 会话兼容迁移：
+ * 学号改制前的旧会话使用 S000001 形式的编号，读取时自动换算为
+ * 10 位学号并写回，避免旧浏览器会话显示不到对应账户。
+ */
+function normalizeSession(parsed: AuthSession | null): AuthSession | null {
+  if (!parsed?.user?.id) return null;
+  const u = parsed.user;
+  const m = /^S(\d{6})$/.exec(u.studentId || u.id);
+  if (!m) return parsed;
+  const sid = `2024${m[1]}`;
+  const fixed: AuthSession = {
+    ...parsed,
+    user: {
+      ...u,
+      studentId: sid,
+      /* 管理员会话 id 是 admin_xxx，保持不变；学生 id 即学号 */
+      id: u.role === "admin" ? u.id : sid,
+    },
+  };
+  try {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(fixed));
+  } catch {
+    /* ignore */
+  }
+  return fixed;
+}
+
 /** 读取当前会话 */
 export function readSession(): AuthSession | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthSession;
-    if (!parsed?.user?.id) return null;
-    return parsed;
+    return normalizeSession(JSON.parse(raw) as AuthSession);
   } catch {
     return null;
   }
@@ -269,7 +310,7 @@ function getSessionSnapshot(): AuthSession | null {
   }
   try {
     const parsed = JSON.parse(raw) as AuthSession;
-    sessionCache = parsed?.user?.id ? parsed : null;
+    sessionCache = normalizeSession(parsed);
   } catch {
     sessionCache = null;
   }

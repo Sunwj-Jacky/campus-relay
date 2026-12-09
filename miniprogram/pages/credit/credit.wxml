@@ -1,0 +1,84 @@
+<!-- 信誉与评价 —— 与 Web 端 /mobile/mine/credit 一致 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">信誉与评价</view>
+    </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loggedIn}}" class="m-empty">
+    <view class="m-empty-icon">★</view>
+    <view class="m-empty-title">登录后查看信誉分</view>
+    <view class="m-empty-sub">信誉分以 100 分为初始分数，由履约与评价自动调整</view>
+    <view class="mt-5 m-btn-center">
+      <button class="m-btn m-btn-red" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="m-body">
+      <!-- 分数卡 -->
+      <view class="m-card m-card-pad cr-score-card">
+        <view class="cr-score-num">{{score}}</view>
+        <view class="cr-score-main">
+          <view class="cr-score-title">{{scoreTitle}}</view>
+          <view class="cr-score-sub">初始 100 分 · 完成一次委托 +2 · 主动退出 / 超时 −5 · 评价 满意+1 / 不满意−3</view>
+        </view>
+      </view>
+
+      <!-- 计分规则 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">计分规则</text></view></view>
+        <view class="cr-rules">
+          <view>· 注册即为 100 分初始分数</view>
+          <view>· 完成一次委托 +2（发布人确认收货后生效）</view>
+          <view>· 接单人主动退出 / 超时未完成 −5</view>
+          <view>· 发布人接单后取消 −5</view>
+          <view>· 收到发布人评价：满意 +1 · 一般 0 · 不满意 −3</view>
+          <view>· 申诉成立可恢复信誉分，管理员也会根据核实情况调整分数</view>
+        </view>
+        <view class="cr-more" bindtap="onGoRules">查看完整信誉分说明 ›</view>
+      </view>
+
+      <!-- 接单记录 -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">接单记录</text></view>
+          <text class="sub">{{acceptances.length}} 条</text>
+        </view>
+        <view wx:if="{{acceptances.length === 0}}" class="cr-empty">暂无接单记录</view>
+        <view wx:for="{{acceptances}}" wx:key="id" class="m-row" data-id="{{item.taskId}}" bindtap="onTaskTap" hover-class="m-row-hover">
+          <view class="m-row-main">
+            <view class="m-row-title">#{{item.id}} {{item.endLabel}}</view>
+            <view class="m-row-sub">{{item.at}}{{item.reason ? ' · ' + item.reason : ''}}</view>
+          </view>
+          <view wx:if="{{item.delta !== 0}}" class="m-tag {{item.delta > 0 ? 'm-tag-green' : 'm-tag-red'}}">{{item.delta > 0 ? '+' + item.delta : item.delta}}</view>
+        </view>
+      </view>
+
+      <!-- 我收到的评价 -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">我收到的评价</text></view>
+          <text class="sub">{{reviews.length}} 条</text>
+        </view>
+        <view wx:if="{{reviews.length === 0}}" class="cr-empty">还没有收到评价</view>
+        <view wx:for="{{reviews}}" wx:key="id" class="m-row" data-id="{{item.taskId}}" bindtap="onTaskTap" hover-class="m-row-hover">
+          <view class="m-row-main">
+            <view class="m-row-title">{{item.title}}</view>
+            <view class="m-row-sub">{{item.ratingLabel}} · {{item.createdAt}}</view>
+            <view wx:if="{{item.content}}" class="cr-review-content">{{item.content}}</view>
+          </view>
+          <view wx:if="{{item.delta !== 0}}" class="m-tag {{item.delta > 0 ? 'm-tag-green' : 'm-tag-red'}}">{{item.delta > 0 ? '+' + item.delta : item.delta}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

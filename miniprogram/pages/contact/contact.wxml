@@ -1,0 +1,80 @@
+<!-- 联系方式 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">联系方式交换</view>
+    </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loggedIn}}" class="m-empty">
+    <view class="m-empty-icon">☎</view>
+    <view class="m-empty-title">登录后查看联系方式</view>
+    <view class="m-empty-sub">你的联系方式默认对其他人隐藏</view>
+    <view class="mt-5 m-btn-center">
+      <button class="m-btn m-btn-red" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="m-body-plain">
+      <!-- 我的联系方式 -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">我的联系方式</text></view>
+          <text class="sub">仅对方同意后可见</text>
+        </view>
+        <view wx:if="{{myContact}}" class="m-row">
+          <text class="m-row-title">{{myMasked}}</text>
+          <text class="m-row-extra">已填写</text>
+        </view>
+        <view wx:else class="ct-empty">
+          还没有填写联系方式。可在「我的 → 设置 → 联系方式」中补充。
+        </view>
+      </view>
+
+      <!-- 已解锁的对方联系方式 -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">对方联系方式</text></view>
+          <text class="sub">{{unlocked.length}} 个委托</text>
+        </view>
+
+        <view wx:if="{{unlocked.length === 0}}" class="ct-empty">
+          还没有任何委托解锁对方联系方式。在订单详情页可以发起申请，对方同意后即可看到。
+        </view>
+
+        <view wx:for="{{unlocked}}" wx:key="taskId" class="ct-card">
+          <view class="ct-card-top" data-id="{{item.taskId}}" bindtap="onTaskTap" hover-class="ct-card-hover">
+            <view class="ct-card-main">
+              <view class="ct-card-title">{{item.title}}</view>
+              <view class="ct-card-sub">{{item.peerName}} · {{item.mutual ? '双方已同意' : '你已同意，等待对方'}}</view>
+            </view>
+            <text class="m-chevron">›</text>
+          </view>
+
+          <view wx:if="{{item.hasContact}}" class="ct-card-bottom">
+            <view class="ct-value">{{item.peerMasked}}</view>
+            <view class="ct-copy" data-index="{{index}}" bindtap="onCopy" hover-class="ct-copy-hover">复制完整联系方式</view>
+          </view>
+          <view wx:else class="ct-card-bottom">
+            <view class="ct-value ct-value-empty">对方还没有填写联系方式</view>
+          </view>
+        </view>
+
+        <view class="ct-note">
+          · 出于隐私保护，手机号与微信号均以脱敏形式显示（手机号保留前三位与后两位）。
+        </view>
+        <view class="ct-note">
+          · 点击「复制完整联系方式」后，内容会进入剪贴板，请仅在需要联系对方时使用。
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

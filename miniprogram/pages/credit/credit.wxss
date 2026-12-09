@@ -1,0 +1,156 @@
+/* 信誉与评价 —— 与 Web 端 /mobile/mine/credit 一致 */
+
+.back-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--m-text);
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
+/* 分数卡 */
+.cr-score-card {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cr-score-num {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--m-red);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-score-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cr-score-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cr-score-sub {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #999;
+}
+
+.cr-hero {
+  background: var(--m-surface);
+  padding: 24px 16px 22px;
+  text-align: center;
+}
+
+.cr-label {
+  font-size: 12.5px;
+  color: var(--m-text-3);
+}
+
+.cr-score {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-delta {
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.cr-delta.up {
+  color: var(--m-success);
+}
+
+.cr-delta.down {
+  color: var(--m-danger);
+}
+
+.m-section-hd .sub {
+  font-size: 12px;
+  color: var(--m-text-3);
+}
+
+/* 评价 */
+.cr-empty {
+  padding: 18px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--m-text-3);
+}
+
+.cr-review {
+  padding: 12px 14px;
+  border-top: 1px solid var(--m-line);
+}
+
+.cr-review-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cr-review-delta {
+  font-size: 12px;
+  color: var(--m-text-2);
+}
+
+.cr-review-time {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.cr-review-content {
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: #999;
+  margin-top: 5px;
+}
+
+/* 规则 */
+.cr-rules {
+  padding: 12px 14px 6px;
+  font-size: 12px;
+  line-height: 1.95;
+  color: #777;
+}
+
+.cr-rules view {
+  margin-bottom: 3px;
+}
+
+.cr-rule {
+  font-size: 13px;
+  line-height: 2;
+  color: var(--m-text-2);
+}
+
+.cr-more {
+  padding: 6px 14px 14px;
+  font-size: 12.5px;
+  color: var(--m-red);
+}
+
+.m-empty-icon {
+  font-size: 40px;
+  opacity: 0.35;
+}

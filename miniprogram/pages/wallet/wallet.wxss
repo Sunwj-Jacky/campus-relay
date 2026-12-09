@@ -1,0 +1,148 @@
+/* 我的收益 —— 与 Web 端 /mobile/mine/wallet 一致 */
+
+.back-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--m-text);
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
+/* 顶部收益卡（红底白字，与网页手机版一致） */
+.wl-hero {
+  background: var(--m-red);
+  color: #fff;
+  padding: 16px 16px 32px;
+}
+
+.wl-hero-in {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.wl-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.wl-amount {
+  display: flex;
+  align-items: baseline;
+  margin-top: 4px;
+  color: #fff;
+}
+
+.wl-symbol {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.wl-num {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-note {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.wl-stats {
+  margin-top: 16px;
+  display: flex;
+  gap: 24px;
+}
+
+.wl-stat {
+  min-width: 0;
+}
+
+.wl-stat-label {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.wl-stat-num {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* 收益规则 */
+.wl-rules {
+  padding: 12px 14px 14px;
+  font-size: 12px;
+  line-height: 1.95;
+  color: #777;
+}
+
+.wl-rules view {
+  margin-bottom: 3px;
+}
+
+/* 发布与接单 */
+.wl-kv {
+  padding: 4px 14px 10px;
+}
+
+.wl-kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f2f2f2;
+}
+
+.wl-kv-row:last-child {
+  border-bottom: none;
+}
+
+.wl-kv-k {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: #999;
+}
+
+.wl-kv-v {
+  text-align: right;
+  font-size: 13px;
+  color: #444;
+}
+
+.wl-foot {
+  padding: 12px 16px 24px;
+  text-align: center;
+  font-size: 11px;
+  color: #bbb;
+}
+
+.wl-row-amount {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-red);
+  flex-shrink: 0;
+}
+
+.m-row-hover {
+  background: #fafafa;
+}
+
+.m-empty-icon {
+  font-size: 40px;
+  opacity: 0.35;
+}

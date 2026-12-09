@@ -1,0 +1,355 @@
+/* 我的 —— 与 Web 端 /mobile/mine 一致 */
+
+/* ---------- 未登录 ---------- */
+
+.mine-guest {
+  padding-top: 12px;
+  /* 给底部的自定义 Tab 栏留出空间 */
+  padding-bottom: calc(var(--m-nav-h) + var(--m-safe-b) + 12px);
+}
+.mine-login-card {
+  margin: 10px 12px;
+}
+
+.mine-login-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mine-login-avatar {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--m-red-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mine-login-avatar-img {
+  width: 26px;
+  height: 26px;
+}
+
+.mine-login-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mine-login-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mine-login-sub {
+  font-size: 12px;
+  color: var(--m-text-3);
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
+.mine-login-btn {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* ---------- 已登录头部 ---------- */
+
+.mine-hero {
+  padding-bottom: 0;
+}
+
+.mine-hero-in {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 12px 46px;
+}
+
+/* 导航行：标题绝对居中（与 hall 页同一套做法） */
+.mine-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 未登录态：导航条在浅色背景上，需要包一层 */
+.mine-nav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 520px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.mine-nav-title {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* 浅色背景上的标题 */
+.mine-nav-title.dark {
+  color: var(--m-text);
+}
+
+/* 导航行右侧：铃铛（让出胶囊按钮） */
+.mine-nav-right {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+}
+
+.mine-hero-bell {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mine-bell-img {
+  width: 22px;
+  height: 22px;
+}
+
+.mine-profile {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mine-avatar {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--m-red);
+  font-size: 19px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mine-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mine-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.mine-id {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 3px;
+}
+
+.mine-exit {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: var(--m-r-pill);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.mine-exit:active {
+  opacity: 0.7;
+}
+
+/* ---------- 统计卡 ---------- */
+
+.mine-stats-wrap {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  /* 只有顶部上移；写成 margin: -34px auto 0 会让块级元素收缩到内容宽，
+     统计卡与快捷入口就挤成一小条了。 */
+  margin-top: -34px;
+  padding: 0 12px;
+  position: relative;
+  z-index: 2;
+}
+
+.mine-stats-wrap + .mine-stats-wrap {
+  margin-top: 12px;
+}
+
+.mine-stats-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mine-stats-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--m-text);
+}
+
+.mine-stats-note {
+  font-size: 11px;
+  color: #aaa;
+}
+
+.mine-stats-grid {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.mine-stat {
+  width: 25%;
+  text-align: center;
+  min-width: 0;
+}
+
+.mine-stat-num {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--m-text);
+}
+
+.mine-stat-accent {
+  color: var(--m-red);
+}
+
+.mine-stat-label {
+  font-size: 11px;
+  color: var(--m-text-3);
+  margin-top: 6px;
+}
+
+/* 累计报酬块 */
+.mine-earn {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--m-line);
+}
+
+.mine-earn-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mine-earn-label {
+  font-size: 12px;
+  color: var(--m-text-3);
+}
+
+.mine-earn-num {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--m-red);
+}
+
+.mine-earn-sym {
+  font-size: 14px;
+  margin-right: 2px;
+}
+
+.mine-earn-note {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #aaa;
+}
+
+/* ---------- 快捷入口 4 宫格 ---------- */
+
+.mine-quick {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.mine-quick-item {
+  width: 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mine-quick-hover {
+  opacity: 0.6;
+}
+
+.mine-quick-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--m-red-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mine-quick-ic-img {
+  width: 20px;
+  height: 20px;
+}
+
+.mine-quick-t {
+  font-size: 11.5px;
+  color: var(--m-text);
+}
+
+/* ---------- 列表行图标 ---------- */
+
+.m-row-icon-img {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- 页脚说明 ---------- */
+
+.mine-foot {
+  padding: 16px 16px 24px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: #bbb;
+}
+
+.mine-foot view {
+  display: block;
+}
+
+.m-row-hover {
+  background: #fafafa;
+}

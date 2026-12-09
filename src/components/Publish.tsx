@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
@@ -8,8 +8,11 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { Tag, Stamp } from "@/components/ui";
 import { ITEM_TAGS, searchLocations, type CampusLocation } from "@/lib/campus";
+import { useCurrentAccount } from "@/lib/use-current-account";
+import { describeWindow } from "@/lib/time-window";
 import { MAX_REWARD, MIN_REWARD, REWARD_PRESETS } from "@/lib/constants";
 import { RewardInput } from "@/components/RewardInput";
+import { TimeWheel, useToday } from "@/components/TimeWheel";
 
 /* ============================================================
    发布委托 —— 四段式 + 右侧实时更新的委托单
@@ -31,9 +34,21 @@ interface ItemDraft {
   image: string | null;
 }
 
-const CATEGORIES = ["书籍", "学习资料", "快递", "文具", "日用品", "衣物", "活动物资", "电子配件", "其他"];
+const CATEGORIES = [
+  "书籍",
+  "学习资料",
+  "快递",
+  "文具",
+  "日用品",
+  "食物外卖",
+  "衣物",
+  "活动物资",
+  "电子配件",
+  "其他",
+];
 
 export function Publish() {
+  const account = useCurrentAccount();
   const [step, setStep] = useState(0);
   const [pickup, setPickup] = useState<CampusLocation | null>(null);
   const [delivery, setDelivery] = useState<CampusLocation | null>(null);
@@ -42,14 +57,27 @@ export function Publish() {
   const [items, setItems] = useState<ItemDraft[]>([
     { id: 1, name: "", category: "书籍", desc: "", tags: [], image: null },
   ]);
-  const [available, setAvailable] = useState("2026-12-05 13:00");
-  const [deadline, setDeadline] = useState("2026-12-05 18:00");
+  /* 默认时间跟随轮盘的「今天」列表，保证轮盘一打开就是今天 */
+  const today = useToday();
+  const [availableRaw, setAvailableRaw] = useState("");
+  const [deadlineRaw, setDeadlineRaw] = useState("");
+
+  /* 用户没手动改过时用今天的默认时间；改过就以用户为准 */
+  const available = availableRaw || (today ? `${today} 13:00` : "");
+  const deadline = deadlineRaw || (today ? `${today} 18:00` : "");
+  /* 窗口时长 = 截止时间 − 可取时间（跨天也正确） */
+  const timeWindow = describeWindow(available, deadline);
+
   const [reward, setReward] = useState(12);
   const [published, setPublished] = useState(false);
 
   const totalItems = useMemo(() => items.length, [items]);
 
-  const next = () => setStep((s) => Math.min(3, s + 1));
+  const next = () => {
+    /* 时间没填全 / 截止早于可取 → 先停在时间步骤，提示检查 */
+    if (step === 2 && !timeWindow.ok) return;
+    setStep((s) => Math.min(3, s + 1));
+  };
   const back = () => setStep((s) => Math.max(0, s - 1));
 
   return (
@@ -111,8 +139,8 @@ export function Publish() {
                   <Stamp text="FILED" color="var(--color-forest)" rot={-6} />
                   <h2 className="mt-7 font-display text-[28px] leading-tight">委托已发布</h2>
                   <p className="mt-3 max-w-[420px] text-[13px] leading-[2] text-ink-3">
-                    报酬 ¥{reward} 已从可用余额转入冻结余额。
-                    附近的代理人会收到通知，接单后路线会自动排进清单。
+                    报酬 ¥{reward} 已记录。附近的接单人会收到通知，接单后路线会自动排进清单，
+                    双方确认完成后这笔钱计入接单人的累计接单报酬。
                   </p>
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                     <Link
@@ -386,13 +414,13 @@ export function Publish() {
                       label="开始时间 · 可取"
                       hint="物品已准备好"
                       value={available}
-                      onChange={setAvailable}
+                      onChange={setAvailableRaw}
                     />
                     <TimeField
                       label="截止时间 · 送达"
                       hint="最晚送达时间"
                       value={deadline}
-                      onChange={setDeadline}
+                      onChange={setDeadlineRaw}
                     />
                   </div>
 
@@ -415,7 +443,13 @@ export function Publish() {
                       </div>
                     </div>
                     <div className="mt-5 border-t border-line pt-4 font-mono-ui text-[10px] text-ink-3">
-                      窗口时长 <span className="text-brick">5 小时 0 分</span> · 足够代理者安排一次往返
+                      {timeWindow.ok ? (
+                        <>
+                          窗口时长 <span className="text-brick">{timeWindow.text}</span> · 足够代理者安排一次往返
+                        </>
+                      ) : (
+                        <span className="text-brick">{timeWindow.text}</span>
+                      )}
                     </div>
                   </div>
 
@@ -423,8 +457,8 @@ export function Publish() {
                     <div className="flex items-start gap-2.5">
                       <span className="mt-0.5 font-mono-ui text-[11px] text-lilac-deep">i</span>
                       <p className="text-[12.5px] leading-[1.9] text-ink-2">
-                        未在截止时间前完成确认的接单，会被判定为超时，接单记录保留但任务按超时终止处理，
-                        并影响信誉分。
+                        到截止时间仍未确认取物的委托会自动结束。已确认取物的订单可以继续送达和确认收货。
+                        自动超时不会扣信誉分。
                       </p>
                     </div>
                   </div>
@@ -442,7 +476,7 @@ export function Publish() {
                 >
                   <h2 className="font-display text-[18px] sm:text-[21px]">报酬</h2>
                   <p className="mt-1.5 text-[13px] text-ink-3">
-                    由你自己定。发布后这笔钱会从可用余额转入冻结余额，有人接单才算兑现。
+                    由你自己定。发布后这一单就挂出来了，有人接单后金额即锁定；发布人也可以在你接单前把它收回来。
                   </p>
 
                   <div className="mt-6 flex items-baseline gap-2 sm:mt-8">
@@ -450,7 +484,7 @@ export function Publish() {
                     <span className="font-display text-[clamp(40px,14vw,64px)] leading-none text-brick">
                       {reward}
                     </span>
-                    <span className="font-mono-ui text-[12px] text-ink-3">模拟币</span>
+                    <span className="font-mono-ui text-[12px] text-ink-3">元</span>
                   </div>
 
                   <input
@@ -507,25 +541,20 @@ export function Publish() {
                     ))}
                   </div>
 
-                  {/* 追加记录 */}
+                  {/* 报酬追加记录 —— 新发布的委托没有追加，只有实际发生过追加才显示 */}
                   <div className="mt-8 border border-line bg-paper-2/30 p-4">
                     <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">
                       报酬追加记录
                     </div>
                     <div className="mt-3 space-y-2">
-                      {[
-                        { t: "初始设定", v: 10, at: "12-05 11:20" },
-                        { t: "追加 +2（委托人）", v: 12, at: "12-05 11:34" },
-                      ].map((r) => (
-                        <div key={r.at} className="flex items-center gap-3 font-mono-ui text-[11px]">
-                          <span className="text-ink-3">{r.at}</span>
-                          <span className="text-ink-2">{r.t}</span>
-                          <span className="ml-auto text-brick">¥{r.v}</span>
-                        </div>
-                      ))}
+                      <div className="flex items-center gap-3 font-mono-ui text-[11px]">
+                        <span className="text-ink-3">刚刚</span>
+                        <span className="text-ink-2">初始设定</span>
+                        <span className="ml-auto text-brick">¥{reward}</span>
+                      </div>
                     </div>
                     <p className="mt-3 border-t border-line pt-3 font-mono-ui text-[10px] text-ink-3">
-                      有人接单之前可以继续追加；接单之后冻结，不能再改。
+                      有人接单之前可以继续追加；接单之后金额锁定，不能再改。
                     </p>
                   </div>
                 </motion.div>
@@ -545,7 +574,8 @@ export function Publish() {
               {step < 3 ? (
                 <button
                   onClick={next}
-                  className="group relative overflow-hidden bg-ink px-5 py-3 font-sans text-[13.5px] text-paper sm:px-7"
+                  disabled={step === 2 && !timeWindow.ok}
+                  className="group relative overflow-hidden bg-ink px-5 py-3 font-sans text-[13.5px] text-paper transition-opacity disabled:cursor-not-allowed disabled:opacity-40 sm:px-7"
                 >
                   <span className="absolute inset-0 origin-bottom scale-y-0 bg-brick transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
                   <span className="relative z-10">下一步</span>
@@ -556,7 +586,7 @@ export function Publish() {
                   className="group relative overflow-hidden bg-brick px-5 py-3 font-sans text-[13.5px] text-paper sm:px-7"
                 >
                   <span className="absolute inset-0 origin-bottom scale-y-0 bg-forest transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100" />
-                  <span className="relative z-10">确认发布 · 冻结 ¥{reward}</span>
+                  <span className="relative z-10">确认发布 · ¥{reward}</span>
                 </button>
               )}
             </div>
@@ -653,16 +683,16 @@ export function Publish() {
                   </div>
                   <div className="mt-3 space-y-1 font-mono-ui text-[10px] text-ink-3">
                     <div className="flex justify-between">
-                      <span>可用余额</span>
-                      <span className="text-ink-2">100.00</span>
+                      <span>初始报酬</span>
+                      <span className="text-ink-2">{reward}.00</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>发布后可用</span>
-                      <span className="text-ink-2">{100 - reward}.00</span>
+                      <span>追加报酬</span>
+                      <span className="text-ink-2">0.00</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>发布后冻结</span>
-                      <span className="text-mustard-deep">{reward}.00</span>
+                    <div className="flex justify-between border-t border-line pt-1">
+                      <span>接单后累计接单报酬</span>
+                      <span className="text-mustard-deep">¥{reward}.00</span>
                     </div>
                   </div>
                 </div>
@@ -671,7 +701,7 @@ export function Publish() {
 
                 <div className="mt-4 flex items-center justify-between">
                   <span className="font-mono-ui text-[9.5px] text-ink-3">
-                    委托人 S000212
+                    发布人 {account?.studentId ?? "登录后显示学号"}
                   </span>
                   <Stamp
                     text={published ? "FILED" : "DRAFT"}
@@ -846,6 +876,10 @@ function TimeField({
         onChange={(e) => onChange(e.target.value)}
         className="mt-3 w-full border-b border-ink/20 bg-transparent py-2.5 font-mono-ui text-[15px] outline-none transition-colors focus:border-brick"
       />
+      {/* 轮盘选择 —— 除了输入，还可以拨轮盘 */}
+      <div className="mt-3">
+        <TimeWheel value={value} onChange={onChange} />
+      </div>
     </div>
   );
 }

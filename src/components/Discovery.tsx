@@ -5,14 +5,16 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { CampusMap } from "./CampusMap";
 import { Tag, Stamp, Reveal, SectionNum } from "./ui";
-import { TASKS, OPEN_TASKS, getLocation } from "@/lib/campus";
+import { TASKS, OPEN_TASKS, getLocation, orderStateOfTask, orderStateTone, ORDER_STATE_LABEL } from "@/lib/campus";
 import { zoneColor } from "@/lib/map-colors";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
+import { useNow } from "@/lib/use-now";
 import { SpringWord } from "./Interactions";
 
 export function Discovery() {
   const [active, setActive] = useState<string | null>(null);
+  const now = useNow();
   const sorted = [...TASKS].sort((a, b) => b.reward - a.reward);
 
   /* 分页加载 */
@@ -60,7 +62,8 @@ export function Discovery() {
           </Reveal>
 
           <Reveal delay={0.12}>
-            <div className="flex h-full flex-col border border-ink/15 bg-paper">
+            {/* 列表列 —— 高度受控，内部滚动，避免首页被拉得很长 */}
+            <div className="flex max-h-[560px] flex-col border border-ink/15 bg-paper lg:max-h-[540px]">
               <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                 <span className="font-display text-[15px]">附近待接任务</span>
                 <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.18em] text-ink-3">
@@ -68,7 +71,9 @@ export function Discovery() {
                 </span>
               </div>
               <div className="flex-1 divide-y divide-line overflow-y-auto">
-                {paged.visible.map((t, i) => (
+                {paged.visible.map((t, i) => {
+                  const state = orderStateOfTask(t, now);
+                  return (
                   <motion.a
                     key={t.id}
                     href={`/order/${t.id}`}
@@ -106,17 +111,19 @@ export function Discovery() {
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {t.items.slice(0, 2).map((it) => (
-                        <Tag key={it.name} tone="default">
+                        <Tag key={it.id} tone="default">
                           {it.name}
                           {it.count > 1 ? ` ×${it.count}` : ""}
                         </Tag>
                       ))}
-                      {t.items.flatMap((i) => i.tags).slice(0, 2).map((tg) => (
-                        <Tag key={tg} tone="brick">{tg}</Tag>
+                      {t.items.flatMap((i) => i.tags).slice(0, 2).map((tg, ti) => (
+                        <Tag key={`${tg}-${ti}`} tone="brick">{tg}</Tag>
                       ))}
+                      <Tag tone={orderStateTone(state)}>{ORDER_STATE_LABEL[state]}</Tag>
                     </div>
                   </motion.a>
-                ))}
+                  );
+                })}
                 <LoadMore
                   shown={paged.shown}
                   total={paged.total}

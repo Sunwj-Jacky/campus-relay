@@ -1,0 +1,58 @@
+<!-- 隐私授权弹窗 -->
+<view wx:if="{{show}}" class="pg-mask" catchtouchmove="noop">
+  <view class="pg-panel">
+    <view class="pg-title">{{title}}</view>
+
+    <view class="pg-body">
+      <view class="pg-row">
+        <text class="pg-dot">·</text>
+        <text class="pg-text">
+          本小程序仅在你主动使用相关功能时，才会调用对应的隐私接口。
+        </text>
+      </view>
+      <view class="pg-row">
+        <text class="pg-dot">·</text>
+        <text class="pg-text">
+          选图上传：用于你上传物品图片与交接凭证照片，仅用于该笔委托的履约与争议核实。
+        </text>
+      </view>
+      <view class="pg-row">
+        <text class="pg-dot">·</text>
+        <text class="pg-text">
+          你的联系方式默认对其他用户隐藏，仅在你与对方互相同意后才会在该笔委托范围内展示。
+        </text>
+      </view>
+      <view class="pg-row">
+        <text class="pg-dot">·</text>
+        <text class="pg-text">
+          你可以在「我的 → 设置 → 隐私保护指引」中查看完整内容与行使个人信息权利。
+        </text>
+      </view>
+    </view>
+
+    <view class="pg-actions">
+      <button
+        class="pg-btn pg-btn-ghost"
+        bindtap="onReject"
+        hover-class="pg-hover"
+      >
+        暂不使用
+      </button>
+      <!-- 官方要求的同意方式 -->
+      <button
+        id="agree-btn"
+        class="pg-btn pg-btn-red"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgreePrivacyAuthorization"
+        bindtap="onAgreePrivacyAuthorization"
+        hover-class="pg-hover"
+      >
+        同意并继续
+      </button>
+    </view>
+
+    <view class="pg-foot">
+      <text class="pg-link" bindtap="onOpenPrivacyContract">查看《隐私保护指引》全文 ›</text>
+    </view>
+  </view>
+</view>

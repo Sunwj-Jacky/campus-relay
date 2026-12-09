@@ -1,0 +1,961 @@
+/* ============================================================
+   Campus Relay · 微信小程序全局样式
+   ------------------------------------------------------------
+   设计语言（与 Web 手机端 mobile.css 保持一致）：
+   · 人大红 #AE112A —— 只用于品牌、主操作、选中态、价格强调
+   · 主体白底 + 极浅灰分区，不把红色铺满全页
+   · 尺寸基准 375 / 390px，控件触摸区域不小于 44px
+   ============================================================ */
+
+page {
+  /* --- 品牌色（人大红） --- */
+  --m-red: #ae112a;
+  --m-red-pressed: #8f0e23;
+  --m-red-soft: #f9eaed;
+  --m-red-softer: #fff5f6;
+  --m-gold: #f3c66b;
+
+  /* --- 中性色 --- */
+  --m-page: #f6f6f6;
+  --m-surface: #ffffff;
+  --m-text: #242424;
+  --m-text-2: #666666;
+  --m-text-3: #999999;
+  --m-line: #eeeeee;
+  --m-line-2: #f6f6f6;
+
+  /* --- 语义色 --- */
+  --m-success: #269b68;
+  --m-success-soft: #eaf7f1;
+  --m-warning: #e69a32;
+  --m-warning-soft: #fff5e8;
+  --m-danger: #d94a4a;
+  --m-danger-soft: #f9eaed;
+
+  /* --- 圆角 --- */
+  --m-r-sm: 8px;
+  --m-r-md: 12px;
+  --m-r-lg: 16px;
+  --m-r-xl: 20px;
+  --m-r-pill: 999px;
+
+  /* --- 尺寸 --- */
+  --m-nav-h: 56px;
+  --m-safe-b: env(safe-area-inset-bottom, 0px);
+  --m-safe-t: env(safe-area-inset-top, 0px);
+
+  /* --- 导航栏（自定义 navigationStyle: custom） ---
+     运行时由 utils/nav-bar.js 写入 px 值，这里只是默认值 */
+  --m-status-h: 20px;
+  --m-bar-h: 44px;
+  /* 状态栏 + 导航条 = 顶部总让位高度 */
+  --m-nav-total: calc(var(--m-status-h) + var(--m-bar-h));
+
+  background: var(--m-page);
+  color: var(--m-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+view, text, button, input, textarea, scroll-view {
+  box-sizing: border-box;
+}
+
+/* ---------- 布局骨架 ---------- */
+
+.m-shell {
+  min-height: 100vh;
+  background: var(--m-page);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 内容区：为底部 Tab 留出空间 */
+.m-body {
+  flex: 1;
+  padding-bottom: calc(var(--m-nav-h) + var(--m-safe-b));
+}
+
+/* 无 Tab 的二级页 */
+.m-body-plain {
+  flex: 1;
+  padding-bottom: calc(20px + var(--m-safe-b));
+}
+
+/* 有固定底部操作栏的页面：
+   内容必须留出操作栏的高度，否则最后一段被按钮盖住、点不到 */
+.m-body-bar {
+  flex: 1;
+  padding-bottom: calc(86px + var(--m-safe-b));
+}
+
+/* 固定底部操作栏（表单用） */
+.m-actionbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* 高于页面内容（含 canvas 地图），低于自定义 tabBar 与弹层 */
+  z-index: 105;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px calc(10px + var(--m-safe-b));
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--m-line);
+}
+
+.m-actionbar-in {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- 顶部栏 ---------- */
+
+.m-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: var(--m-surface);
+  color: var(--m-text);
+  border-bottom: 1px solid var(--m-line);
+  /* 只让开状态栏（时间 / 电量 / 信号）；
+     导航条高度由内层 .m-topbar-in 撑起，
+     这样标题才能和右上角胶囊按钮同一水平线 */
+  padding-top: var(--m-status-h);
+}
+
+.m-topbar-in {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--m-bar-h);
+  padding: 0 12px;
+}
+
+/* 标题：绝对居中于整个屏幕。
+
+   难点：.m-topbar-in 右侧要为胶囊按钮让位（padding-right 会被行内样式改成
+   capsuleWidth + capsuleRight），内容框因此不对称。
+
+   做法：给 .m-topbar-in 挂一个标题层 .m-topbar-title-layer。
+   绝对定位元素的包含块是父元素的「padding 盒」，
+   也就是说 left:50% 参照的是整个 .m-topbar-in 的宽度（含左右 padding），
+   而不是被 padding-right 压缩后的内容框宽度。
+   所以只要：
+     · left: 50%        —— 层的中点对齐到屏幕中线
+     · width: 100%      —— 层宽 = 屏幕宽（padding 盒宽度）
+     · translateX(-50%) —— 层自身中点拉回来
+   三步之后，层恰好铺满整屏，它的居中子元素就落在真正的屏幕中线上，
+   完全不受右侧 padding-right（胶囊让位）的影响。
+
+   注意：这里不能加 margin-left 补偿 —— 包含块已经是整屏宽度，
+   再加正的 margin 反而会把标题推向右边。 */
+.m-topbar-title-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 宽度取满 padding 盒（= 整屏宽），再向左拉回一半 */
+  left: 50%;
+  width: 100%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m-topbar-title {
+  max-width: 55%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-topbar .m-icon-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+  opacity: 0.9;
+}
+
+/* 顶栏右侧：让出胶囊按钮（··· ⊙） */
+.m-topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.m-topbar-left {
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+/* 顶栏返回按钮（统一图标） */
+.back-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.back-btn-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+/* 品牌红头部 */
+.m-hero {
+  background: var(--m-red);
+  color: #fff;
+  /* 只让开状态栏；导航条高度由页面自己的 nav 行撑起 */
+  padding-top: var(--m-status-h);
+}
+
+/* 红头里的「顶部一行」：标题居中、右侧让出胶囊按钮 */
+.m-hero-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--m-bar-h);
+  padding: 0 12px;
+}
+
+.m-hero-bar-title {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  max-width: 55%;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-hero-bar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+}
+
+/* ---------- 通用块 ---------- */
+
+.m-card {
+  background: var(--m-surface);
+  border-radius: var(--m-r-lg);
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(26, 20, 20, 0.045);
+}
+
+.m-card-pad {
+  padding: 14px;
+}
+
+.m-section {
+  background: var(--m-surface);
+  border-radius: var(--m-r-lg);
+  margin: 10px 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(26, 20, 20, 0.045);
+}
+
+.m-section-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 14px 0;
+}
+
+.m-section-hd-h {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.m-section-hd .m-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.m-section-hd .sub {
+  font-size: 12px;
+  color: var(--m-text-3);
+}
+
+/* 列表行 */
+.m-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--m-line);
+  background: var(--m-surface);
+  color: inherit;
+}
+
+.m-row:first-child {
+  border-top: none;
+}
+
+.m-row-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--m-red-soft);
+  color: var(--m-red);
+  font-size: 15px;
+}
+
+.m-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-row-title {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.m-row-sub {
+  font-size: 12px;
+  color: var(--m-text-3);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-row-extra {
+  font-size: 13px;
+  color: var(--m-text-3);
+  flex-shrink: 0;
+}
+
+.m-chevron {
+  font-size: 15px;
+  color: #cccccc;
+  flex-shrink: 0;
+}
+
+/* ---------- 按钮 ---------- */
+
+/* 按钮默认是「内容宽度 + 文字居中」，
+   和网页端 .m-btn 的 display:inline-flex 保持一致。
+   之前写成 display:flex（块级），导致所有没加 .m-btn-block 的按钮
+   会被父容器拉满整行，文字看着就不居中了。 */
+.m-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--m-r-pill);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  border: none;
+  background: transparent;
+  color: inherit;
+  box-sizing: border-box;
+  white-space: nowrap;
+  /* 按动时的颜色 / 缩放过渡 */
+  transition: opacity 0.15s ease, background-color 0.15s ease,
+    border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.m-btn::after {
+  border: none;
+}
+
+/* button 元素在微信里有默认 margin / 边框，必须清掉，
+   否则「占满一行」的按钮会被撑出容器 */
+button.m-btn {
+  display: inline-flex;
+  margin: 0;
+  padding: 0 20px;
+  border: none;
+  background: transparent;
+  line-height: normal;
+}
+
+button.m-btn::after {
+  border: none;
+}
+
+/* ---------- 按钮按动 / 禁用态 ---------- */
+
+/* hover-class：view / button 都靠它做「按下去」的效果 */
+.m-btn-press {
+  opacity: 0.78;
+  transform: scale(0.985);
+}
+
+/* 幽灵按钮按下去：变成浅灰底 */
+.m-btn-ghost.m-btn-press,
+button.m-btn.m-btn-ghost.m-btn-press {
+  background: #f2f2f2;
+}
+
+/* 红色按钮按下去：变深 */
+.m-btn-red.m-btn-press,
+button.m-btn.m-btn-red.m-btn-press {
+  background: var(--m-red-pressed);
+}
+
+/* 浅红按钮按下去：加深一点 */
+.m-btn-red-soft.m-btn-press,
+button.m-btn.m-btn-red-soft.m-btn-press {
+  background: #f4d6dc;
+}
+
+.m-btn-red {
+  background: var(--m-red);
+  color: #fff;
+  font-weight: 600;
+}
+
+.m-btn-red-soft {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+}
+
+/* 颜色类选择器权重只有 (0,1,0)，低于 button.m-btn 的 (0,1,1)，
+   所以必须用同等权重再声明一次，否则按钮会被重置成透明底色。 */
+button.m-btn.m-btn-red {
+  background: var(--m-red);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.m-btn.m-btn-red-soft {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+}
+
+.m-btn-ghost {
+  background: var(--m-surface);
+  color: var(--m-text-2);
+  /* 边框要比分割线深一点，否则白底上几乎看不见 */
+  border: 1px solid #dcdfe3;
+}
+
+/* 上面 .m-btn-ghost 的选择器权重低于 button.m-btn，
+   边框会被 button.m-btn { border: none } 覆盖掉，
+   所以幽灵按钮必须用同等权重再声明一次。 */
+button.m-btn.m-btn-ghost {
+  background: var(--m-surface);
+  color: var(--m-text-2);
+  border: 1px solid #dcdfe3;
+}
+
+/* 禁用态 */
+.m-btn.dis,
+button.m-btn.dis {
+  opacity: 0.45;
+}
+
+.m-btn-block {
+  width: 100%;
+  display: flex;
+  box-sizing: border-box;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+button.m-btn.m-btn-block {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 居中一行：单独一个按钮（不是占满一行）时左右等距 */
+.m-btn-center {
+  display: flex;
+  justify-content: center;
+}
+
+.m-btn-center .m-btn {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.m-btn-sm {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* ---------- 标签 ---------- */
+
+.m-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.m-tag-red {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+}
+
+.m-tag-gray {
+  background: #f2f2f2;
+  color: var(--m-text-2);
+}
+
+.m-tag-green {
+  background: var(--m-success-soft);
+  color: var(--m-success);
+}
+
+.m-tag-orange {
+  background: var(--m-warning-soft);
+  color: var(--m-warning);
+}
+
+/* ---------- 表单 ---------- */
+
+.m-field {
+  padding: 12px 14px;
+  background: var(--m-surface);
+}
+
+.m-label {
+  font-size: 12px;
+  color: var(--m-text-2);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.m-input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 14px;
+  background: var(--m-surface);
+  border-top: 1px solid var(--m-line);
+}
+
+.m-input-box:first-of-type {
+  border-top: none;
+}
+
+.m-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 15px;
+  color: var(--m-text);
+}
+
+.m-textarea {
+  width: 100%;
+  min-height: 84px;
+  font-size: 15px;
+  color: var(--m-text);
+  padding: 10px 14px;
+  background: var(--m-surface);
+  border-top: 1px solid var(--m-line);
+}
+
+.m-placeholder {
+  color: var(--m-text-3);
+}
+
+/* 搜索框 */
+.m-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--m-r-pill);
+  background: var(--m-surface);
+  color: var(--m-text-3);
+}
+
+.m-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--m-text);
+}
+
+/* 筛选 chips 横向滚动 */
+.m-chips {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 10px 12px;
+  background: var(--m-surface);
+  border-bottom: 1px solid var(--m-line);
+}
+
+.m-chip {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: var(--m-r-pill);
+  border: 1px solid var(--m-line);
+  background: var(--m-surface);
+  color: var(--m-text-2);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.4;
+}
+
+.m-chip.on {
+  background: var(--m-red-soft);
+  border-color: var(--m-red);
+  color: var(--m-red);
+  font-weight: 500;
+}
+
+/* 分段切换 */
+.m-switch {
+  display: flex;
+  background: var(--m-line-2);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.m-switch-item {
+  flex: 1;
+  text-align: center;
+  min-height: 34px;
+  line-height: 34px;
+  border-radius: 8px;
+  color: var(--m-text-2);
+  font-size: 13.5px;
+}
+
+.m-switch-item.on {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+  font-weight: 600;
+}
+
+/* 步骤条 */
+.m-steps {
+  display: flex;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--m-surface);
+  border-bottom: 1px solid var(--m-line);
+}
+
+.m-step {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.m-step-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--m-line);
+  margin-bottom: 6px;
+}
+
+.m-step.on .m-step-bar {
+  background: var(--m-red);
+}
+
+.m-step-name {
+  font-size: 11.5px;
+  color: var(--m-text-3);
+}
+
+.m-step.on .m-step-name {
+  color: var(--m-red);
+  font-weight: 500;
+}
+
+/* ---------- 任务卡 ---------- */
+
+.m-task {
+  display: block;
+  background: var(--m-surface);
+  padding: 13px 14px;
+  border-bottom: 8px solid var(--m-page);
+}
+
+.m-task-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--m-text-2);
+  margin-top: 7px;
+}
+
+.m-task-price {
+  color: var(--m-red);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.m-task-price small {
+  font-size: 12px;
+  font-weight: 500;
+  margin-right: 1px;
+}
+
+/* 空状态 */
+.m-empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--m-text-3);
+}
+
+.m-empty-title {
+  font-size: 15px;
+  color: var(--m-text-2);
+  margin-top: 12px;
+}
+
+.m-empty-sub {
+  font-size: 12.5px;
+  margin-top: 6px;
+  line-height: 1.7;
+}
+
+/* 文本工具类 */
+.m-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+.m-muted {
+  color: var(--m-text-2);
+}
+
+.m-dim {
+  color: var(--m-text-3);
+}
+
+.m-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.m-break {
+  word-break: break-all;
+}
+
+.m-center {
+  text-align: center;
+}
+
+.m-right {
+  text-align: right;
+}
+
+.m-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- 底部弹层（条款 / 评价 / 凭证确认） ----------
+   多个页面共用（首页规则抽屉、登录条款、订单评价），
+   统一放在 app.wxss，避免各页面各写一份而样式走样。 */
+.sheet-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet-panel {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.18);
+  /* 底部安全区，避免按钮贴边 */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  overflow: hidden;
+}
+
+.sheet-handle {
+  flex-shrink: 0;
+  height: 5px;
+  width: 36px;
+  margin: 8px auto 0;
+  border-radius: 3px;
+  background: #e0e0e0;
+}
+
+.sheet-hd {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+}
+
+.sheet-hd-main {
+  min-width: 0;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+.sheet-updated {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #aaa;
+}
+
+.sheet-close {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--m-page);
+  color: var(--m-text-2);
+  font-size: 15px;
+}
+
+/* 弹层正文：可上下翻动 */
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 20px 24px;
+}
+
+/* 弹层底部操作条 */
+.sheet-ft {
+  flex-shrink: 0;
+  border-top: 1px solid #f0f0f0;
+  background: #fff;
+  padding: 12px 20px 16px;
+}
+
+.m-row-hover {
+  background: #fafafa;
+}
+
+/* 未读消息角标 —— 首页和「我的」页都要用，放全局 */
+.m-badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #ae112a;
+  /* 红头上用浅色描边，深色页面用深色描边 */
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* ---------- 间距工具类 ----------
+   小程序没有 Tailwind，但部分页面沿用了网页端的工具类名，
+   这里补上最常用的几个，避免样式完全失效。 */
+.mt-3 {
+  margin-top: 12px;
+}
+
+.mt-4 {
+  margin-top: 16px;
+}
+
+.mt-5 {
+  margin-top: 20px;
+}
+
+.mb-3 {
+  margin-bottom: 12px;
+}
+
+.mx-auto {
+  margin-left: auto;
+  margin-right: auto;
+}

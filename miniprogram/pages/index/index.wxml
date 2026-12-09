@@ -1,0 +1,351 @@
+<!-- 首页 —— 发任务（与 Web 端 /mobile 完全一致） -->
+<view class="m-shell">
+  <!-- ============ 品牌红头（封面） ============ -->
+  <view class="m-hero home-hero" style="padding-top: {{statusBarHeight}}px;">
+    <view class="home-hero-in">
+      <!-- 导航行：标题绝对居中（与原生小程序一致），右侧让出胶囊按钮 -->
+      <view class="home-nav" style="height: {{navContentHeight}}px;">
+        <view class="home-nav-title">发任务</view>
+      </view>
+
+      <!-- 品牌行：logo + 品牌名 + 校区切换 + 消息入口 -->
+      <view class="home-top">
+        <view class="home-brand">
+          <view class="home-logo-badge">
+            <image class="home-logo" src="/images/icons/logo-red.png" mode="aspectFit" />
+          </view>
+          <text class="home-brand-name">校园接力</text>
+        </view>
+        <view class="home-top-right">
+          <!-- 校区选择 -->
+          <view class="home-campus" hover-class="home-campus-hover" bindtap="onGoHall">
+            <text class="home-campus-text">人大 · 中关村校区</text>
+            <image class="home-campus-arrow" src="/images/icons/chevron-white.png" mode="aspectFit" />
+          </view>
+          <!-- 消息入口：铃铛（弹提醒面板）+ 消息文字（进消息页），在最右侧 -->
+          <view class="home-bell-wrap" hover-class="home-bell-hover" bindtap="onGoMessages">
+            <image class="home-bell" src="/images/tabbar/bell.png" mode="widthFix" />
+            <view wx:if="{{unread > 0}}" class="m-badge">{{unread > 99 ? '99+' : unread}}</view>
+          </view>
+          <text class="home-msg-link" bindtap="onGoMessages">消息</text>
+        </view>
+      </view>
+
+      <!-- 封面插画 + 主文案 -->
+      <view class="home-cover">
+        <image class="home-cover-img" src="/images/illustrations/campus-relay-home-cover.jpg" mode="aspectFill" />
+        <view class="home-cover-mask"></view>
+        <view class="home-cover-text">
+          <view class="home-cover-title">校园有事，</view>
+          <view class="home-cover-title">顺路帮一把。</view>
+          <view class="home-cover-sub">一段校园路，让彼此的事情更简单</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 主体内容 ============ -->
+  <view class="home-body">
+    <!-- ---- 发布委托卡片 ---- -->
+    <view class="m-card m-card-pad home-publish-card">
+      <!-- 服务类型切换 -->
+      <view class="m-switch">
+        <view
+          wx:for="{{serviceTabs}}"
+          wx:key="key"
+          class="m-switch-item {{service === item.key ? 'on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onServiceTap"
+        >{{item.label}}</view>
+      </view>
+
+      <!-- 当前模式说明条 -->
+      <view class="home-hint">
+        <view class="home-hint-mark">{{cfg.pickupMark}}</view>
+        <text class="home-hint-text">{{cfg.hint}}</text>
+      </view>
+
+      <!-- 帮办类型（仅校园帮办） -->
+      <view wx:if="{{service === 'errand'}}" class="home-errand">
+        <view class="m-label home-errand-label">帮办类型</view>
+        <view class="home-chip-row">
+          <view
+            wx:for="{{errandTypes}}"
+            wx:key="*this"
+            class="m-chip {{errandType === item ? 'on' : ''}}"
+            data-value="{{item}}"
+            bindtap="onErrandTypeTap"
+          >{{item}}</view>
+        </view>
+      </view>
+
+      <!-- 取 / 送 地点 -->
+      <view class="home-picks">
+        <view
+          class="home-pick {{picker === 'pickup' ? 'on' : ''}}"
+          hover-class="home-pick-hover"
+          data-which="pickup"
+          bindtap="onPickFieldTap"
+        >
+          <view class="home-pick-mark {{cfg.pickupMark === '送' ? 'red' : 'dark'}}">{{cfg.pickupMark}}</view>
+          <view class="home-pick-main">
+            <view class="home-pick-label {{!pickup ? 'ph' : ''}}">{{pickup ? pickup.name : '选择' + cfg.pickupLabel}}</view>
+            <view class="home-pick-hint">{{pickup ? pickup.type + ' · ' + (pickup.desc || '校内地点') : cfg.pickupPlaceholder}}</view>
+          </view>
+        </view>
+        <view
+          class="home-pick {{picker === 'delivery' ? 'on' : ''}}"
+          hover-class="home-pick-hover"
+          data-which="delivery"
+          bindtap="onPickFieldTap"
+        >
+          <view class="home-pick-mark {{cfg.deliveryMark === '送' ? 'red' : 'dark'}}">{{cfg.deliveryMark}}</view>
+          <view class="home-pick-main">
+            <view class="home-pick-label {{!delivery ? 'ph' : ''}}">{{delivery ? delivery.name : '选择' + cfg.deliveryLabel}}</view>
+            <view class="home-pick-hint">{{delivery ? delivery.type + ' · ' + (delivery.desc || '校内目的地') : cfg.deliveryPlaceholder}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 地点搜索面板 -->
+      <view wx:if="{{picker}}" class="home-picker-panel">
+        <view class="m-search">
+          <image class="home-search-icon" src="/images/icons/search-gray.png" mode="widthFix" />
+          <input
+            class="home-search-input"
+            value="{{q}}"
+            focus="{{searchFocus}}"
+            cursor-spacing="12"
+            placeholder="{{picker === 'pickup' ? '搜索' + cfg.pickupLabel : '搜索' + cfg.deliveryLabel}}"
+            placeholder-class="m-placeholder"
+            bindinput="onSearchInput"
+          />
+        </view>
+        <scroll-view class="home-picker-list" scroll-y="{{true}}">
+          <view
+            wx:for="{{searchResults}}"
+            wx:key="id"
+            class="home-picker-item"
+            hover-class="home-picker-item-hover"
+            data-id="{{item.id}}"
+            bindtap="onSearchPick"
+          >
+            <image class="home-picker-dot" src="/images/icons/location-dot.png" mode="widthFix" />
+            <view class="home-picker-item-main">
+              <view class="home-picker-item-name">{{item.name}}</view>
+              <view class="home-picker-item-type">{{item.type}}</view>
+            </view>
+          </view>
+          <view wx:if="{{searchResults.length === 0}}" class="home-picker-empty">
+            {{q ? '没有匹配的地点，试试换个关键词' : '输入关键词搜索校内地点'}}
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- 主按钮 -->
+      <button class="m-btn m-btn-red m-btn-block home-main-btn" bindtap="onGoPublish">{{cfg.actionLabel}}</button>
+
+      <!-- 快捷入口 -->
+      <view class="home-shortcuts {{cfg.shortcuts.length === 4 ? 'g4' : 'g3'}}">
+        <view
+          wx:for="{{cfg.shortcuts}}"
+          wx:key="key"
+          class="home-shortcut"
+          hover-class="home-shortcut-hover"
+          data-key="{{item.key}}"
+          bindtap="onShortcutTap"
+        >
+          <view class="home-shortcut-icon">
+            <image class="home-shortcut-img" src="/images/icons/{{item.icon}}.png" mode="widthFix" />
+          </view>
+          <text class="home-shortcut-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ---- 附近待接任务 ---- -->
+    <view class="home-sec-hd">
+      <text class="m-title">附近待接任务</text>
+      <text class="home-sec-more" bindtap="onGoHall">查看全部 ›</text>
+    </view>
+
+    <!-- 分类筛选条（独立卡片，四边有边框） -->
+    <view class="home-filter-card">
+      <scroll-view class="home-filter-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+        <view class="home-filter-row">
+          <view
+            wx:for="{{filters}}"
+            wx:key="*this"
+            class="m-chip {{category === item ? 'on' : ''}}"
+            data-cat="{{item}}"
+            bindtap="onCategoryTap"
+          >{{item}}</view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 任务列表（最多 6 条） -->
+    <block wx:if="{{tasks.length === 0}}">
+      <view class="m-empty">
+        <view class="m-empty-title">暂时没有匹配的任务</view>
+        <view class="m-empty-sub">换个分类试试，或先发一单自己的委托</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view
+        wx:for="{{tasks}}"
+        wx:key="id"
+        class="m-task home-task"
+        data-id="{{item.id}}"
+        bindtap="onTaskTap"
+        hover-class="home-task-hover"
+      >
+        <view class="home-task-row">
+          <view class="home-task-main">
+            <view class="home-task-title-row">
+              <text class="home-task-title">{{item.title}}</text>
+              <text class="m-tag {{item.tone}}">{{item.stateLabel}}</text>
+            </view>
+            <view class="m-task-route">
+              <text class="home-route-text">{{item.fromName}}</text>
+              <text class="home-route-arrow">→</text>
+              <text class="home-route-text">{{item.toName}}</text>
+            </view>
+            <view class="home-task-tags">
+              <text class="m-tag m-tag-gray">{{item.itemNames}}</text>
+              <text wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tg" class="m-tag m-tag-red">{{tg}}</text>
+            </view>
+            <view class="home-task-deadline">
+              <image class="home-clock" src="/images/icons/clock-gray.png" mode="widthFix" />
+              <text>截止 {{item.deadline}}</text>
+            </view>
+          </view>
+          <view class="home-task-price">
+            <view class="m-task-price"><text class="home-price-sym">¥</text>{{item.reward}}</view>
+            <view class="home-task-settle">线下结算</view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{hasMore}}" class="home-more-wrap">
+        <button class="m-btn m-btn-red-soft m-btn-block home-more-btn" bindtap="onGoHall">查看全部 {{totalCount}} 单 ›</button>
+      </view>
+    </block>
+
+    <!-- ---- 平台规则入口 ---- -->
+    <view class="m-card m-card-pad home-rules" hover-class="home-rules-hover" bindtap="onOpenRules">
+      <view class="home-rules-top">
+        <view class="home-rules-icon">
+          <image class="home-rules-img" src="/images/icons/book.png" mode="widthFix" />
+        </view>
+        <view class="home-rules-main">
+          <view class="home-rules-title">平台规则</view>
+          <view class="home-rules-body">{{homeRules}}</view>
+        </view>
+      </view>
+      <view class="home-rules-actions">
+        <view class="home-rules-btn" catchtap="onOpenRules">查看完整条款 ›</view>
+        <view class="home-rules-btn plain" catchtap="onGoRulesPage">全部规则 ›</view>
+      </view>
+    </view>
+
+    <!-- ---- 未登录 / 已登录统计 ---- -->
+    <view wx:if="{{!loggedIn}}" class="m-card m-card-pad home-login" hover-class="home-login-hover" bindtap="onGoLogin">
+      <view class="home-login-avatar">
+        <image class="home-login-avatar-img" src="/images/icons/user.png" mode="widthFix" />
+      </view>
+      <view class="home-login-main">
+        <view class="home-login-title">登录 / 注册</view>
+        <view class="home-login-sub">登录后可发布委托、接单并查看信誉与累计接单报酬</view>
+      </view>
+      <view class="m-btn m-btn-red home-login-btn">立即登录</view>
+    </view>
+
+    <view wx:else class="m-card m-card-pad home-stats">
+      <view class="home-stats-hd">
+        <text class="home-stats-title">我的接力统计</text>
+        <text class="home-stats-note">平台不代收报酬</text>
+      </view>
+      <view class="home-stats-grid">
+        <view class="home-stat">
+          <view class="home-stat-num">{{acceptedCount}}</view>
+          <view class="home-stat-label">接过单数</view>
+        </view>
+        <view class="home-stat">
+          <view class="home-stat-num">{{completedCount}}</view>
+          <view class="home-stat-label">成功完成</view>
+        </view>
+        <view class="home-stat">
+          <view class="home-stat-num">{{score}}</view>
+          <view class="home-stat-label">信誉分</view>
+        </view>
+        <view class="home-stat">
+          <view class="home-stat-num accent">¥{{earnings}}</view>
+          <view class="home-stat-label">累计接单报酬</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="home-bottom"></view>
+  </view>
+
+  <!-- 平台规则抽屉 -->
+  <view wx:if="{{showRules}}" class="sheet-mask" catchtouchmove="noop" bindtap="onCloseRules">
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="sheet-hd">
+        <view class="sheet-hd-main">
+          <view class="sheet-title">平台规则</view>
+          <view class="sheet-updated">更新于 {{rulesUpdated}}</view>
+        </view>
+        <view class="sheet-close" bindtap="onCloseRules">✕</view>
+      </view>
+      <scroll-view class="sheet-body" scroll-y="{{true}}">
+        <block wx:if="{{!rulesExpanded}}">
+          <view wx:for="{{rulesSummary}}" wx:key="*this" class="sheet-bullet">
+            <view class="sheet-dot"></view>
+            <text class="sheet-bullet-text">{{item}}</text>
+          </view>
+        </block>
+        <block wx:else>
+          <view wx:for="{{rulesSections}}" wx:key="id" class="sheet-section">
+            <view class="sheet-section-hd">
+              <text class="sheet-section-num">{{item.num}}</text>
+              <text class="sheet-section-title">{{item.title}}</text>
+            </view>
+            <block wx:for="{{item.blocks}}" wx:key="index" wx:for-item="blk">
+              <view wx:if="{{blk.kind === 'p'}}" class="sheet-p">{{blk.text}}</view>
+              <view wx:elif="{{blk.kind === 'note'}}" class="sheet-note">{{blk.text}}</view>
+              <view wx:elif="{{blk.kind === 'list'}}" class="sheet-list">
+                <view wx:for="{{blk.items}}" wx:key="*this" wx:for-item="li" class="sheet-li">
+                  <view class="sheet-li-dot"></view>
+                  <text class="sheet-li-text">{{li}}</text>
+                </view>
+              </view>
+              <view wx:elif="{{blk.kind === 'flow'}}" class="sheet-flow">
+                <view wx:for="{{blk.steps}}" wx:key="*this" wx:for-item="st" wx:for-index="si" class="sheet-step">
+                  <view class="sheet-step-num">{{si + 1}}</view>
+                  <text class="sheet-step-text">{{st}}</text>
+                </view>
+              </view>
+              <view wx:elif="{{blk.kind === 'table'}}" class="sheet-table">
+                <view class="sheet-tr head">
+                  <view wx:for="{{blk.head}}" wx:key="*this" wx:for-item="h" class="sheet-th">{{h}}</view>
+                </view>
+                <view wx:for="{{blk.rows}}" wx:key="index" wx:for-item="row" class="sheet-tr">
+                  <view wx:for="{{row}}" wx:key="index" wx:for-item="cell" class="sheet-td">{{cell}}</view>
+                </view>
+              </view>
+            </block>
+          </view>
+        </block>
+      </scroll-view>
+      <view class="sheet-ft">
+        <button wx:if="{{rulesExpanded}}" class="m-btn m-btn-ghost m-btn-block" bindtap="onCollapseRules">收起，仅看要点</button>
+        <button wx:else class="m-btn m-btn-red m-btn-block" bindtap="onExpandRules">查看完整条款</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 隐私授权 -->
+  <privacy-gate show="{{showPrivacy}}" bind:agree="onPrivacyAgree" bind:reject="onPrivacyReject" />
+</view>

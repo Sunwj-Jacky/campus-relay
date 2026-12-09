@@ -1,0 +1,432 @@
+<!-- 订单详情 —— 与 Web 端 /mobile/order/[id] 一致 -->
+<view class="m-shell">
+  <!-- 顶栏 -->
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="od-back" bindtap="onBack" hover-class="od-back-hover">
+        <image class="od-back-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">订单详情</view>
+    </view>
+      <view class="m-topbar-right">
+        <view class="od-topbar-right" bindtap="onGoHome">
+          <image class="od-topbar-icon" src="/images/icons/home-dark.png" mode="widthFix" />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <block wx:if="{{task}}">
+    <!-- ============ 红头 ============ -->
+    <view class="m-hero od-hero">
+      <view class="od-hero-in">
+        <view class="od-hero-top">
+          <text class="od-hero-code">{{task.code}}</text>
+          <text class="od-hero-tag">{{stateLabel}}</text>
+          <text wx:if="{{expired}}" class="od-hero-tag">已过截止时间</text>
+        </view>
+        <view class="od-hero-title">{{task.title}}</view>
+        <view class="od-hero-stats">
+          <view class="od-hero-stat">
+            <view class="od-hero-label">委托报酬</view>
+            <view class="od-hero-value"><text class="od-hero-sym">¥</text>{{totalReward}}</view>
+            <view class="od-hero-sub">{{topUp > 0 ? '¥' + topUp + ' 含追加' : '平台不代收'}}</view>
+          </view>
+          <view class="od-hero-stat">
+            <view class="od-hero-label">截止送达</view>
+            <view class="od-hero-value od-hero-deadline">{{task.deadline}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="od-body">
+      <!-- ============ 超时提示 ============ -->
+      <view wx:if="{{state === 'TIMEOUT_UNACCEPTED'}}" class="od-banner red">
+        <view class="od-banner-title">超时未接单</view>
+        <view class="od-banner-body">这一单已经超过截止时间且始终没有人接单，已自动结束。发布人可以重新发布。</view>
+      </view>
+      <view wx:if="{{state === 'TIMEOUT_INCOMPLETE'}}" class="od-banner red">
+        <view class="od-banner-title">超时未完成</view>
+        <view class="od-banner-body">接单人超过截止时间仍未完成交付，已按超时自动结束。</view>
+      </view>
+
+      <!-- ============ 路线 ============ -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">交接路线</text></view></view>
+        <view class="od-route">
+          <view class="od-route-item">
+            <view class="od-dot od-dot-pick">取</view>
+            <view class="od-route-main">
+              <view class="od-route-name">{{task.pickupName}}</view>
+              <view class="od-route-type">{{task.pickupType}}</view>
+              <view wx:if="{{task.pickupDetail}}" class="od-route-detail">{{task.pickupDetail}}</view>
+            </view>
+          </view>
+          <view class="od-route-line">
+            <text class="od-route-line-text">一段校园路</text>
+          </view>
+          <view class="od-route-item">
+            <view class="od-dot od-dot-del">送</view>
+            <view class="od-route-main">
+              <view class="od-route-name">{{task.deliveryName}}</view>
+              <view class="od-route-type">{{task.deliveryType}}</view>
+              <view wx:if="{{task.deliveryDetail}}" class="od-route-detail">{{task.deliveryDetail}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ 地图 ============ -->
+      <view class="od-map-wrap">
+        <view class="od-map-card">
+          <campus-map pickup-id="{{task.pickupId}}" delivery-id="{{task.deliveryId}}" show-route="{{true}}" compact="{{true}}" />
+        </view>
+        <view class="od-map-note">双指捏合可放大缩小，单指拖动可移动地图；地图上的操作不会影响页面上下翻动。</view>
+      </view>
+
+      <!-- ============ 物品清单 ============ -->
+      <view wx:if="{{items.length > 0}}" class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">物品清单</text></view>
+          <text class="sub">{{items.length}} 件</text>
+        </view>
+        <view wx:for="{{items}}" wx:key="index" class="od-item-row">
+          <view class="od-item-thumb">
+            <text class="od-item-thumb-text">无图</text>
+          </view>
+          <view class="od-item-main">
+            <view class="od-item-name">#{{index + 1}} {{item.name}}</view>
+            <view class="od-item-tags">
+              <text wx:if="{{item.count > 1}}" class="m-tag m-tag-gray">×{{item.count}}</text>
+              <text wx:if="{{item.category}}" class="m-tag m-tag-gray">{{item.category}}</text>
+              <text wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tg" class="m-tag m-tag-red">{{tg}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ 订单事件 ============ -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">订单事件</text></view></view>
+        <view class="od-timeline">
+          <view wx:for="{{events}}" wx:key="index" class="od-tl-item">
+            <view class="od-tl-left">
+              <view class="od-tl-dot {{item.done ? 'done' : ''}}"></view>
+              <view wx:if="{{index < events.length - 1}}" class="od-tl-line"></view>
+            </view>
+            <view class="od-tl-main">
+              <view class="od-tl-title">{{item.title}}</view>
+              <view class="od-tl-detail">{{item.detail}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ 交付凭证 ============ -->
+      <view class="m-section od-ev-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">交付凭证</text></view>
+          <text class="sub">{{evidence.length}} 份</text>
+        </view>
+
+        <view wx:for="{{evidence}}" wx:key="path" class="od-ev">
+          <view class="od-ev-main">
+            <view class="od-ev-title">{{item.caption}}</view>
+            <view class="od-ev-cap">{{item.caption}}</view>
+          </view>
+          <image wx:if="{{item.isImage}}" class="od-ev-img" src="{{item.path}}" mode="aspectFill" />
+          <view wx:else class="od-ev-ok">
+            <image class="od-ev-ok-icon" src="/images/icons/check-white.png" mode="widthFix" />
+          </view>
+        </view>
+
+        <view wx:if="{{evidence.length === 0}}" class="od-ev-empty">
+          {{acceptance ? '该接单尚无凭证记录' : '该委托尚未被接单'}}
+        </view>
+
+        <!-- 接单人上传区 -->
+        <view wx:if="{{isAcceptor && !ended}}" class="od-ev-upload">
+          <view class="od-ev-upload-title">上传凭证</view>
+          <view class="od-ev-upload-note">取物后拍一张，送达后再拍一张，双方都能看到。</view>
+          <view class="od-ev-chips">
+            <view class="m-chip {{evidenceStage === 'PICKUP' ? 'on' : ''}}" data-stage="PICKUP" bindtap="onEvidenceStageTap">取物凭证</view>
+            <view class="m-chip {{evidenceStage === 'DELIVERY' ? 'on' : ''}}" data-stage="DELIVERY" bindtap="onEvidenceStageTap">送达凭证</view>
+          </view>
+          <view class="od-ev-btns">
+            <view class="m-btn m-btn-ghost od-ev-btn" bindtap="onEvidenceTap">拍照上传</view>
+            <view class="m-btn m-btn-ghost od-ev-btn" bindtap="onEvidenceTap">从相册 / 电脑选择</view>
+          </view>
+          <view class="od-ev-hint">手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。</view>
+        </view>
+
+        <view wx:if="{{ended}}" class="m-row">
+          <view class="m-row-main">
+            <view class="m-row-title">结束时间</view>
+            <view class="m-row-sub">{{endedAt}}（服务器记录）</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ 报酬记录 ============ -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">报酬记录</text></view></view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">委托报酬</view></view>
+          <text class="m-row-extra">¥{{task.reward}}</text>
+        </view>
+        <view wx:if="{{topUp > 0}}" class="m-row">
+          <view class="m-row-main"><view class="m-row-title">追加报酬 TOPUP</view></view>
+          <text class="m-row-extra">+¥{{topUp}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">报酬总额</view></view>
+          <text class="m-row-extra od-red">¥{{totalReward}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">发布人</view></view>
+          <text class="m-row-extra">{{publisherName}}（{{task.publisherId}}）</text>
+        </view>
+        <view wx:if="{{acceptance}}" class="m-row">
+          <view class="m-row-main"><view class="m-row-title">接单人</view></view>
+          <text class="m-row-extra">{{acceptance.acceptorId}} · {{acceptorState}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">收益状态</view></view>
+          <text class="m-row-extra">{{earningStatus}}</text>
+        </view>
+
+        <!-- 接单人公开档案 -->
+        <view wx:if="{{peerProfile}}" class="od-peer">
+          <view class="od-peer-title">接单人公开档案</view>
+          <view class="od-peer-row">
+            <text class="od-peer-name">{{peerProfile.name}}</text>
+            <text class="od-peer-id">{{peerProfile.id}}</text>
+          </view>
+          <view class="od-peer-tags">
+            <text class="m-tag m-tag-red">信誉分 {{peerProfile.score}}</text>
+            <text class="m-tag m-tag-gray">完成 {{peerProfile.completed}} 单</text>
+            <text class="m-tag m-tag-gray">接单 {{peerProfile.accepted}} 单</text>
+          </view>
+        </view>
+
+        <view class="m-field">
+          <view class="od-foot-note">平台不代收报酬 —— 双方自行线下转账，平台只统计并展示接单人的累计接单报酬。</view>
+        </view>
+      </view>
+
+      <!-- ============ 评价 ============ -->
+      <view wx:if="{{isPublisher && state === 'COMPLETED'}}" class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">给接单人的评价</text></view></view>
+        <view wx:if="{{!review}}" class="m-field">
+          <view class="od-review-note">只有发布人可以评价接单人。评价会直接影响接单人的信誉分。</view>
+          <view class="m-btn m-btn-red-soft m-btn-block od-review-open" bindtap="onOpenReview">给接单人一笔评价</view>
+        </view>
+        <block wx:else>
+          <view class="m-row">
+            <view class="m-row-main">
+              <view class="m-row-title">发布人评价</view>
+              <view class="m-row-sub">{{review.createdAt}}</view>
+            </view>
+            <text class="m-tag {{reviewTone}}">{{reviewLabel}} · {{reviewDelta}}</text>
+          </view>
+          <view wx:if="{{review.content}}" class="m-field">
+            <view class="od-review-content">{{review.content}}</view>
+          </view>
+        </block>
+      </view>
+
+      <!-- ============ 联系方式 ============ -->
+      <view wx:if="{{acceptance}}" class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">联系方式</text></view></view>
+
+        <view wx:if="{{peerProfile}}" class="od-peer-tags pad">
+          <text class="m-tag m-tag-red">信誉分 {{peerProfile.score}}</text>
+          <text class="m-tag m-tag-gray">完成 {{peerProfile.completed}} 单</text>
+          <text class="m-tag m-tag-gray">接单 {{peerProfile.accepted}} 单</text>
+        </view>
+
+        <view class="m-field">
+          <view class="od-review-note">联系方式属于隐私信息，对方同意交换申请后才会显示给你。</view>
+        </view>
+
+        <view wx:if="{{contactApproved}}" class="m-field">
+          <view class="od-contact-line">{{peerName}}的联系方式：{{peerContact}}</view>
+          <view class="od-review-note">已脱敏显示，点击可复制完整联系方式</view>
+          <view class="m-btn m-btn-red-soft m-btn-block od-copy-btn" bindtap="onCopyContact">复制完整联系方式</view>
+        </view>
+        <view wx:elif="{{contactPending}}" class="m-field">
+          <view class="od-contact-line">申请已发出，等 {{peerName}} 同意。</view>
+          <view class="od-review-note">对方同意后会收到提醒，也可以在「消息」里看到进展。</view>
+        </view>
+        <view wx:elif="{{contactRejected}}" class="m-field">
+          <view class="od-contact-line">{{peerName}}拒绝了这次申请。</view>
+          <view class="od-review-note">联系方式始终属于隐私信息，你可以说明情况后重新申请。</view>
+          <view class="m-btn m-btn-red-soft m-btn-block od-copy-btn" bindtap="onRequestContact">重新申请</view>
+        </view>
+        <view wx:else class="m-row" hover-class="m-row-hover" bindtap="onRequestContact">
+          <view class="m-row-main">
+            <view class="m-row-title">申请获取联系方式</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+
+        <!-- 收到的联系方式申请 -->
+        <view wx:if="{{inbox.length > 0}}" class="od-inbox">
+          <view class="od-inbox-title">联系方式申请（{{inbox.length}}）</view>
+          <view class="od-review-note">对方想与你联系，同意后你的联系方式才会对他可见。</view>
+          <view wx:for="{{inbox}}" wx:key="id" class="od-inbox-item">
+            <view class="od-inbox-head">
+              <text class="od-inbox-name">{{item.name}}</text>
+              <text class="od-inbox-meta">{{item.id}} · {{item.createdAt}}</text>
+            </view>
+            <view class="od-inbox-from">来自委托 {{item.code}} {{item.taskTitle}}</view>
+            <view class="od-inbox-btns">
+              <view class="m-btn m-btn-ghost m-btn-sm od-inbox-btn" data-id="{{item.id}}" data-status="REJECTED" bindtap="onResolveInbox">拒绝</view>
+              <view class="m-btn m-btn-red m-btn-sm od-inbox-btn" data-id="{{item.id}}" data-status="APPROVED" bindtap="onResolveInbox">同意</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ 履约操作 ============ -->
+      <view wx:if="{{acceptance}}" class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">{{acceptorCardTitle}}</text></view>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main">
+            <view class="m-row-title">接单人 {{acceptance.acceptorId}}</view>
+            <view class="m-row-sub">{{acceptorState}}</view>
+          </view>
+        </view>
+
+        <view wx:if="{{isAcceptor && !ended}}" class="m-field">
+          <view class="od-ev-chips">
+            <view class="m-chip {{evidenceStage === 'PICKUP' ? 'on' : ''}}" data-stage="PICKUP" bindtap="onEvidenceStageTap">取物凭证</view>
+            <view class="m-chip {{evidenceStage === 'DELIVERY' ? 'on' : ''}}" data-stage="DELIVERY" bindtap="onEvidenceStageTap">送达凭证</view>
+          </view>
+          <view class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onEvidenceTap">拍照上传凭证</view>
+          <view class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onConfirm" data-by="acceptor">确认送达，等待发布人确认</view>
+        </view>
+
+        <view wx:if="{{isPublisher && !ended}}" class="m-field">
+          <view class="m-btn m-btn-ghost m-btn-block od-ev-btn mt" bindtap="onRelease">取消该接单人的接单 · 释放为未接单</view>
+          <view wx:if="{{acceptorConfirmed}}" class="od-review-note mt">接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。</view>
+          <view wx:if="{{acceptorConfirmed}}" class="m-btn m-btn-red m-btn-block od-ev-btn mt" bindtap="onConfirm" data-by="publisher">确认已收到 · 更新收益与信誉分</view>
+        </view>
+
+        <view wx:if="{{!isPublisher && !isAcceptor}}" class="m-field">
+          <view class="od-review-note">一单至多一位接单人，无法重复接单。</view>
+        </view>
+      </view>
+
+      <!-- ============ 申诉入口 ============ -->
+      <view class="m-section">
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoAppeal">
+          <view class="m-row-main">
+            <view class="m-row-title">申诉 / 记录</view>
+            <view class="m-row-sub">对处理结果有异议时提交，由管理员核实</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ============ 底部操作栏 ============ -->
+    <view class="m-actionbar">
+      <view class="m-actionbar-in">
+        <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onGoAppeal">申诉 / 记录</view>
+
+        <block wx:if="{{!acceptance || ended}}">
+          <view class="m-btn m-btn-red od-bar-red {{expired ? 'dis' : ''}}" bindtap="onAccept">{{expired ? '已超时' : '我要接这一单'}}</view>
+        </block>
+        <block wx:elif="{{isPublisher}}">
+          <view wx:if="{{ended}}" class="m-btn m-btn-red od-bar-red dis">{{endedLabel}}</view>
+          <block wx:else>
+            <view wx:if="{{acceptorConfirmed}}" class="m-btn m-btn-red od-bar-red" bindtap="onConfirm" data-by="publisher">确认已收到</view>
+            <view wx:else class="m-btn m-btn-ghost od-bar-ghost" bindtap="onRelease">取消接单 · 释放</view>
+            <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onCancelTask">取消委托</view>
+          </block>
+        </block>
+        <block wx:elif="{{isAcceptor}}">
+          <view wx:if="{{ended}}" class="m-btn m-btn-red od-bar-red dis">{{endedLabel}}</view>
+          <block wx:else>
+            <view class="m-btn m-btn-red od-bar-red" bindtap="onConfirm" data-by="acceptor">确认送达</view>
+            <view class="m-btn m-btn-ghost od-bar-ghost" bindtap="onWithdraw">退出接单</view>
+          </block>
+        </block>
+        <view wx:else class="m-btn m-btn-red od-bar-red" bindtap="onGoEvidence">查看凭证与收益</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 不存在 -->
+  <view wx:else class="m-empty">
+    <view class="m-empty-title">订单不存在</view>
+  </view>
+
+  <!-- ============ 评价弹层 ============ -->
+  <view wx:if="{{showReview}}" class="sheet-mask" catchtouchmove="noop" bindtap="onCloseReview">
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="sheet-hd">
+        <view class="sheet-hd-main">
+          <view class="sheet-title">给接单人的评价</view>
+        </view>
+        <view class="sheet-close" bindtap="onCloseReview">✕</view>
+      </view>
+      <view class="sheet-body">
+        <view class="rv-note">只有发布人可以评价接单人。评价会直接影响接单人的信誉分。</view>
+        <view class="rv-ratings">
+          <view
+            wx:for="{{ratings}}"
+            wx:key="key"
+            class="rv-item {{rating === item.key ? 'on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onRatingTap"
+          >
+            <text class="rv-name">{{item.label}}</text>
+            <text class="rv-delta">{{item.delta}}</text>
+          </view>
+        </view>
+        <textarea
+          class="rv-textarea"
+          placeholder="可以写一句对这次交接的评价（选填）"
+          placeholder-class="m-placeholder"
+          value="{{reviewContent}}"
+          bindinput="onReviewContent"
+          maxlength="200"
+        />
+      </view>
+      <view class="sheet-ft row">
+        <view class="m-btn m-btn-ghost rv-ft-btn" bindtap="onCloseReview">取消</view>
+        <view class="m-btn m-btn-red rv-ft-btn" bindtap="onSubmitReview">提交评价</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 凭证上传确认 ============ -->
+  <view wx:if="{{showEvidencePicker}}" class="sheet-mask" catchtouchmove="noop" bindtap="onEvidenceCancel">
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="sheet-hd">
+        <view class="sheet-hd-main">
+          <view class="sheet-title">{{evidenceStage === 'PICKUP' ? '上传取物凭证' : '上传送达凭证'}}</view>
+        </view>
+        <view class="sheet-close" bindtap="onEvidenceCancel">✕</view>
+      </view>
+      <view class="sheet-body">
+        <view class="rv-note">手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。照片会压缩后上传，本地仅保存地址。</view>
+      </view>
+      <view class="sheet-ft">
+        <view class="m-btn m-btn-red m-btn-block" bindtap="onEvidenceConfirm">选择照片并上传</view>
+      </view>
+    </view>
+  </view>
+
+  <privacy-gate show="{{showPrivacy}}" bind:agree="onPrivacyAgree" bind:reject="onPrivacyReject" />
+</view>

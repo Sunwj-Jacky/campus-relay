@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useSession } from "@/lib/auth";
+import { NotificationCenter } from "@/components/NotificationCenter";
 
 /* ============================================================
    横向滚动信息带（Mobbin 风格）
@@ -59,6 +60,7 @@ const NAV = [
   { label: "发布委托", en: "Post", href: "/publish" },
   { label: "我的接力", en: "My Relay", href: "/my-relay" },
   { label: "校园地图", en: "Map", href: "/hall#map" },
+  { label: "消息提醒", en: "Messages", href: "/messages" },
   { label: "我的账户", en: "Account", href: "/account" },
 ];
 
@@ -115,8 +117,15 @@ export function Nav({
 
         <div className="ml-auto flex items-center gap-3 lg:ml-0">
           {user ? (
-            /* 已登录：显示账号 + 登出 */
+            /* 已登录：铃铛（带未读角标）+ 账号 + 登出 */
             <div className="flex items-center gap-3">
+              <NotificationCenter
+                bellClassName={`h-10 w-10 rounded-xs border transition-colors ${
+                  dark
+                    ? "border-paper/30 text-paper/90 hover:border-paper hover:bg-paper hover:text-ink"
+                    : "border-ink/30 text-ink hover:border-ink hover:bg-ink hover:text-paper"
+                }`}
+              />
               <Link
                 href={user.role === "admin" ? "/admin" : "/account"}
                 className={`hidden items-center gap-2 rounded-xs border px-3 py-2 transition-colors sm:flex ${
@@ -129,7 +138,7 @@ export function Nav({
                   {user.name.slice(0, 1)}
                 </span>
                 <span className="font-sans text-[13px]">{user.name}</span>
-                <span className="font-mono-ui text-[9px] opacity-60">{user.id}</span>
+                <span className="font-mono-ui text-[9px] opacity-60">{user.studentId ?? user.id}</span>
               </Link>
               <button
                 onClick={logout}
@@ -235,7 +244,7 @@ export function Nav({
                     </span>
                     <span className="flex flex-col leading-tight">
                       <span className="font-sans text-[14px]">{user.name}</span>
-                      <span className="font-mono-ui text-[9px] opacity-50">{user.id}</span>
+                      <span className="font-mono-ui text-[9px] opacity-50">{user.studentId ?? user.id}</span>
                     </span>
                   </Link>
                   <button

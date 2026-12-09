@@ -1,0 +1,352 @@
+/* 大厅 —— 接任务（与 Web 端 /mobile/hall 排版一致） */
+
+/* ---------- 顶部（搜索 + 筛选 + 切换） ---------- */
+
+/* 导航栏：标题居中（与原生小程序一致） */
+.hall-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--m-page);
+}
+
+.hall-nav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+.hall-nav-title {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+}
+
+/* 搜索 / 筛选条：跟随导航栏一起吸顶（top = 导航条底部） */
+.hall-top {
+  position: sticky;
+  top: calc(var(--m-status-h) + var(--m-bar-h));
+  z-index: 25;
+  background: var(--m-page);
+}
+
+.hall-top-in {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.hall-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.hall-search-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.hall-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--m-text);
+}
+
+/* 筛选 / 切换按钮 */
+.hall-btn {
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: var(--m-r-pill);
+  background: #fff;
+  color: #555;
+  font-size: 12.5px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hall-btn-hover {
+  opacity: 0.8;
+}
+
+/* 已应用筛选 / 面板打开 —— 红色选中态 */
+.hall-btn.on {
+  border-color: var(--m-red);
+  background: var(--m-red-soft);
+  color: var(--m-red);
+}
+
+/* 地图视图选中 —— 实心红，和网页端一致 */
+.hall-btn.solid {
+  border-color: var(--m-red);
+  background: var(--m-red);
+  color: #fff;
+}
+
+.hall-btn-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* 状态筛选 chips */
+.hall-state-scroll {
+  margin-top: 10px;
+  width: 100%;
+}
+
+.hall-state-row {
+  display: inline-flex;
+  gap: 8px;
+  padding: 0 12px 2px;
+}
+
+/* ---------- 筛选面板 ---------- */
+
+.hall-panel-wrap {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 12px 0;
+}
+
+.hall-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hall-label-gap {
+  margin-top: 14px;
+}
+
+.hall-chip-count {
+  margin-left: 4px;
+  opacity: 0.6;
+}
+
+.hall-panel-ft {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+  display: flex;
+  gap: 8px;
+}
+
+.hall-reset-btn {
+  flex: 1;
+  min-height: 40px;
+  font-size: 13.5px;
+}
+
+.hall-apply-btn {
+  flex: 2;
+  min-height: 40px;
+  font-size: 13.5px;
+}
+
+/* ---------- 结果计数 ---------- */
+
+.hall-count {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--m-text-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hall-clear {
+  color: var(--m-red);
+  text-decoration: underline;
+}
+
+/* ---------- 地图视图 ---------- */
+
+/* 地图：贴着容器两边铺满，不留白边 */
+.hall-map-wrap {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.hall-map-card {
+  border: 1px solid #eee;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.hall-map-note {
+  padding: 8px 4px;
+  font-size: 11.5px;
+  color: #aaa;
+}
+
+/* ---------- 列表 ---------- */
+
+.hall-list {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.hall-task {
+  border-bottom: 8px solid var(--m-page);
+}
+
+.hall-task-hover {
+  background: #fafafa;
+}
+
+.hall-task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.hall-task-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.hall-task-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hall-task-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hall-state-tag {
+  padding: 0 6px;
+  line-height: 1.5;
+}
+
+.hall-route-text {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--m-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hall-route-dot {
+  flex-shrink: 0;
+  color: #c9c9c9;
+}
+
+.hall-task-tags {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hall-task-deadline {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #aaa;
+}
+
+.hall-clock {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.hall-task-price {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.hall-price-sym {
+  font-size: 12px;
+  font-weight: 500;
+  margin-right: 1px;
+}
+
+.hall-task-settle {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #aaa;
+}
+
+/* 空状态 */
+.hall-empty-btn {
+  margin-top: 16px;
+  min-height: 40px;
+  font-size: 13.5px;
+}
+
+/* 加载更多 */
+.hall-more {
+  padding: 4px 14px 12px;
+}
+
+.hall-more-btn {
+  min-height: 40px;
+  font-size: 13.5px;
+}
+
+.hall-more-all {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--m-text-3);
+  text-decoration: underline;
+}
+
+.hall-end {
+  padding: 16px;
+  text-align: center;
+  font-size: 11.5px;
+  color: #bbb;
+}
+
+/* 底部占位：给自定义 Tab 栏让出高度，
+   否则列表最后一条会被 Tab 栏盖住 */
+.hall-bottom {
+  height: calc(var(--m-nav-h) + var(--m-safe-b) + 8px);
+}

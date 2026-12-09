@@ -1,0 +1,76 @@
+<!-- 我的收益 —— 与 Web 端 /mobile/mine/wallet 一致 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">我的收益</view>
+    </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loggedIn}}" class="m-empty">
+    <view class="m-empty-icon">💰</view>
+    <view class="m-empty-title">登录后查看报酬</view>
+    <view class="m-empty-sub">接单并完成交接后，报酬会累计在这里</view>
+    <view class="mt-5 m-btn-center">
+      <button class="m-btn m-btn-red" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 收益卡 -->
+    <view class="m-hero wl-hero">
+      <view class="wl-hero-in">
+        <view class="wl-label">累计接单报酬</view>
+        <view class="wl-amount"><text class="wl-symbol">¥</text><text class="wl-num">{{total}}</text></view>
+        <view class="wl-note">累计因为接单赚过的钱，只增不减</view>
+        <view class="wl-stats">
+          <view class="wl-stat">
+            <view class="wl-stat-label">接单</view>
+            <view class="wl-stat-num">{{acceptedCount}}</view>
+          </view>
+          <view class="wl-stat">
+            <view class="wl-stat-label">成功完成</view>
+            <view class="wl-stat-num">{{completedCount}}</view>
+          </view>
+          <view class="wl-stat">
+            <view class="wl-stat-label">信誉分</view>
+            <view class="wl-stat-num">{{score}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="m-body">
+      <!-- 收益规则 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">收益规则</text></view></view>
+        <view class="wl-rules">
+          <view>· 报酬不是账户余额 —— 它表示「一共因为接单赚过多少钱」。</view>
+          <view>· 平台不代收报酬 —— 双方自行协商并线下结算，平台只统计并展示。</view>
+          <view>· 只有发布人确认收货、双方确认完成的委托才计入累计接单报酬。</view>
+          <view>· 这个数字只会增加，不会因为发布委托或花钱而减少。</view>
+          <view>· 发布人临时追加的报酬，结算时一并计入。</view>
+        </view>
+      </view>
+
+      <!-- 发布与接单 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">发布与接单</text></view></view>
+        <view class="wl-kv">
+          <view wx:for="{{kv}}" wx:key="k" class="wl-kv-row">
+            <text class="wl-kv-k">{{item.k}}</text>
+            <text class="wl-kv-v">{{item.v}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="wl-foot">Total Earnings · 只统计双方确认收到的委托</view>
+  </block>
+</view>

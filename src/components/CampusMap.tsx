@@ -30,6 +30,20 @@ interface Props {
   onBubbleClick?: (zoneKey: string) => void;
   /** 外部高亮的片区（与列表 hover 联动） */
   highlightZone?: string | null;
+  /**
+   * 小程序模式：只隐藏右上角的图例（Legend），
+   * 建筑名、校门名、经纬度、悬浮图注等地图信息全部保留。
+   */
+  plain?: boolean;
+  /**
+   * 触屏模式：手机上用双指捏合缩放 + 单指拖动，
+   * 触摸地图时不会带动页面上下滚动。
+   */
+  touch?: boolean;
+  /**
+   * 小程序配色：控件改用红白配色，和手机端界面统一。
+   */
+  mini?: boolean;
   className?: string;
 }
 
@@ -57,7 +71,7 @@ const LEGEND = [
 export function CampusMap({
   pickupId, deliveryId, showRoute = false, showBubbles = false,
   compact = false, interactive = false, panZoom = true,
-  onBubbleClick, highlightZone, className = "",
+  onBubbleClick, highlightZone, plain = false, touch = false, mini = false, className = "",
 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [activeZone, setActiveZone] = useState<string | null>(null);
@@ -85,6 +99,34 @@ export function CampusMap({
     originY: number;
     moved: boolean;
   }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
+
+  /* ---------- 触屏：双指捏合缩放 ---------- */
+  /**
+   * 手机端的缩放手势：
+   * - 两根手指按住 → 记录初始间距与初始缩放
+   * - 移动 → 按间距比例缩放（以两指中点为锚点）
+   * - 抬起 → 复位手势状态
+   *
+   * 关键点：捏合期间必须 preventDefault，否则浏览器会当成页面缩放。
+   * 用原生 touch 监听 + passive:false 才能拦住。
+   */
+  const pinchRef = useRef<{
+    active: boolean;
+    startDist: number;
+    startZoom: number;
+    startPanX: number;
+    startPanY: number;
+    midX: number;
+    midY: number;
+  }>({
+    active: false,
+    startDist: 0,
+    startZoom: 1,
+    startPanX: 0,
+    startPanY: 0,
+    midX: 0,
+    midY: 0,
+  });
 
   /** 把当前视图状态写进 svg 的 viewBox（不经过 React） */
   const applyView = useCallback(() => {
@@ -207,10 +249,16 @@ export function CampusMap({
     return () => svg.removeEventListener("wheel", onWheelNative);
   }, [panZoom, toSvgPoint, zoomAt]);
 
-  /* ---------- 拖拽平移 ---------- */
+  /* ---------- 拖拽平移（鼠标端） ---------- */
+  /**
+   * 触屏模式下（touch=true）平移交给 touch 事件处理，
+   * 这里直接跳过，避免同一次滑动被 pointer 与 touch 各算一遍。
+   */
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (!panZoom || e.button !== 0) return;
+      if (!panZoom || touch) return;
+      if (e.pointerType === "touch") return;
+      if (e.button !== 0) return;
       // 气泡本身可点击时不要抢走点击
       if ((e.target as HTMLElement).closest("[data-bubble]")) return;
       const v = viewRef.current;
@@ -224,11 +272,12 @@ export function CampusMap({
       };
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     },
-    [panZoom],
+    [panZoom, touch],
   );
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
+      if (touch) return;
       const d = dragRef.current;
       if (!d.active) return;
       const svg = ref.current;
@@ -252,12 +301,173 @@ export function CampusMap({
       v.panY = c.y;
       applyView();
     },
-    [clampPan, applyView],
+    [clampPan, applyView, touch],
   );
 
   const endDrag = useCallback(() => {
     dragRef.current.active = false;
   }, []);
+
+  /* ---------- 触屏手势：单指拖动 + 双指捏合 ---------- */
+  /**
+   * 手机端要点：
+   * 1. touch-action: none（见 svg 的 style）—— 让浏览器不要把触摸当成页面滚动，
+   *    这样在地图上滑动只会移动地图，不会带动上下翻页。
+   * 2. 双指捏合时 preventDefault —— 否则会触发浏览器的整页缩放。
+   * 3. 触屏模式下 pointer 事件不再参与平移（避免与 touch 事件重复处理），
+   *    鼠标端仍走 pointer 事件，两套互不干扰。
+   */
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg || !touch || !panZoom) return;
+
+    const distOf = (t: TouchList) =>
+      Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
+    const midOf = (t: TouchList) => ({
+      x: (t[0].clientX + t[1].clientX) / 2,
+      y: (t[0].clientY + t[1].clientY) / 2,
+    });
+
+    /** 单指拖动的公共处理 */
+    const dragBy = (clientX: number, clientY: number) => {
+      const d = dragRef.current;
+      if (!d.active) return;
+      const svgEl = ref.current;
+      if (!svgEl) return;
+      const r = svgEl.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+
+      const sdx = clientX - d.startX;
+      const sdy = clientY - d.startY;
+      if (!d.moved && Math.hypot(sdx, sdy) < 3) return; // 阈值：区分点击与拖动
+      d.moved = true;
+
+      const v = viewRef.current;
+      const dx = (sdx / r.width) * (W / v.zoom);
+      const dy = (sdy / r.height) * (H / v.zoom);
+      // 手指右移 → 地图跟着右移 → 视野要左移 → panX 减小
+      const c = clampPan(d.originX - dx, d.originY - dy, v.zoom);
+      v.panX = c.x;
+      v.panY = c.y;
+      applyView();
+    };
+
+    /** 以单指起点重新建立拖动基准 */
+    const beginDrag = (clientX: number, clientY: number) => {
+      const v = viewRef.current;
+      dragRef.current = {
+        active: true,
+        startX: clientX,
+        startY: clientY,
+        originX: v.panX,
+        originY: v.panY,
+        moved: false,
+      };
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        const v = viewRef.current;
+        const mid = midOf(e.touches);
+        pinchRef.current = {
+          active: true,
+          startDist: distOf(e.touches),
+          startZoom: v.zoom,
+          startPanX: v.panX,
+          startPanY: v.panY,
+          midX: mid.x,
+          midY: mid.y,
+        };
+        dragRef.current.active = false;
+      } else if (e.touches.length === 1) {
+        const t = e.touches[0];
+        beginDrag(t.clientX, t.clientY);
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        /* 捏合：阻止浏览器整页缩放 */
+        e.preventDefault();
+        const p = pinchRef.current;
+
+        /* 自愈：有些浏览器在第二根手指按下时只发 touchmove，
+           此时手势还没初始化 —— 就地补一次初始化再继续。 */
+        if (!p.active) {
+          const v0 = viewRef.current;
+          const mid0 = midOf(e.touches);
+          pinchRef.current = {
+            active: true,
+            startDist: distOf(e.touches),
+            startZoom: v0.zoom,
+            startPanX: v0.panX,
+            startPanY: v0.panY,
+            midX: mid0.x,
+            midY: mid0.y,
+          };
+          dragRef.current.active = false;
+          return;
+        }
+
+        const dist = distOf(e.touches);
+        if (p.startDist <= 0) return;
+
+        const v = viewRef.current;
+        const next = Math.max(
+          ZOOM_MIN,
+          Math.min(ZOOM_MAX, p.startZoom * (dist / p.startDist)),
+        );
+
+        /* 以两指中点为锚点缩放：中点下的图形保持不动 */
+        const mid = midOf(e.touches);
+        const anchor = toSvgPoint(mid.x, mid.y);
+        const ratio = next / p.startZoom;
+        const curCx = W / 2 + p.startPanX;
+        const curCy = H / 2 + p.startPanY;
+
+        if (anchor) {
+          v.panX = anchor.x - (anchor.x - curCx) * ratio - W / 2;
+          v.panY = anchor.y - (anchor.y - curCy) * ratio - H / 2;
+        } else {
+          v.panX = p.startPanX;
+          v.panY = p.startPanY;
+        }
+
+        v.zoom = next;
+        const c = clampPan(v.panX, v.panY, next);
+        v.panX = c.x;
+        v.panY = c.y;
+        applyView();
+      } else if (e.touches.length === 1 && dragRef.current.active) {
+        dragBy(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinchRef.current.active = false;
+        /* 一指抬起后另一指还在 → 重新以单指起点计算拖动基准 */
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          beginDrag(t.clientX, t.clientY);
+        }
+      }
+    };
+
+    svg.addEventListener("touchstart", onTouchStart, { passive: false });
+    svg.addEventListener("touchmove", onTouchMove, { passive: false });
+    svg.addEventListener("touchend", onTouchEnd);
+    svg.addEventListener("touchcancel", onTouchEnd);
+
+    return () => {
+      svg.removeEventListener("touchstart", onTouchStart);
+      svg.removeEventListener("touchmove", onTouchMove);
+      svg.removeEventListener("touchend", onTouchEnd);
+      svg.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [touch, panZoom, toSvgPoint, clampPan, applyView]);
 
   /** 双击放大 / 再双击还原 */
   const onDoubleClick = useCallback(
@@ -336,7 +546,7 @@ export function CampusMap({
       GATE_IDS.map((id) => {
         const l = getLocation(id)!;
         const q = project(l.lon, l.lat, W, H);
-        return { name: l.name.replace("中国人民大学", ""), x: q.x, y: q.y };
+        return { id, name: l.name.replace("中国人民大学", ""), x: q.x, y: q.y };
       }),
     [],
   );
@@ -350,7 +560,12 @@ export function CampusMap({
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="xMidYMid meet"
         className={`absolute inset-0 h-full w-full ${panZoom ? "cursor-grab active:cursor-grabbing" : ""}`}
-        style={{ opacity: inView ? 1 : 0, transition: "opacity 900ms var(--ease-paper)" }}
+        style={{
+          opacity: inView ? 1 : 0,
+          transition: "opacity 900ms var(--ease-paper)",
+          /* 触屏：不让浏览器把地图上的手势当成页面滚动 */
+          touchAction: touch ? "none" : undefined,
+        }}
         role="img"
         aria-label="中国人民大学中关村校区地图"
         onPointerDown={onPointerDown}
@@ -478,33 +693,36 @@ export function CampusMap({
           })}
         </g>
 
-        <g>
-          {GEO.labels.map((l, i) => (
-            <motion.text
-              key={i}
-              x={l.x}
-              y={l.y}
-              textAnchor="middle"
-              fontSize={labelSize}
-              fill={buildingColor(l.cat).text}
-              fontFamily="var(--font-sans)"
-              fontWeight="500"
-              stroke="var(--color-paper)"
-              strokeWidth="1.6"
-              paintOrder="stroke"
-              strokeLinejoin="round"
-              initial={{ opacity: 0 }}
-              animate={inView ? { opacity: 1 } : {}}
-              transition={{ duration: 0.5, delay: 0.5 + (i % 12) * 0.04 }}
-            >
-              {l.name}
-            </motion.text>
-          ))}
-        </g>
+        {/* 建筑名注记 */}
+        {
+          <g>
+            {GEO.labels.map((l, i) => (
+              <motion.text
+                key={i}
+                x={l.x}
+                y={l.y}
+                textAnchor="middle"
+                fontSize={labelSize}
+                fill={buildingColor(l.cat).text}
+                fontFamily="var(--font-sans)"
+                fontWeight="500"
+                stroke="var(--color-paper)"
+                strokeWidth="1.6"
+                paintOrder="stroke"
+                strokeLinejoin="round"
+                initial={{ opacity: 0 }}
+                animate={inView ? { opacity: 1 } : {}}
+                transition={{ duration: 0.5, delay: 0.5 + (i % 12) * 0.04 }}
+              >
+                {l.name}
+              </motion.text>
+            ))}
+          </g>
+        }
 
         <g>
           {gatePts.map((g) => (
-            <g key={g.name}>
+            <g key={g.id}>
               <circle cx={g.x} cy={g.y} r="4.5" fill="var(--color-ink)" />
               <circle cx={g.x} cy={g.y} r="1.7" fill="var(--color-paper)" />
               <text
@@ -520,6 +738,7 @@ export function CampusMap({
           ))}
         </g>
 
+        {/* 经纬度注记 */}
         <g opacity="0.5">
           <text x="12" y="22" fontSize="11" fill="rgba(32,44,42,0.6)" fontFamily="var(--font-mono)">
             116.2995°E — 116.3145°E
@@ -654,21 +873,36 @@ export function CampusMap({
       {panZoom && (
         <>
           <div className="absolute bottom-3 right-3 z-10 flex flex-col items-end gap-1.5">
-            <div className="flex flex-col overflow-hidden border border-ink/25 bg-paper/92 backdrop-blur-sm">
+            {/* 小程序配色：红白，和手机端界面统一 */}
+            <div
+              className={`flex flex-col overflow-hidden backdrop-blur-sm ${
+                mini
+                  ? "border border-[#e8e8e8] bg-white/95"
+                  : "border border-ink/25 bg-paper/92"
+              }`}
+            >
               <button
                 type="button"
                 aria-label="放大"
                 onClick={() => zoomAt(1.4)}
-                className="flex h-10 w-10 items-center justify-center font-mono-ui text-[16px] leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
+                className={`flex items-center justify-center leading-none transition-colors ${
+                  mini
+                    ? "h-11 w-11 text-[19px] text-[#242424] active:bg-[#f9eaed] active:text-[#ae112a]"
+                    : "h-10 w-10 font-mono-ui text-[16px] text-ink hover:bg-ink hover:text-paper"
+                }`}
               >
                 +
               </button>
-              <div className="h-px w-full bg-line" />
+              <div className={`h-px w-full ${mini ? "bg-[#eee]" : "bg-line"}`} />
               <button
                 type="button"
                 aria-label="缩小"
                 onClick={() => zoomAt(1 / 1.4)}
-                className="flex h-10 w-10 items-center justify-center font-mono-ui text-[16px] leading-none text-ink transition-colors hover:bg-ink hover:text-paper"
+                className={`flex items-center justify-center leading-none transition-colors ${
+                  mini
+                    ? "h-11 w-11 text-[19px] text-[#242424] active:bg-[#f9eaed] active:text-[#ae112a]"
+                    : "h-10 w-10 font-mono-ui text-[16px] text-ink hover:bg-ink hover:text-paper"
+                }`}
               >
                 −
               </button>
@@ -679,29 +913,43 @@ export function CampusMap({
               aria-label="复位"
               hidden
               onClick={resetView}
-              className="border border-ink/25 bg-paper/92 px-2 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.12em] text-ink-2 backdrop-blur-sm transition-colors hover:bg-ink hover:text-paper"
+              className={
+                mini
+                  ? "border border-[#e8e8e8] bg-white/95 px-2 py-1.5 text-[11px] text-[#666] backdrop-blur-sm"
+                  : "border border-ink/25 bg-paper/92 px-2 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.12em] text-ink-2 backdrop-blur-sm transition-colors hover:bg-ink hover:text-paper"
+              }
             >
-              Reset
+              复位
             </button>
             <span
               ref={zoomLabelRef}
-              className="font-mono-ui text-[9.5px] tracking-[0.12em] text-ink-3"
+              className={
+                mini
+                  ? "text-[10px] text-[#999]"
+                  : "font-mono-ui text-[9.5px] tracking-[0.12em] text-ink-3"
+              }
             >
               100%
             </span>
           </div>
 
-          {/* 操作提示 —— 地图太矮时不显示，避免喧宾夺主 */}
+          {/* 操作提示 —— 触屏用捏合说明，桌面用滚轮说明 */}
           {!compact && (
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10 hidden border border-line bg-paper/88 px-2.5 py-1 font-mono-ui text-[8.5px] tracking-[0.1em] text-ink-3 backdrop-blur-sm sm:block">
-              滚轮缩放 · 拖动平移 · 双击放大
+            <div
+              className={`pointer-events-none absolute bottom-3 left-3 z-10 hidden backdrop-blur-sm sm:block ${
+                mini
+                  ? "border border-[#e8e8e8] bg-white/90 px-2.5 py-1 text-[8.5px] text-[#999]"
+                  : "border border-line bg-paper/88 px-2.5 py-1 font-mono-ui text-[8.5px] tracking-[0.1em] text-ink-3"
+              }`}
+            >
+              {touch ? "双指捏合缩放 · 单指拖动平移" : "滚轮缩放 · 拖动平移 · 双击放大"}
             </div>
           )}
         </>
       )}
 
-      {/* 图例：说明建筑按功能着色 —— 放在右上角 */}
-      {!compact && (
+      {/* 图例：说明建筑按功能着色 —— 放在右上角；小程序模式下不显示 */}
+      {!compact && !plain && (
         <div className="pointer-events-none absolute right-3 top-3 z-10 flex max-w-[62%] flex-wrap items-center justify-end gap-x-3 gap-y-1 border border-line bg-paper/88 px-3 py-2 backdrop-blur-sm">
           <span className="font-mono-ui text-[8.5px] uppercase tracking-[0.18em] text-ink-3">
             Legend

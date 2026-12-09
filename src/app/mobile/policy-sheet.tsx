@@ -72,7 +72,7 @@ function SheetInner({
         {/* 标题栏 */}
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-3">
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold text-[#252525]">{doc.title}</div>
+            <div className="text-[15px] font-semibold text-[#242424]">{doc.title}</div>
             <div className="mt-0.5 text-[11px] text-[#aaa]">更新于 {doc.updated}</div>
           </div>
           <button
@@ -95,7 +95,7 @@ function SheetInner({
               <p className="text-[12.5px] leading-[1.9] text-[#888]">{doc.subtitle}</p>
               {doc.sections.map((s) => (
                 <section key={s.id}>
-                  <h3 className="text-[14px] font-semibold text-[#252525]">
+                  <h3 className="text-[14px] font-semibold text-[#242424]">
                     {s.num} {s.title}
                   </h3>
                   <div className="mt-2 space-y-2">
@@ -111,7 +111,7 @@ function SheetInner({
             <ul className="space-y-2.5">
               {(summary ?? []).map((t, i) => (
                 <li key={i} className="flex gap-2.5 text-[13px] leading-[1.85] text-[#555]">
-                  <span className="mt-[7px] h-1 w-1 flex-shrink-0 rounded-full bg-[#e5483f]" />
+                  <span className="mt-[7px] h-1 w-1 flex-shrink-0 rounded-full bg-[#ae112a]" />
                   <span>{t}</span>
                 </li>
               ))}
@@ -181,7 +181,7 @@ function MBlock({ block }: { block: PolicyBlock }) {
       <ol className="space-y-1.5">
         {block.steps.map((st, i) => (
           <li key={i} className="flex gap-2.5 text-[13px] leading-[1.85] text-[#555]">
-            <span className="flex h-[17px] w-[17px] flex-shrink-0 items-center justify-center rounded-full bg-[#fff1ef] text-[10px] font-semibold text-[#e5483f]">
+            <span className="flex h-[17px] w-[17px] flex-shrink-0 items-center justify-center rounded-full bg-[#f9eaed] text-[10px] font-semibold text-[#ae112a]">
               {i + 1}
             </span>
             <span>{st}</span>

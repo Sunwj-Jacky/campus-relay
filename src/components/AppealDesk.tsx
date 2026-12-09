@@ -6,15 +6,16 @@ import { motion, AnimatePresence } from "motion/react";
 import { Tag, Stamp, SectionNum, StatCell, RelayButton } from "@/components/ui";
 import { APPEALS, TRANSACTIONS, CREDITS, getStudent } from "@/lib/campus";
 import { useSession } from "@/lib/auth";
+import { useCurrentAccount } from "@/lib/use-current-account";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
-import { APPEAL_STATUS_TEXT } from "@/lib/constants";
+import { APPEAL_STATUS_TEXT, TX_TYPE_TEXT } from "@/lib/constants";
 import { AppealComposer } from "@/components/AppealComposer";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
 
 /* ============================================================
-   申诉与账本 —— 桌面端
-   对应 Appeal / AppealCredit / CurrencyLedger / CreditLedger 表
+   申诉与记录 —— 桌面端
+   对应 Appeal / AppealCredit / CreditLedger 表
    管理员可在此处理申诉；普通用户查看自己的申诉记录。
    ============================================================ */
 
@@ -26,27 +27,31 @@ const STATUS_TONE: Record<string, "brick" | "forest" | "mustard" | "lilac" | "de
 };
 
 const STATUS_TEXT: Record<string, string> = {
-  PENDING: "待审",
-  APPROVED: "已通过",
-  REJECTED: "已驳回",
-  PENDING_COMPENSATION: "待补偿",
+  PENDING: "待处理",
+  APPROVED: "申诉成立",
+  REJECTED: "申诉不成立",
+  PENDING_COMPENSATION: "需补充材料",
 };
 
 type Filter = "ALL" | "PENDING" | "APPROVED" | "REJECTED" | "PENDING_COMPENSATION";
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "ALL", label: "全部" },
-  { key: "PENDING", label: "待审" },
-  { key: "APPROVED", label: "通过" },
-  { key: "REJECTED", label: "驳回" },
-  { key: "PENDING_COMPENSATION", label: "待补偿" },
+  { key: "PENDING", label: "待处理" },
+  { key: "APPROVED", label: "申诉成立" },
+  { key: "REJECTED", label: "申诉不成立" },
+  { key: "PENDING_COMPENSATION", label: "需补充材料" },
 ];
 
 export function AppealDesk() {
   const { user } = useSession();
+  const account = useCurrentAccount();
   const { appealDecisionOf, submittedAppeals } = useLiveOps();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [sel, setSel] = useState<number | null>(null);
+
+  /* 参与业务的用户主码（管理员用自己关联的用户账户） */
+  const myId = account?.studentId ?? null;
 
   /* 数据库快照 + 本次演示中用户新提交的申诉 */
   const allAppeals = useMemo(() => {
@@ -70,8 +75,8 @@ export function AppealDesk() {
   const scoped = useMemo(() => {
     if (!user) return allAppeals;
     if (user.role === "admin") return allAppeals;
-    return allAppeals.filter((a) => a.appellantId === user.id);
-  }, [user, allAppeals]);
+    return allAppeals.filter((a) => a.appellantId === myId);
+  }, [user, allAppeals, myId]);
 
   const list = useMemo(
     () => (filter === "ALL" ? scoped : scoped.filter((a) => a.status === filter)),
@@ -105,13 +110,13 @@ export function AppealDesk() {
     <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
         <div>
-          <SectionNum n="07" label="申诉与账本" en="Appeal & Ledger" />
+          <SectionNum n="07" label="申诉与记录" en="Appeal & Records" />
           <h1 className="mt-4 font-display text-[clamp(24px,5vw,44px)] leading-none">
-            申诉与账本
+            申诉与记录
           </h1>
           <p className="mt-3 max-w-[46rem] font-sans text-[13.5px] leading-[1.9] text-ink-3">
-            申诉针对已经写入账本的信誉扣减或已完成的资金结算提出。管理员核实后作出结论，
-            结论与处理人都会留痕；申诉成立的补偿同样通过账本记录。
+            申诉针对已经记入信誉记录的扣减，或对订单处理结果有异议的事项提出。管理员核实后既可以作出结论，
+            也可以直接写一句话回复你；结论与处理人都会留痕。
           </p>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-4">
@@ -124,8 +129,8 @@ export function AppealDesk() {
 
       {/* 发起申诉 —— 管理员与普通用户都可以提交 */}
       <div className="mt-6">
-        {user ? (
-          <AppealComposer userId={user.id} />
+        {user && myId ? (
+          <AppealComposer userId={myId} />
         ) : (
           <div className="border border-ink/15 bg-paper p-5">
             <div className="font-display text-[15px]">发起申诉</div>
@@ -267,7 +272,9 @@ export function AppealDesk() {
                       Target Transaction 关联交易
                     </span>
                     <p className="mt-2 font-mono-ui text-[11.5px]">
-                      #{current.targetTransactionId} · {txById.get(current.targetTransactionId)!.type} ·{" "}
+                      #{current.targetTransactionId} ·{" "}
+                      {TX_TYPE_TEXT[txById.get(current.targetTransactionId)!.type] ??
+                        txById.get(current.targetTransactionId)!.type} ·{" "}
                       {txById.get(current.targetTransactionId)!.desc}
                     </p>
                   </div>
@@ -284,7 +291,7 @@ export function AppealDesk() {
 
                 {/* 处理操作：管理员可直接结论 */}
                 {user?.role === "admin" ? (
-                  <AdminActions appealId={current.id} reviewerId={user.id} />
+                  <AdminActions appealId={current.id} reviewerId={user.studentId ?? user.id} />
                 ) : (
                   <div className="mt-6 border-t border-line pt-5">
                     <p className="font-sans text-[12px] leading-relaxed text-ink-3">
@@ -308,20 +315,20 @@ export function AppealDesk() {
         </div>
       </div>
 
-      {/* 账本规则 */}
+      {/* 记录规则 */}
       <div className="mt-10 border border-line bg-paper p-5 sm:p-7">
         <div className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
-          Ledger 账本规则
+          记录处理规则
         </div>
         <ul className="mt-4 grid gap-2 font-sans text-[13px] leading-relaxed text-ink-3 sm:grid-cols-2">
-          <li>· 发布委托时，报酬金额从可用余额转入冻结金额（FREEZE）。</li>
-          <li>· 双方确认后解冻并支付给接单人（SETTLEMENT）。</li>
-          <li>· 取消时原路退回（REFUND）。</li>
-          <li>· 申诉成立的补偿同样通过账本记录（APPEAL_ADJUSTMENT）。</li>
+          <li>· 平台的金额口径是「累计接单报酬」，只统计因为接单完成而赚过的钱，只增不减。</li>
+          <li>· 委托被一名用户接单后即锁定，发布人可取消该接单，把委托恢复为待接单状态。</li>
+          <li>· 委托完成时，报酬计入接单人的累计接单报酬，不存在可被扣减的账户余额。</li>
+          <li>· 管理员可对任意用户加减信誉分，也可写一句话回复申诉，调整与回复均会留痕。</li>
         </ul>
         <div className="mt-4 border-t border-line pt-4 font-mono-ui text-[10.5px] text-ink-3">
-          当前快照 · Appeal {APPEALS.length} 条 · Transaction {TRANSACTIONS.length} 条 · CreditLedger{" "}
-          {Object.keys(CREDITS).length} 条
+          累计处理记录 {APPEALS.length} 条 · 累计委托记录 {TRANSACTIONS.length} 条 · 参与计分的用户{" "}
+          {Object.keys(CREDITS).length} 位
         </div>
       </div>
     </div>
@@ -333,14 +340,21 @@ export function AppealDesk() {
 function AdminActions({ appealId, reviewerId }: { appealId: number; reviewerId: string }) {
   const { appealDecisionOf } = useLiveOps();
   const [result, setResult] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [reply, setReply] = useState("");
   const done = appealDecisionOf(appealId);
 
   const apply = (
-    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION",
+    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION" | "REPLIED",
     resolution: string,
   ) => {
     decideAppeal(appealId, status, resolution, reviewerId);
-    setResult({ kind: "ok", text: `已记录处理结论：${STATUS_TEXT[status]}` });
+    setResult({
+      kind: "ok",
+      text:
+        status === "REPLIED"
+          ? "回复已发送给申诉人"
+          : `已记录处理结论：${STATUS_TEXT[status]}`,
+    });
   };
 
   return (
@@ -352,36 +366,52 @@ function AdminActions({ appealId, reviewerId }: { appealId: number; reviewerId: 
       )}
       {done && !result && (
         <div className="mb-4 border border-forest/35 bg-forest/8 px-3.5 py-2.5 font-sans text-[12.5px] text-forest">
-          已处理：{STATUS_TEXT[done.status]} · {done.reviewedAt} · {done.reviewerId}
+          已处理：{STATUS_TEXT[done.status] ?? done.status} · {done.reviewedAt} · {done.reviewerId}
         </div>
       )}
 
+      {/* 管理员直接写一句话回复 */}
       <div className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
-        处理结论
+        回复申诉人
       </div>
+      <textarea
+        value={reply}
+        onChange={(e) => setReply(e.target.value)}
+        rows={3}
+        placeholder="写一句话回复申诉人，例如：经核实本次交接记录完整，维持原判定。"
+        className="mt-3 w-full border border-ink/20 bg-paper px-3 py-2.5 font-sans text-[13px] leading-relaxed outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
+      />
+
       <div className="mt-3 flex flex-wrap gap-3">
         <RelayButton
           variant="solid"
           className="px-5 py-2.5 text-[13px]"
-          onClick={() =>
-            apply("APPROVED", "申诉成立：恢复被扣信誉分，补偿通过账本记录（APPEAL_ADJUSTMENT）。")
-          }
+          onClick={() => {
+            if (!reply.trim()) {
+              setResult({ kind: "err", text: "请先写下回复内容" });
+              return;
+            }
+            apply("REPLIED", reply.trim());
+            setReply("");
+          }}
         >
-          批准并补偿
+          发送回复
         </RelayButton>
         <RelayButton
           variant="outline"
           className="px-5 py-2.5 text-[13px]"
-          onClick={() => apply("REJECTED", "申诉不成立：维持原判定，申诉结束。")}
+          onClick={() =>
+            apply("APPROVED", "申诉成立：恢复被扣信誉分。")
+          }
         >
-          驳回申诉
+          批准并恢复信誉分
         </RelayButton>
         <RelayButton
           variant="ghost"
           className="px-5 py-2.5 text-[13px]"
-          onClick={() => apply("PENDING_COMPENSATION", "申诉成立，补偿待余额可用时执行。")}
+          onClick={() => apply("REJECTED", "申诉不成立：维持原判定，申诉结束。")}
         >
-          标记待补偿
+          驳回申诉
         </RelayButton>
       </div>
     </div>

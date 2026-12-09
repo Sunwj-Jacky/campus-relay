@@ -108,7 +108,7 @@ export function AppealComposer({
             : "mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3"
         }
       >
-        申诉针对已经写入账本的信誉扣减或已完成的资金结算提出。提交后由管理员核实并作出结论。
+        申诉针对已经记入信誉记录的扣减，或对订单处理结果有异议的事项提出。提交后由管理员核实并作出结论或直接回复。
       </p>
 
       {/* 申诉理由 */}

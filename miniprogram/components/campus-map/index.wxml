@@ -1,0 +1,23 @@
+<!-- 校园地图 —— canvas 渲染 -->
+<!-- 高度由 JS 按宽度 × 1000/700 算出来写进 style，
+     不依赖 aspect-ratio 在小程序里的兼容性，
+     也不依赖页面传 height 属性。 -->
+<view class="cm-wrap" style="height: {{boxH}}px;">
+  <canvas
+    id="campus-map"
+    class="cm-canvas"
+    type="2d"
+    disable-scroll="{{true}}"
+    bindtouchstart="onTouchStart"
+    catchtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"
+  ></canvas>
+
+  <!-- 缩放控件：－ 缩小 / ＋ 放大 / 百分比（点击复位） -->
+  <view class="cm-ctrl">
+    <view class="cm-btn cm-btn-zoom" bindtap="onZoomTap" hover-class="cm-hover">＋</view>
+    <view class="cm-btn cm-btn-zoom" bindtap="onZoomOutTap" hover-class="cm-hover">－</view>
+    <view class="cm-btn cm-btn-pct" bindtap="onResetTap" hover-class="cm-hover">{{zoomLabel}}</view>
+  </view>
+</view>

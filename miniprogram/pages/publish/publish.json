@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "campus-map": "/components/campus-map/index",
+    "privacy-gate": "/components/privacy-gate/index"
+  },
+  "navigationBarTitleText": "发布委托",
+  "navigationStyle": "custom"
+}

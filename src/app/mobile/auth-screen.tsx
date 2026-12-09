@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -6,18 +6,14 @@ import { useState } from "react";
 import { useSession } from "@/lib/auth";
 import { login as doLogin, register as doRegister } from "@/lib/auth-service";
 import { TERMS, TERMS_SUMMARY, PRIVACY } from "@/lib/policy-content";
+import { SUPPORT_EMAIL, SUPPORT_NAME } from "@/lib/constants";
+import { copyText } from "@/lib/clipboard";
 import { MPolicySheet } from "./policy-sheet";
 import { IBack, ICheck } from "./icons";
 
 /* ============================================================
    手机端登录 / 注册
    ============================================================ */
-
-const DEMO_ACCOUNTS = [
-  { role: "学生", id: "S000001", name: "王子涵", pwd: "RucDemo!2026" },
-  { role: "学生", id: "S000199", name: "李嘉诚", pwd: "RucDemo!2026" },
-  { role: "管理员", id: "admin_zyc", name: "张奕驰", pwd: "sjk100" },
-];
 
 type Status =
   | { kind: "idle" }
@@ -31,13 +27,16 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
 
   const [tab, setTab] = useState<"login" | "register">(mode);
   const [name, setName] = useState("");
-  const [id, setId] = useState("");
+  const [studentNo, setStudentNo] = useState("");
+  const [contact, setContact] = useState("");
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [agreed, setAgreed] = useState(false);
   const [sheet, setSheet] = useState<null | "terms" | "privacy">(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotCopied, setForgotCopied] = useState(false);
 
   const isLogin = tab === "login";
 
@@ -45,12 +44,12 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
     return (
       <div className="m-shell">
         <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#eaf7f1] text-[#20a66a]">
+          <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#eaf7f1] text-[#269b68]">
             <ICheck size={34} />
           </span>
           <div className="mt-5 text-[17px] font-semibold">你已经登录了</div>
           <div className="mt-2 text-[13px] text-[#999]">
-            当前账号 {user.id} · {user.name}
+            学号 {user.studentId ?? user.id} · {user.name}
           </div>
           <button
             type="button"
@@ -74,7 +73,7 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
     setStatus({ kind: "working", text: isLogin ? "正在核验…" : "正在创建账户…" });
 
     if (isLogin) {
-      const res = await doLogin(id, pwd);
+      const res = await doLogin(studentNo, pwd);
       if (!res.ok) {
         setStatus({ kind: "error", text: res.error });
         return;
@@ -85,7 +84,8 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
     } else {
       const res = await doRegister({
         name,
-        studentId: id,
+        studentNo,
+        contact,
         password: pwd,
         confirmPassword: pwd2,
       });
@@ -94,7 +94,10 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
         return;
       }
       startSession(res.user);
-      setStatus({ kind: "ok", text: `注册成功，欢迎 ${res.user.name}` });
+      setStatus({
+        kind: "ok",
+        text: `注册成功，欢迎 ${res.user.name} · 学号 ${res.user.studentId ?? res.user.id}`,
+      });
       setTimeout(() => router.push("/mobile/mine"), 700);
     }
   };
@@ -134,12 +137,12 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
                 setStatus({ kind: "idle" });
               }}
               className={`relative min-h-[40px] flex-1 pb-2.5 pt-1.5 text-[15px] transition-colors ${
-                tab === k ? "font-semibold text-[#e5483f]" : "text-[#999]"
+                tab === k ? "font-semibold text-[#ae112a]" : "text-[#999]"
               }`}
             >
               {k === "login" ? "登录" : "注册"}
               {tab === k && (
-                <span className="absolute inset-x-6 bottom-0 h-[2.5px] rounded-full bg-[#e5483f]" />
+                <span className="absolute inset-x-6 bottom-0 h-[2.5px] rounded-full bg-[#ae112a]" />
               )}
             </button>
           ))}
@@ -149,14 +152,16 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
           {isLogin ? (
             <>
               <InputBox
-                label="学号 / 管理员账号"
-                value={id}
+                label="学号"
+                value={studentNo}
                 onChange={(v) => {
-                  setId(v);
+                  setStudentNo(v.replace(/\D/g, "").slice(0, 10));
                   setStatus({ kind: "idle" });
                 }}
-                placeholder="S000001"
+                placeholder="10 位学号"
                 autoComplete="username"
+                inputMode="numeric"
+                maxLength={10}
               />
               <InputBox
                 label="密码"
@@ -178,29 +183,63 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
                   </button>
                 }
               />
+              <div className="px-1 pt-1 text-[11px] leading-relaxed text-[#aaa]">
+                学号仅用于登录与身份核验，不会向其他用户公开展示，也不会提供给第三方。
+              </div>
+              <div className="flex justify-end px-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotCopied(false);
+                    setForgotOpen(true);
+                  }}
+                  className="min-h-[36px] text-[12px] text-[#ae112a]"
+                >
+                  忘记密码？
+                </button>
+              </div>
             </>
           ) : (
             <>
               <InputBox
-                label="姓名"
+                label="用户名"
                 value={name}
                 onChange={(v) => {
                   setName(v);
                   setStatus({ kind: "idle" });
                 }}
-                placeholder="真实姓名"
-                autoComplete="name"
+                placeholder="给自己起个名字"
+                autoComplete="nickname"
+                hint="允许重名"
               />
               <InputBox
                 label="学号"
-                value={id}
+                value={studentNo}
                 onChange={(v) => {
-                  setId(v);
+                  setStudentNo(v.replace(/\D/g, "").slice(0, 10));
                   setStatus({ kind: "idle" });
                 }}
-                placeholder="S000001"
+                placeholder="10 位数字，如 2024201578"
                 autoComplete="username"
+                inputMode="numeric"
+                maxLength={10}
               />
+              <div className="px-1 pb-2 text-[11px] leading-relaxed text-[#aaa]">
+                学号是唯一登录账号。收集学号仅用于注册登录、身份核验与账户管理，不会公开展示或向第三方泄露。
+              </div>
+              <InputBox
+                label="联系方式"
+                value={contact}
+                onChange={(v) => {
+                  setContact(v);
+                  setStatus({ kind: "idle" });
+                }}
+                placeholder="微信号或手机号"
+                autoComplete="tel"
+              />
+              <div className="px-1 pb-2 text-[11px] leading-relaxed text-[#aaa]">
+                联系方式默认隐藏，仅在对方同意「联系方式交换申请」后于该笔委托内展示。
+              </div>
               <InputBox
                 label="密码"
                 value={pwd}
@@ -231,7 +270,6 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
                 placeholder="再输入一次密码"
                 type={showPwd ? "text" : "password"}
                 autoComplete="new-password"
-                hint="至少 8 位，含字母与数字"
               />
             </>
           )}
@@ -255,7 +293,7 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
                 <span
                   className={`flex h-[20px] w-[20px] items-center justify-center rounded-[5px] border ${
                     agreed
-                      ? "border-[#e5483f] bg-[#e5483f]"
+                      ? "border-[#ae112a] bg-[#ae112a]"
                       : "border-[#d5d5d5] bg-white"
                   }`}
                 >
@@ -267,7 +305,7 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
                 <button
                   type="button"
                   onClick={() => setSheet("terms")}
-                  className="mx-0.5 inline-flex min-h-[40px] items-center align-middle text-[#e5483f]"
+                  className="mx-0.5 inline-flex min-h-[40px] items-center align-middle text-[#ae112a]"
                 >
                   《使用条款》
                 </button>
@@ -275,11 +313,11 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
                 <button
                   type="button"
                   onClick={() => setSheet("privacy")}
-                  className="mx-0.5 inline-flex min-h-[40px] items-center align-middle text-[#e5483f]"
+                  className="mx-0.5 inline-flex min-h-[40px] items-center align-middle text-[#ae112a]"
                 >
                   《隐私政策》
                 </button>
-                ，并知悉本平台为课程演示项目，报酬为模拟币。
+                ，并知悉本平台为校园互助服务，报酬以人民币计价，由双方线下诚信结算。
               </div>
             </div>
           )}
@@ -288,9 +326,9 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
             <div
               className={`mt-3 flex items-start gap-2 rounded-[10px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
                 status.kind === "error"
-                  ? "bg-[#fff1ef] text-[#d93632]"
+                  ? "bg-[#f9eaed] text-[#8f0e23]"
                   : status.kind === "ok"
-                    ? "bg-[#eaf7f1] text-[#20a66a]"
+                    ? "bg-[#eaf7f1] text-[#269b68]"
                     : "bg-[#f6f6f6] text-[#777]"
               }`}
             >
@@ -310,39 +348,8 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
           </button>
         </form>
 
-        {/* 演示账号 */}
-        <div className="mt-8">
-          <div className="text-[12px] text-[#aaa]">演示账号（点击自动填充）</div>
-          <div className="mt-2 space-y-2">
-            {DEMO_ACCOUNTS.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => {
-                  setTab("login");
-                  setId(a.id);
-                  setPwd(a.pwd);
-                  setStatus({ kind: "idle" });
-                }}
-                className="flex w-full items-center gap-3 rounded-[10px] border border-[#eee] bg-white px-3 py-2.5 text-left"
-              >
-                <span
-                  className={`m-tag ${a.role === "管理员" ? "m-tag-red" : "m-tag-gray"} !px-2 !py-0.5`}
-                >
-                  {a.role}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium">{a.name}</span>
-                  <span className="block text-[11.5px] text-[#aaa]">{a.id}</span>
-                </span>
-                <span className="text-[11.5px] text-[#bbb]">{a.pwd}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="mt-6 rounded-[10px] bg-[#f6f6f6] px-3 py-2.5 text-[11.5px] leading-relaxed text-[#999]">
-          密码经 PBKDF2-SHA256（120000 次迭代）加盐存储，格式与后端数据库一致，平台不保存明文。
+          密码经 PBKDF2-SHA256（310000 次迭代）加盐存储，格式与后端数据库一致，平台不保存明文。
         </div>
 
         <div className="mt-6 pb-8 text-center">
@@ -367,6 +374,57 @@ export default function MobileAuth({ mode = "login" }: { mode?: "login" | "regis
         onClose={() => setSheet(null)}
         doc={PRIVACY}
       />
+
+      {/* 忘记密码 —— 管理员联系方式 */}
+      {forgotOpen && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+          onClick={() => setForgotOpen(false)}
+        >
+          <div
+            className="w-full max-w-[340px] rounded-[14px] bg-white p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-[16px] font-semibold text-[#242424]">忘记密码？</div>
+              <button
+                type="button"
+                onClick={() => setForgotOpen(false)}
+                aria-label="关闭"
+                className="-mr-1 -mt-1 flex h-8 w-8 items-center justify-center text-[16px] text-[#999]"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#777]">
+              密码无法在页面自助找回，请联系平台管理员核对身份后重置。
+            </p>
+
+            <div className="mt-4 rounded-[10px] bg-[#f8f8f8] px-3 py-3">
+              <div className="text-[11px] text-[#aaa]">平台管理员 · {SUPPORT_NAME}</div>
+              <div className="mt-1 block break-all text-[13px] text-[#ae112a]">
+                {SUPPORT_EMAIL}
+              </div>
+            </div>
+
+            <p className="mt-3 text-[11.5px] leading-relaxed text-[#999]">
+              来信请注明你的学号与注册时填写的联系方式，方便核实身份。
+            </p>
+
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (await copyText(SUPPORT_EMAIL)) setForgotCopied(true);
+                }}
+                className="m-btn m-btn-red min-w-[170px] !text-[13px]"
+              >
+                {forgotCopied ? "已复制" : "复制邮箱"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -378,6 +436,8 @@ function InputBox({
   placeholder,
   type = "text",
   autoComplete,
+  inputMode,
+  maxLength,
   hint,
   suffix,
 }: {
@@ -387,6 +447,8 @@ function InputBox({
   placeholder?: string;
   type?: string;
   autoComplete?: string;
+  inputMode?: "text" | "numeric" | "tel" | "email";
+  maxLength?: number;
   hint?: string;
   suffix?: React.ReactNode;
 }) {
@@ -399,6 +461,8 @@ function InputBox({
         placeholder={placeholder}
         type={type}
         autoComplete={autoComplete}
+        inputMode={inputMode}
+        maxLength={maxLength}
         className="m-input min-h-[26px] flex-1"
       />
       {suffix}

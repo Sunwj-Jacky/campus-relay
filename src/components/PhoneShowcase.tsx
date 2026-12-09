@@ -246,7 +246,7 @@ function DetailScreen() {
 
       <div className="shrink-0 border-t border-line p-3">
         <div className="bg-ink py-3 text-center font-sans text-[13px] text-paper">
-          接下这一单
+          接下这一单（锁定给你）
         </div>
       </div>
     </motion.div>
@@ -271,7 +271,7 @@ function AcceptedScreen() {
 
       <div className="flex-1 px-4 py-4">
         <div className="font-display text-[18px]">接力清单</div>
-        <div className="mt-1 font-mono-ui text-[9px] text-ink-3">今天 2 单 · 合计 ¥30</div>
+        <div className="mt-1 font-mono-ui text-[9px] text-ink-3">今天 2 单 · 累计接单报酬 ¥30</div>
 
         <div className="mt-4 space-y-3">
           {[

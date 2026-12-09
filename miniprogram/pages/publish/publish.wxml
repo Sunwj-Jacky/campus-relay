@@ -1,0 +1,596 @@
+<!-- 发布委托（与 Web 端 /mobile/publish 一致：4 步） -->
+<view class="m-shell">
+  <!-- 顶栏 -->
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="pb-back" bindtap="onBack" hover-class="pb-back-hover">
+        <image class="pb-back-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">{{cfg.flowTitle}}</view>
+    </view>
+    </view>
+  </view>
+
+  <!-- 步骤条 -->
+  <view class="m-steps">
+    <view class="m-step {{step >= 0 ? 'on' : ''}}" data-step="0" bindtap="onStepTap">
+      <view class="m-step-bar"></view>
+      <view class="m-step-name">{{step > 0 ? '✓ 地点' : '01 地点'}}</view>
+    </view>
+    <view class="m-step {{step >= 1 ? 'on' : ''}}" data-step="1" bindtap="onStepTap">
+      <view class="m-step-bar"></view>
+      <view class="m-step-name">{{step > 1 ? '✓ ' + itemStepName : '02 ' + itemStepName}}</view>
+    </view>
+    <view class="m-step {{step >= 2 ? 'on' : ''}}" data-step="2" bindtap="onStepTap">
+      <view class="m-step-bar"></view>
+      <view class="m-step-name">{{step > 2 ? '✓ 时间' : '03 时间'}}</view>
+    </view>
+    <view class="m-step {{step >= 3 ? 'on' : ''}}" data-step="3" bindtap="onStepTap">
+      <view class="m-step-bar"></view>
+      <view class="m-step-name">{{step > 3 ? '✓ 报酬' : '04 报酬'}}</view>
+    </view>
+  </view>
+
+  <view class="m-body-plain pb-body">
+    <!-- ============ 步骤 0：地点 ============ -->
+    <block wx:if="{{step === 0}}">
+      <!-- 取件地点 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">{{cfg.pickupLabel}}</text></view></view>
+        <view class="m-search pb-loc-search">
+          <image class="pb-search-icon" src="/images/icons/search-gray.png" mode="widthFix" />
+          <input
+            class="pb-search-input"
+            value="{{pickupQuery}}"
+            placeholder="搜索地点或别名，如：图书馆 / 711 / 理科"
+            placeholder-class="m-placeholder"
+            bindinput="onPickupSearch"
+          />
+        </view>
+        <scroll-view class="pb-loc-list" scroll-y="{{true}}">
+          <view
+            wx:for="{{pickupResults}}"
+            wx:key="id"
+            class="pb-loc-item"
+            hover-class="pb-loc-item-hover"
+            data-id="{{item.id}}"
+            bindtap="onPickupLocPick"
+          >
+            <view class="pb-loc-item-main">
+              <view class="pb-loc-name">{{item.name}}</view>
+              <view class="pb-loc-type">{{item.type}}</view>
+            </view>
+            <text wx:if="{{item.alias}}" class="pb-loc-alias">{{item.alias}}</text>
+          </view>
+          <view wx:if="{{pickupResults.length === 0}}" class="pb-loc-empty">没有匹配的地点，试试换个关键词</view>
+        </scroll-view>
+
+        <!-- 已选地点 -->
+        <view wx:if="{{pickupId}}" class="pb-loc-picked">
+          <view class="pb-loc-picked-main">
+            <view class="pb-loc-name">{{pickupName}}</view>
+            <view class="pb-loc-type">{{pickupMeta}}</view>
+          </view>
+          <text class="pb-loc-reset" bindtap="onResetPickup">重选</text>
+        </view>
+
+        <!-- 详细地址 -->
+        <view class="m-field pb-field">
+          <text class="m-label">详细地址</text>
+          <input
+            class="m-input"
+            placeholder="楼层、房间号、门牌号、具体交接位置"
+            placeholder-class="m-placeholder"
+            value="{{pickupDetail}}"
+            data-field="pickupDetail"
+            bindinput="onInput"
+          />
+          <view class="pb-helper">{{pickupHelper}}</view>
+        </view>
+      </view>
+
+      <!-- 送达地点 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">{{cfg.deliveryLabel}}</text></view></view>
+        <view class="m-search pb-loc-search">
+          <image class="pb-search-icon" src="/images/icons/search-gray.png" mode="widthFix" />
+          <input
+            class="pb-search-input"
+            value="{{deliveryQuery}}"
+            placeholder="搜索地点或别名，如：图书馆 / 711 / 理科"
+            placeholder-class="m-placeholder"
+            bindinput="onDeliverySearch"
+          />
+        </view>
+        <scroll-view class="pb-loc-list" scroll-y="{{true}}">
+          <view
+            wx:for="{{deliveryResults}}"
+            wx:key="id"
+            class="pb-loc-item"
+            hover-class="pb-loc-item-hover"
+            data-id="{{item.id}}"
+            bindtap="onDeliveryLocPick"
+          >
+            <view class="pb-loc-item-main">
+              <view class="pb-loc-name">{{item.name}}</view>
+              <view class="pb-loc-type">{{item.type}}</view>
+            </view>
+            <text wx:if="{{item.alias}}" class="pb-loc-alias">{{item.alias}}</text>
+          </view>
+          <view wx:if="{{deliveryResults.length === 0}}" class="pb-loc-empty">没有匹配的地点，试试换个关键词</view>
+        </scroll-view>
+
+        <view wx:if="{{deliveryId}}" class="pb-loc-picked">
+          <view class="pb-loc-picked-main">
+            <view class="pb-loc-name">{{deliveryName}}</view>
+            <view class="pb-loc-type">{{deliveryMeta}}</view>
+          </view>
+          <text class="pb-loc-reset" bindtap="onResetDelivery">重选</text>
+        </view>
+
+        <view class="m-field pb-field">
+          <text class="m-label">详细地址</text>
+          <input
+            class="m-input"
+            placeholder="楼层、房间号、门牌号、具体交接位置"
+            placeholder-class="m-placeholder"
+            value="{{deliveryDetail}}"
+            data-field="deliveryDetail"
+            bindinput="onInput"
+          />
+          <view class="pb-helper">{{deliveryHelper}}</view>
+        </view>
+      </view>
+
+      <!-- 首页带入提示 -->
+      <view wx:if="{{prefilledFromHome}}" class="m-section">
+        <view class="m-field">
+          <view class="pb-info pb-prefilled">已带入首页选择的取件 / 送达地点，只需补充详细地址即可。</view>
+        </view>
+      </view>
+
+      <!-- 说明 -->
+      <view class="m-section">
+        <view class="m-field">
+          <view class="pb-info">请先选择校内地点，再补写具体位置（如楼层、房间号、门牌、交接点）。</view>
+          <view class="pb-info">详细地址只对本次接单的接单人可见，用于线下交接。</view>
+        </view>
+      </view>
+
+      <!-- 帮办类型 + 需求描述 -->
+      <block wx:if="{{service === 'errand'}}">
+        <view class="m-section">
+          <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">帮办类型</text></view></view>
+          <view class="m-field">
+            <view class="pb-chip-row">
+              <view
+                wx:for="{{errandTypes}}"
+                wx:key="*this"
+                class="m-chip {{errandType === item ? 'on' : ''}}"
+                data-value="{{item}}"
+                bindtap="onErrandTypeTap"
+              >{{item}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="m-section">
+          <view class="m-field">
+            <text class="m-label">需求描述</text>
+            <textarea
+              class="m-textarea pb-textarea"
+              placeholder="需要帮什么忙？如：在食堂代买一份麻辣烫，送到明德楼 302"
+              placeholder-class="m-placeholder"
+              value="{{errandDesc}}"
+              bindinput="onInput"
+              data-field="errandDesc"
+            />
+          </view>
+        </view>
+      </block>
+
+      <!-- 路线预览 -->
+      <view wx:if="{{pickupId && deliveryId}}" class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">路线预览</text></view></view>
+        <view class="pb-map">
+          <campus-map pickup-id="{{pickupId}}" delivery-id="{{deliveryId}}" show-route="{{true}}" compact="{{true}}" />
+        </view>
+      </view>
+
+      <view wx:if="{{locError}}" class="pb-error">{{locError}}</view>
+    </block>
+
+    <!-- ============ 步骤 1：物品 / 需求 ============ -->
+    <block wx:elif="{{step === 1}}">
+      <!-- 外层循环用 wx:for-index="itemIndex" 固定名字，
+           否则内层 wx:for 里的 index 会覆盖它，
+           data-index 传出去的就会变成「内层分类的下标」，
+           点分类 / 标签时就会改到别的物品上。 -->
+      <view wx:for="{{items}}" wx:key="id" wx:for-index="itemIndex" class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">{{service === 'errand' ? '帮办事项' : '物品'}} {{itemIndex + 1}}</text></view>
+          <text wx:if="{{items.length > 1}}" class="pb-remove" data-index="{{itemIndex}}" bindtap="onRemoveItem">移除</text>
+        </view>
+
+        <!-- 图片上传 -->
+        <view class="m-field">
+          <view class="pb-photo-row">
+            <view wx:for="{{item.photos}}" wx:key="url" wx:for-item="ph" wx:for-index="pi" class="pb-photo-cell">
+              <image class="pb-photo-img" src="{{ph.url}}" mode="aspectFill" />
+              <text class="pb-photo-del" data-index="{{itemIndex}}" data-pindex="{{pi}}" bindtap="onRemovePhoto">✕</text>
+            </view>
+            <view wx:if="{{item.photos.length < 3}}" class="pb-photo-add" bindtap="onAddPhoto" data-index="{{itemIndex}}">
+              <image class="pb-photo-add-icon" src="/images/icons/camera.png" mode="widthFix" />
+              <text class="pb-photo-add-text">上传</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 物品名称 -->
+        <view class="m-input-box">
+          <text class="m-label pb-label-fixed">物品名称</text>
+          <input
+            class="m-input"
+            placeholder="{{service === 'errand' ? '如：代买一份麻辣烫' : '如：线性代数教材'}}"
+            placeholder-class="m-placeholder"
+            value="{{item.name}}"
+            data-index="{{itemIndex}}"
+            data-field="name"
+            bindinput="onItemInput"
+          />
+        </view>
+
+        <!-- 物品分类 -->
+        <view class="m-field">
+          <text class="m-label">物品分类</text>
+          <view class="pb-chip-row">
+            <view
+              wx:for="{{itemCategories}}"
+              wx:key="*this"
+              wx:for-item="c"
+              class="m-chip {{item.category === c ? 'on' : ''}}"
+              data-index="{{itemIndex}}"
+              data-value="{{c}}"
+              bindtap="onItemCategoryTap"
+            >{{c}}</view>
+          </view>
+        </view>
+
+        <!-- 提示标签 -->
+        <view class="m-field">
+          <text class="m-label">提示标签</text>
+          <view class="pb-chip-row">
+            <view
+              wx:for="{{itemTags}}"
+              wx:key="*this"
+              wx:for-item="tg"
+              class="m-chip {{item.tags.indexOf(tg) >= 0 ? 'on' : ''}}"
+              data-index="{{itemIndex}}"
+              data-value="{{tg}}"
+              bindtap="onItemTagTap"
+            >{{tg}}</view>
+          </view>
+        </view>
+
+        <!-- 详细描述 -->
+        <view class="m-field">
+          <text class="m-label">详细描述</text>
+          <textarea
+            class="m-textarea pb-textarea"
+            placeholder="{{service === 'errand' ? '具体要求、注意事项、时间点等' : '注意事项、位置、颜色尺码等'}}"
+            placeholder-class="m-placeholder"
+            value="{{item.desc}}"
+            data-index="{{index}}"
+            data-field="desc"
+            bindinput="onItemInput"
+          />
+        </view>
+      </view>
+
+      <view class="m-section">
+        <view class="m-field">
+          <view class="m-btn m-btn-red-soft m-btn-block pb-add-item" bindtap="onAddItem">再加一件{{service === 'errand' ? '帮办事项' : '物品'}}</view>
+        </view>
+      </view>
+
+      <!-- 委托标题 -->
+      <view class="m-section">
+        <view class="m-field">
+          <text class="m-label">委托标题</text>
+          <input
+            class="m-input"
+            placeholder="例如：帮我在食堂取一份外卖"
+            placeholder-class="m-placeholder"
+            value="{{title}}"
+            data-field="title"
+            bindinput="onInput"
+          />
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ 步骤 2：时间 ============ -->
+    <block wx:elif="{{step === 2}}">
+      <view class="m-section">
+        <view class="m-input-box">
+          <text class="m-label pb-label-fixed">开始时间</text>
+          <input
+            class="m-input pb-time-input"
+            placeholder="2026-12-05 13:00"
+            placeholder-class="m-placeholder"
+            value="{{startAtText}}"
+            data-field="startAt"
+            bindinput="onTimeInput"
+          />
+        </view>
+        <view class="m-input-box">
+          <text class="m-label pb-label-fixed">截止时间</text>
+          <input
+            class="m-input pb-time-input"
+            placeholder="2026-12-05 18:00"
+            placeholder-class="m-placeholder"
+            value="{{deadlineText}}"
+            data-field="deadline"
+            bindinput="onTimeInput"
+          />
+        </view>
+      </view>
+
+      <!-- 日期条 -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">轮盘选择时间</text></view>
+          <text class="sub">可点日期，也可直接拨时 / 分</text>
+        </view>
+        <scroll-view class="pb-date-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+          <view class="pb-date-row">
+            <view
+              wx:for="{{dates}}"
+              wx:key="value"
+              class="pb-date {{item.active ? 'on' : ''}}"
+              data-value="{{item.value}}"
+              bindtap="onDateTap"
+            >
+              <view class="pb-date-label">{{item.label}}</view>
+              <view class="pb-date-week">{{item.week}}</view>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- 开始时间轮盘（时 / 分 两列，中间红色选中线） -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">开始时间</text></view>
+          <text class="sub">{{startAtText}}</text>
+        </view>
+        <view class="pb-wheel-wrap">
+          <scroll-view class="pb-wheel" scroll-y="{{true}}" scroll-top="{{startHourTop}}"
+                       bindscroll="onStartHourScroll">
+            <view class="pb-wheel-pad"></view>
+            <view
+              wx:for="{{hours}}"
+              wx:key="*this"
+              wx:for-item="h"
+              id="startHour{{h}}"
+              class="pb-wheel-item {{startHour === h ? 'on' : ''}}"
+              data-value="{{h}}"
+              bindtap="onStartHourTap"
+            >{{h}} 时</view>
+            <view class="pb-wheel-pad"></view>
+          </scroll-view>
+          <view class="pb-wheel-colon">:</view>
+          <scroll-view class="pb-wheel" scroll-y="{{true}}" scroll-top="{{startMinTop}}"
+                       bindscroll="onStartMinScroll">
+            <view class="pb-wheel-pad"></view>
+            <view
+              wx:for="{{minutes}}"
+              wx:key="*this"
+              wx:for-item="mi"
+              id="startMin{{mi}}"
+              class="pb-wheel-item {{startMinute === mi ? 'on' : ''}}"
+              data-value="{{mi}}"
+              bindtap="onStartMinTap"
+            >{{mi}} 分</view>
+            <view class="pb-wheel-pad"></view>
+          </scroll-view>
+          <!-- 红色选中线：横穿两列，明确指出当前选中的那一格 -->
+          <view class="pb-wheel-marker"></view>
+        </view>
+      </view>
+
+      <!-- 截止时间轮盘 -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">截止时间</text></view>
+          <text class="sub">{{deadlineText}}</text>
+        </view>
+        <view class="pb-wheel-wrap">
+          <scroll-view class="pb-wheel" scroll-y="{{true}}" scroll-top="{{endHourTop}}"
+                       bindscroll="onEndHourScroll">
+            <view class="pb-wheel-pad"></view>
+            <view
+              wx:for="{{hours}}"
+              wx:key="*this"
+              wx:for-item="h"
+              id="endHour{{h}}"
+              class="pb-wheel-item {{endHour === h ? 'on' : ''}}"
+              data-value="{{h}}"
+              bindtap="onEndHourTap"
+            >{{h}} 时</view>
+            <view class="pb-wheel-pad"></view>
+          </scroll-view>
+          <view class="pb-wheel-colon">:</view>
+          <scroll-view class="pb-wheel" scroll-y="{{true}}" scroll-top="{{endMinTop}}"
+                       bindscroll="onEndMinScroll">
+            <view class="pb-wheel-pad"></view>
+            <view
+              wx:for="{{minutes}}"
+              wx:key="*this"
+              wx:for-item="mi"
+              id="endMin{{mi}}"
+              class="pb-wheel-item {{endMinute === mi ? 'on' : ''}}"
+              data-value="{{mi}}"
+              bindtap="onEndMinTap"
+            >{{mi}} 分</view>
+            <view class="pb-wheel-pad"></view>
+          </scroll-view>
+          <view class="pb-wheel-marker"></view>
+        </view>
+      </view>
+
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">时间窗口</text></view></view>
+        <view class="m-field">
+          <view class="pb-timeline">
+            <view class="pb-tl-item">
+              <view class="pb-tl-dot red"></view>
+              <text class="pb-tl-label">可取 {{startAtText}}</text>
+            </view>
+            <view class="pb-tl-bar"></view>
+            <view class="pb-tl-item">
+              <view class="pb-tl-dot green"></view>
+              <text class="pb-tl-label">送达 {{deadlineText}}</text>
+            </view>
+          </view>
+          <view class="pb-helper">{{windowText}}{{windowOk ? ' · 足够代理者安排一次往返' : ''}}</view>
+        </view>
+      </view>
+
+      <view class="m-section">
+        <view class="m-field">
+          <view class="pb-warn">到截止时间仍未确认取物的委托会自动结束。已确认取物的订单可以继续送达和确认收货。自动超时不会扣信誉分。</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ 步骤 3：报酬 ============ -->
+    <block wx:else>
+      <view class="m-section pb-reward-card">
+        <view class="pb-reward-label">当前报酬</view>
+        <view class="pb-reward-num"><text class="pb-reward-sym">¥</text>{{reward}}</view>
+        <view class="pb-reward-note">由双方自行结算，平台不代收</view>
+      </view>
+
+      <view class="m-section">
+        <view class="m-field">
+          <text class="m-label">自定义金额</text>
+          <view class="pb-custom-row">
+            <text class="pb-custom-sym">¥</text>
+            <input
+              class="pb-custom-input"
+              type="number"
+              value="{{rewardInput}}"
+              bindinput="onRewardInput"
+            />
+            <text class="pb-custom-limit">上限 {{maxReward}}</text>
+          </view>
+        </view>
+        <view class="m-field">
+          <text class="m-label">快速选择</text>
+          <view class="pb-chip-row">
+            <view
+              wx:for="{{rewardPresets}}"
+              wx:key="*this"
+              class="m-chip {{reward === item ? 'on' : ''}}"
+              data-value="{{item}}"
+              bindtap="onRewardTap"
+            >¥{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">报酬追加记录</text></view></view>
+        <view class="m-row">
+          <view class="m-row-main">
+            <view class="m-row-title">初始设定</view>
+            <view class="m-row-sub">刚刚</view>
+          </view>
+          <text class="m-row-extra">¥{{reward}}</text>
+        </view>
+        <view class="m-field">
+          <view class="pb-helper">有人接单之前可以继续追加；接单之后金额锁定，不能再改。</view>
+        </view>
+      </view>
+
+      <!-- 委托单预览 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">委托单</text></view></view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">单号</view></view>
+          <text class="m-row-extra">{{code}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">{{cfg.pickupLabel}}</view></view>
+          <text class="m-row-extra">{{pickupId ? pickupName : '尚未选择'}}</text>
+        </view>
+        <view wx:if="{{pickupDetail}}" class="m-row">
+          <view class="m-row-main"><view class="m-row-title">取件详细地址</view></view>
+          <text class="m-row-extra">{{pickupDetail}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">{{cfg.deliveryLabel}}</view></view>
+          <text class="m-row-extra">{{deliveryId ? deliveryName : '尚未选择'}}</text>
+        </view>
+        <view wx:if="{{deliveryDetail}}" class="m-row">
+          <view class="m-row-main"><view class="m-row-title">送达详细地址</view></view>
+          <text class="m-row-extra">{{deliveryDetail}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">{{service === 'errand' ? '帮办事项' : '物品'}}</view></view>
+          <text class="m-row-extra">共 {{items.length}} 条</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">可取</view></view>
+          <text class="m-row-extra">{{startAtText}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">截止送达</view></view>
+          <text class="m-row-extra">{{deadlineText}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">初始报酬</view></view>
+          <text class="m-row-extra">¥{{reward}}</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">追加报酬</view></view>
+          <text class="m-row-extra">¥0</text>
+        </view>
+        <view class="m-row">
+          <view class="m-row-main"><view class="m-row-title">接单后累计接单报酬</view></view>
+          <text class="m-row-extra pb-red">¥{{reward}}</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view wx:if="{{!submitted}}" class="m-actionbar">
+    <view class="m-actionbar-in">
+      <button wx:if="{{step > 0}}" class="m-btn m-btn-ghost pb-prev" bindtap="onPrev">上一步</button>
+      <button wx:if="{{step < 3}}" class="m-btn m-btn-red pb-next" bindtap="onNext">下一步</button>
+      <button wx:else class="m-btn m-btn-red pb-next" bindtap="onSubmit" disabled="{{submitting}}">
+        {{submitting ? '发布中…' : cfg.actionLabel + ' · ¥' + reward}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 发布成功 -->
+  <view wx:if="{{submitted}}" class="pub-success">
+    <view class="pub-success-icon">
+      <image class="pub-success-img" src="/images/icons/check-white.png" mode="widthFix" />
+    </view>
+    <view class="pub-success-title">委托已发布</view>
+    <view class="pub-success-body">报酬 ¥{{reward}} 已记录。</view>
+    <view class="pub-success-sub">附近的接单人会收到通知，接单后双方线下诚信交接，双方确认完成即计入其累计接单报酬。</view>
+    <view class="pub-success-btns">
+      <button class="m-btn m-btn-red m-btn-block" bindtap="onGoHall">去委托大厅看看</button>
+      <button class="m-btn m-btn-ghost m-btn-block" bindtap="onPublishAgain">再发一单</button>
+    </view>
+  </view>
+
+  <privacy-gate show="{{showPrivacy}}" bind:agree="onPrivacyAgree" bind:reject="onPrivacyReject" />
+</view>

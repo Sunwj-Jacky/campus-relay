@@ -1,0 +1,546 @@
+/* 发布委托（与 Web 端 /mobile/publish 排版一致） */
+
+/* 底部有固定操作栏（上一步 / 下一步），内容要留出高度，
+   否则最后一张卡片会被按钮盖住、点不到 */
+.pb-body {
+  padding-bottom: calc(86px + var(--m-safe-b));
+}
+
+/* 顶栏返回 */
+.pb-back {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -3px 0;
+  opacity: 0.9;
+}
+
+.pb-back-hover {
+  opacity: 0.6;
+}
+
+.pb-back-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* 步骤条名称 */
+.m-step-name {
+  font-size: 11.5px;
+}
+
+/* ---------- 地点搜索 ---------- */
+
+.pb-loc-search {
+  margin: 12px 14px 0;
+}
+
+.pb-search-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.pb-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--m-text);
+}
+
+.pb-loc-list {
+  margin-top: 8px;
+  max-height: 200px;
+  border-top: 1px solid var(--m-line);
+}
+
+.pb-loc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.pb-loc-item-hover {
+  background: #fafafa;
+}
+
+.pb-loc-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pb-loc-name {
+  font-size: 14px;
+  color: var(--m-text);
+}
+
+.pb-loc-type {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.pb-loc-alias {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.pb-loc-empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 12px;
+  color: #aaa;
+}
+
+/* 已选地点 */
+.pb-loc-picked {
+  margin: 10px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--m-red);
+  border-radius: 10px;
+  background: var(--m-red-softer);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pb-loc-picked-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pb-loc-reset {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--m-red);
+}
+
+/* 详细地址 */
+.pb-field {
+  border-top: 1px solid var(--m-line);
+}
+
+.pb-helper {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--m-text-3);
+}
+
+.pb-label-fixed {
+  margin: 0;
+  flex-shrink: 0;
+  width: 76px;
+}
+
+/* 说明 */
+.pb-info {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #555;
+}
+
+.pb-info + .pb-info {
+  margin-top: 6px;
+}
+
+.pb-prefilled {
+  color: var(--m-success);
+}
+
+/* 错误提示 */
+.pb-error {
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--m-danger-soft);
+  color: var(--m-danger);
+  font-size: 12.5px;
+}
+
+/* chips 行 */
+.pb-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 文本域 */
+.pb-textarea {
+  border-top: none;
+  padding: 0;
+  min-height: 84px;
+  width: 100%;
+}
+
+/* 时间输入框：等宽字体，和轮盘读起来一致 */
+.pb-time-input {
+  font-family: monospace;
+  font-size: 14.5px;
+}
+
+/* 地图 */
+.pb-map {
+  padding: 12px 14px;
+}
+
+/* ---------- 物品步骤 ---------- */
+
+.pb-remove {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--m-red);
+}
+
+.pb-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pb-photo-cell {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.pb-photo-img {
+  width: 100%;
+  height: 100%;
+}
+
+.pb-photo-del {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.pb-photo-add {
+  width: 84px;
+  height: 84px;
+  border: 1px dashed #ddd;
+  border-radius: 10px;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.pb-photo-add-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.pb-photo-add-text {
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.pb-add-item {
+  min-height: 42px;
+  font-size: 13.5px;
+}
+
+/* ---------- 时间步骤 ---------- */
+
+.pb-date-scroll {
+  width: 100%;
+}
+
+.pb-date-row {
+  display: inline-flex;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.pb-date {
+  flex-shrink: 0;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.pb-date.on {
+  border-color: var(--m-red);
+  background: var(--m-red);
+}
+
+.pb-date-label {
+  font-size: 12.5px;
+  color: #777;
+}
+
+.pb-date.on .pb-date-label {
+  color: #fff;
+}
+
+.pb-date-week {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #aaa;
+}
+
+.pb-date.on .pb-date-week {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 时间轮盘 —— 和网页端 MobileTimeWheel 一致：
+   上下滚动的两列（时 / 分），中间一条红色横线标出当前选中的那一格。
+   每格固定高度 40px，滚动时按格吸附，停位就是整数格，不会卡在两格中间。 */
+.pb-wheel-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px 14px;
+}
+
+.pb-wheel {
+  width: 96px;
+  height: 200px;
+  overflow-y: auto;
+  /* 隐藏滚动条，靠中间的红线提示位置 */
+  scrollbar-width: none;
+}
+
+.pb-wheel::-webkit-scrollbar {
+  display: none;
+}
+
+/* 上下留白，让第一格 / 最后一格也能停到中间红线处 */
+.pb-wheel-pad {
+  height: 80px;
+}
+
+.pb-wheel-item {
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #cccccc;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.pb-wheel-item.on {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+  font-weight: 600;
+}
+
+.pb-wheel-colon {
+  flex-shrink: 0;
+  padding-top: 80px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #bbb;
+}
+
+/* 红色选中区：横穿两列，明确当前选中的是哪一格。
+   位置计算：wrap 上内边距 8px + 轮盘高度 200px / 2
+            - 单元格高度 40px / 2 = 88px。
+   之前写成 108px，比实际选中格低了 20px，所以会错位。 */
+.pb-wheel-marker {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 88px;
+  height: 40px;
+  border-top: 1px solid rgba(174, 17, 42, 0.35);
+  border-bottom: 1px solid rgba(174, 17, 42, 0.35);
+  background: rgba(174, 17, 42, 0.05);
+  pointer-events: none;
+  border-radius: 6px;
+}
+
+/* 时间线 */
+.pb-timeline {
+  padding: 4px 0;
+}
+
+.pb-tl-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pb-tl-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pb-tl-dot.red {
+  background: var(--m-red);
+}
+
+.pb-tl-dot.green {
+  background: var(--m-success);
+}
+
+.pb-tl-label {
+  font-size: 13px;
+  color: var(--m-text);
+}
+
+.pb-tl-bar {
+  width: 1px;
+  height: 14px;
+  margin: 2px 0 2px 3.5px;
+  background: var(--m-line);
+}
+
+.pb-warn {
+  border-radius: 8px;
+  background: var(--m-warning-soft);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #8a5a12;
+}
+
+/* ---------- 报酬步骤 ---------- */
+
+.pb-reward-card {
+  text-align: center;
+  padding: 20px 14px;
+}
+
+.pb-reward-label {
+  font-size: 13px;
+  color: var(--m-text-2);
+}
+
+.pb-reward-num {
+  margin-top: 6px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--m-red);
+}
+
+.pb-reward-sym {
+  font-size: 20px;
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.pb-reward-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--m-text-3);
+}
+
+.pb-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pb-custom-sym {
+  font-size: 15px;
+  color: var(--m-text);
+}
+
+.pb-custom-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 15px;
+  color: var(--m-text);
+}
+
+.pb-custom-limit {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--m-text-3);
+}
+
+.pb-red {
+  color: var(--m-red);
+  font-weight: 600;
+}
+
+/* ---------- 底部操作栏 ---------- */
+
+.pb-prev {
+  flex: 1;
+}
+
+.pb-next {
+  flex: 1;
+}
+
+/* ---------- 发布成功 ---------- */
+
+.pub-success {
+  padding: 60px 24px 40px;
+  text-align: center;
+  background: var(--m-page);
+}
+
+.pub-success-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--m-success);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pub-success-img {
+  width: 28px;
+  height: 28px;
+}
+
+.pub-success-title {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+.pub-success-body {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--m-text-2);
+}
+
+.pub-success-sub {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--m-text-3);
+}
+
+.pub-success-btns {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

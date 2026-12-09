@@ -15,7 +15,8 @@ import {
 } from "@/lib/campus";
 import { decideAppeal, useLiveOps } from "@/lib/live-ops";
 import { useSession } from "@/lib/auth";
-import { APPEAL_STATUS_TEXT } from "@/lib/constants";
+import { APPEAL_STATUS_TEXT, TX_TYPE_TEXT } from "@/lib/constants";
+import { CreditAdmin } from "@/components/CreditAdmin";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
 
@@ -30,6 +31,15 @@ const STATUS_TONE: Record<string, "brick" | "forest" | "mustard" | "lilac" | "de
   PENDING_COMPENSATION: "lilac",
 };
 
+/** 申诉筛选用的中文标签（管理台顶部切换条） */
+const APPEAL_FILTER_LABEL: Record<string, string> = {
+  ALL: "全部",
+  PENDING: "待处理",
+  APPROVED: "申诉成立",
+  REJECTED: "申诉不成立",
+  PENDING_COMPENSATION: "需补充材料",
+};
+
 export function AdminConsole() {
   const { user } = useSession();
   /* 按当前登录的管理员账号取本人信息 */
@@ -40,6 +50,7 @@ export function AdminConsole() {
   );
   const [sel, setSel] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
 
   /* 数据库快照 + 用户新提交的申诉（按创建时间倒序，新的在最前） */
   const allAppeals = useMemo(() => {
@@ -88,19 +99,21 @@ export function AdminConsole() {
   const txById = useMemo(() => new Map(TRANSACTIONS.map((t) => [t.id, t])), []);
 
   const apply = (
-    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION",
+    status: "APPROVED" | "REJECTED" | "PENDING_COMPENSATION" | "REPLIED",
     resolution: string,
   ) => {
     if (!current) return;
     decideAppeal(current.id, status, resolution, admin?.username ?? "admin");
     setNotice(
-      `已记录处理结论：${
-        status === "APPROVED"
-          ? "申诉成立，恢复被扣信誉分"
-          : status === "REJECTED"
-            ? "申诉不成立，维持原判定"
-            : "成立但补偿待余额可用时执行"
-      }`,
+      status === "REPLIED"
+        ? "回复已发送给申诉人"
+        : `已记录处理结论：${
+            status === "APPROVED"
+              ? "申诉成立，恢复被扣信誉分"
+              : status === "REJECTED"
+                ? "申诉不成立，维持原判定"
+                : "成立但补偿待条件满足时执行"
+          }`,
     );
   };
 
@@ -137,7 +150,7 @@ export function AdminConsole() {
                 filter === k ? "text-ink" : "text-ink-3 hover:text-ink"
               }`}
             >
-              {k === "ALL" ? "全部" : k === "PENDING_COMPENSATION" ? "待补偿" : k}
+              {APPEAL_FILTER_LABEL[k] ?? k}
               {filter === k && (
                 <motion.span
                   layoutId="admin-underline"
@@ -238,7 +251,9 @@ export function AdminConsole() {
                         Target Transaction 关联交易
                       </span>
                       <p className="mt-2 font-mono-ui text-[11.5px]">
-                        #{current.targetTransactionId} · {txById.get(current.targetTransactionId)!.type} ·{" "}
+                        #{current.targetTransactionId} ·{" "}
+                        {TX_TYPE_TEXT[txById.get(current.targetTransactionId)!.type] ??
+                          txById.get(current.targetTransactionId)!.type} ·{" "}
                         {txById.get(current.targetTransactionId)!.desc}
                       </p>
                     </div>
@@ -253,40 +268,61 @@ export function AdminConsole() {
                     </div>
                   )}
 
-                  <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
+                  <div className="mt-6 border-t border-line pt-5">
                     {notice && (
-                      <span className="w-full border border-forest/35 bg-forest/8 px-3.5 py-2.5 font-sans text-[12.5px] text-forest">
+                      <span className="mb-4 block border border-forest/35 bg-forest/8 px-3.5 py-2.5 font-sans text-[12.5px] text-forest">
                         {notice}
                       </span>
                     )}
-                    <RelayButton
-                      variant="solid"
-                      className="px-5 py-2.5 text-[13px]"
-                      onClick={() =>
-                        apply(
-                          "APPROVED",
-                          "申诉成立：恢复被扣信誉分，补偿通过账本记录（APPEAL_ADJUSTMENT）。",
-                        )
-                      }
-                    >
-                      批准并补偿
-                    </RelayButton>
-                    <RelayButton
-                      variant="outline"
-                      className="px-5 py-2.5 text-[13px]"
-                      onClick={() => apply("REJECTED", "申诉不成立：维持原判定，申诉结束。")}
-                    >
-                      驳回申诉
-                    </RelayButton>
-                    <RelayButton
-                      variant="ghost"
-                      className="px-5 py-2.5 text-[13px]"
-                      onClick={() =>
-                        apply("PENDING_COMPENSATION", "申诉成立，补偿待余额可用时执行。")
-                      }
-                    >
-                      标记待补偿
-                    </RelayButton>
+
+                    {/* 管理员直接写一句话回复 —— 不再只有通过 / 驳回两个按钮 */}
+                    <div className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-ink-3">
+                      回复申诉人
+                    </div>
+                    <textarea
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      rows={3}
+                      placeholder="写一句话回复申诉人，例如：经核实本次交接记录完整，维持原判定。"
+                      className="mt-3 w-full border border-ink/20 bg-paper px-3 py-2.5 font-sans text-[13px] leading-relaxed outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
+                    />
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <RelayButton
+                        variant="solid"
+                        className="px-5 py-2.5 text-[13px]"
+                        onClick={() => {
+                          if (!reply.trim()) {
+                            setNotice("请先写下回复内容");
+                            return;
+                          }
+                          apply("REPLIED", reply.trim());
+                          setReply("");
+                        }}
+                      >
+                        发送回复
+                      </RelayButton>
+                      <RelayButton
+                        variant="outline"
+                        className="px-5 py-2.5 text-[13px]"
+                        onClick={() =>
+                          apply(
+                            "APPROVED",
+                            "申诉成立：恢复被扣信誉分。",
+                          )
+                        }
+                      >
+                        批准并恢复信誉分
+                      </RelayButton>
+                      <RelayButton
+                        variant="ghost"
+                        className="px-5 py-2.5 text-[13px]"
+                        onClick={() =>
+                          apply("REJECTED", "申诉不成立：维持原判定，申诉结束。")
+                        }
+                      >
+                        驳回申诉
+                      </RelayButton>
+                    </div>
                   </div>
                 </motion.div>
               )}
@@ -297,10 +333,17 @@ export function AdminConsole() {
         {/* 全库概览 */}
         <Reveal>
           <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            <OverviewCard title="Task 委托" count={TASKS.length} note="17 张表的核心业务表" />
-            <OverviewCard title="Student 学生" count={STUDENTS.length} note="含余额 / 冻结 / 信誉" />
-            <OverviewCard title="Transaction 交易" count={TRANSACTIONS.length} note="FREEZE / SETTLEMENT / REFUND" />
-            <OverviewCard title="Appeal 申诉" count={APPEALS.length} note="信用分与资金申诉" />
+            <OverviewCard title="委托" count={TASKS.length} note="全部委托记录" />
+            <OverviewCard title="用户" count={STUDENTS.length} note="含累计接单报酬与信誉分" />
+            <OverviewCard title="报酬记录" count={TRANSACTIONS.length} note="注册 / 完成结算 / 退回" />
+            <OverviewCard title="申诉" count={APPEALS.length} note="含管理员回复与信誉调整" />
+          </div>
+        </Reveal>
+
+        {/* 信誉分管理 */}
+        <Reveal>
+          <div className="mt-6">
+            <CreditAdmin operatorId={admin?.studentId ?? admin?.username ?? "admin"} />
           </div>
         </Reveal>
       </div>

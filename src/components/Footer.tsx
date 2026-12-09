@@ -50,12 +50,12 @@ export function Footer() {
               <span className="font-display text-[16px]">校园接力</span>
             </div>
             <p className="mt-4 max-w-[24rem] text-[12.5px] leading-[1.9] text-ink-3">
-              中国人民大学中关村校区校园物品代领对接平台。数据库系统概论课程项目。
+              面向中国人民大学校园用户的独立互助服务平台，提供物品代取、代买及其他互助委托的发布与接单对接服务。
             </p>
             <div className="mt-5 flex flex-wrap gap-1.5">
-              <Tag>数据库系统概论</Tag>
-              <Tag tone="brick">3NF · BCNF</Tag>
-              <Tag tone="forest">17 张关系表</Tag>
+              <Tag>校园互助</Tag>
+              <Tag tone="brick">代取 · 代买</Tag>
+              <Tag tone="forest">线下诚信交接</Tag>
             </div>
           </div>
 

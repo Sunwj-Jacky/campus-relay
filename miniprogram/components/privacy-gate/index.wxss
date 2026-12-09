@@ -1,0 +1,99 @@
+.pg-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: rgba(20, 16, 16, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.pg-panel {
+  width: 100%;
+  max-width: 340px;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  /* 面板本身不需要安全区适配 */
+}
+
+.pg-title {
+  padding: 20px 20px 4px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #242424;
+}
+
+.pg-body {
+  padding: 10px 20px 4px;
+}
+
+.pg-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.pg-dot {
+  color: #ae112a;
+  font-size: 13px;
+  line-height: 1.75;
+  flex-shrink: 0;
+}
+
+.pg-text {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #666666;
+}
+
+.pg-actions {
+  display: flex;
+  gap: 10px;
+  padding: 14px 20px 20px;
+}
+
+.pg-btn {
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 44px;
+  border: none;
+}
+
+.pg-btn::after {
+  border: none;
+}
+
+.pg-btn-red {
+  background: #ae112a;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.pg-btn-ghost {
+  background: #f6f6f6;
+  color: #666666;
+}
+
+.pg-hover {
+  opacity: 0.82;
+}
+
+.pg-foot {
+  padding: 0 20px 18px;
+  text-align: center;
+}
+
+.pg-link {
+  font-size: 12px;
+  color: #ae112a;
+}

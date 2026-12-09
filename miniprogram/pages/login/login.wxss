@@ -1,0 +1,614 @@
+/* 登录 / 注册 —— 与 Web 端 /mobile/login 一致 */
+
+.lg-shell {
+  justify-content: flex-start;
+  background: #f6f6f6;
+}
+
+/* ---------- 品牌 ---------- */
+
+.lg-brand {
+  padding: 24px 24px 6px;
+  text-align: center;
+}
+
+.lg-brand-name {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--m-text);
+}
+
+.lg-brand-sub {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--m-text-3);
+}
+
+/* ---------- 登录 / 注册 切换（下划线式） ---------- */
+
+.lg-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--m-line);
+  margin-top: 22px;
+  padding: 0 16px;
+}
+
+.lg-tab {
+  flex: 1;
+  position: relative;
+  text-align: center;
+  min-height: 40px;
+  line-height: 40px;
+  padding-bottom: 10px;
+  font-size: 15px;
+  color: var(--m-text-3);
+  transition: color 0.2s;
+}
+
+.lg-tab.on {
+  color: var(--m-red);
+  font-weight: 600;
+}
+
+/* 选中下划线 */
+.lg-tab.on::after {
+  content: "";
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--m-red);
+}
+
+/* ---------- 表单 ---------- */
+
+.lg-form {
+  padding: 0 16px 24px;
+}
+
+.lg-label {
+  width: 68px;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--m-text-2);
+}
+
+.lg-hint {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+/* 微信快捷填充提示 */
+.lg-wechat-hint {
+  margin: 10px 16px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--m-success-soft);
+  color: var(--m-success);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* 学号 / 联系方式的隐私说明 —— 收集目的与使用范围 */
+.lg-privacy-hint {
+  /* 上方留出间距，不要贴着上一个输入框 */
+  margin: 8px 0 12px 68px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--m-text-3);
+}
+
+/* 账号标识（系统自动分配，只读展示） */
+.lg-code {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--m-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-eye {
+  flex-shrink: 0;
+  width: 44px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--m-text-3);
+  padding: 8px 0;
+}
+
+/* 输入框容器（白底卡片式） */
+.lg-form .m-input-box {
+  background: var(--m-surface);
+  border-top: 1px solid var(--m-line);
+  border-radius: 0;
+}
+
+.lg-form .m-input-box:first-of-type {
+  border-top: none;
+}
+
+/* ---------- 条款同意 ---------- */
+
+.lg-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.lg-check {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lg-check-hover {
+  opacity: 0.6;
+}
+
+.lg-check-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid #d5d5d5;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lg-check-box.on {
+  border-color: var(--m-red);
+  background: var(--m-red);
+}
+
+.lg-check-tick {
+  font-size: 13px;
+  color: #fff;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.lg-agree-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--m-text-3);
+}
+
+.lg-agree-link {
+  color: var(--m-red);
+}
+
+/* ---------- 提示 ---------- */
+
+.lg-error {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--m-r-sm);
+  background: var(--m-danger-soft);
+  color: var(--m-danger);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* ---------- 按钮 ---------- */
+
+/* 「登录 / 注册并进入」与「微信一键登录」之间留出呼吸感，
+   也不要离上面的条款勾选框太近。
+   注意：必须用 button.m-btn.xxx 提高权重，否则会被
+   app.wxss 里的 button.m-btn { margin: 0 } 覆盖掉。 */
+button.m-btn.lg-submit {
+  margin-top: 20px;
+}
+
+button.m-btn.lg-wx {
+  margin-top: 14px;
+  background: #07c160;
+  color: #fff;
+  font-weight: 600;
+}
+
+button.m-btn.m-btn-wx {
+  background: #07c160;
+  color: #fff;
+  border: none;
+}
+
+button.m-btn.m-btn-wx.m-btn-press {
+  background: #06ad56;
+}
+
+.lg-tip {
+  padding: 18px 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lg-tip text {
+  font-size: 11.5px;
+  color: var(--m-text-3);
+  line-height: 1.7;
+}
+
+/* ---------- 条款弹层 ---------- */
+
+.lg-sheet-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+}
+
+.lg-sheet {
+  width: 100%;
+  max-height: 86vh;
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lg-sheet-handle {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+}
+
+.lg-sheet-handle::after {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: #e0e0e0;
+}
+
+.lg-sheet-hd {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px 12px;
+}
+
+.lg-sheet-hd-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.lg-sheet-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+.lg-sheet-updated {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.lg-sheet-close {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #f2f2f2;
+  color: #888;
+  font-size: 14px;
+}
+
+.lg-sheet-body {
+  flex: 1;
+  min-height: 0;
+  max-height: 60vh;
+  padding: 0 20px 20px;
+}
+
+.lg-sheet-sub {
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--m-text-3);
+  margin-bottom: 20px;
+}
+
+.lg-sheet-bullet {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.lg-sheet-dot {
+  margin-top: 7px;
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--m-red);
+}
+
+.lg-sheet-bullet-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--m-text-2);
+}
+
+.lg-sheet-section {
+  margin-bottom: 24px;
+}
+
+.lg-sheet-section-hd {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.lg-sheet-section-num {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--m-red);
+}
+
+.lg-sheet-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+.lg-sheet-p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--m-text-2);
+}
+
+.lg-sheet-h {
+  margin-top: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--m-text-3);
+}
+
+.lg-sheet-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff8f6;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #a06055;
+}
+
+.lg-sheet-list {
+  margin-top: 8px;
+}
+
+.lg-sheet-li {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.lg-sheet-li-dot {
+  margin-top: 7px;
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #d0d0d0;
+}
+
+.lg-sheet-li-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--m-text-2);
+}
+
+.lg-sheet-flow {
+  margin-top: 8px;
+}
+
+.lg-sheet-step {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.lg-sheet-step-num {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: var(--m-red-soft);
+  color: var(--m-red);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 17px;
+}
+
+.lg-sheet-step-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--m-text-2);
+}
+
+.lg-sheet-table {
+  margin-top: 10px;
+  border-top: 1px solid var(--m-line);
+}
+
+.lg-sheet-tr {
+  display: flex;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.lg-sheet-tr.head {
+  background: #fafafa;
+}
+
+.lg-sheet-th,
+.lg-sheet-td {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--m-text-2);
+  border-bottom: 1px solid #f2f2f2;
+}
+
+.lg-sheet-th {
+  color: var(--m-text-3);
+  font-weight: 500;
+  background: #fafafa;
+}
+
+.lg-sheet-ft {
+  flex-shrink: 0;
+  border-top: 1px solid var(--m-line);
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+}
+
+/* 条款弹层底部按钮：占满内容宽度并水平居中 */
+.lg-sheet-ft button.m-btn {
+  display: flex;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: center;
+  text-align: center;
+}
+
+/* ---------- 忘记密码 ---------- */
+
+.lg-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 20px 4px 0;
+}
+
+.lg-forgot-link {
+  font-size: 12px;
+  color: var(--m-red);
+  padding: 4px 0;
+}
+
+.lg-forgot-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 300;
+  padding: 24px;
+  background: rgba(20, 16, 16, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lg-forgot-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 50px rgba(20, 16, 16, 0.2);
+}
+
+.lg-forgot-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lg-forgot-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #242424;
+}
+
+.lg-forgot-close {
+  flex-shrink: 0;
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 1;
+  color: #999;
+}
+
+.lg-forgot-text {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #666;
+}
+
+.lg-forgot-box {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8f8f8;
+}
+
+.lg-forgot-label {
+  font-size: 11.5px;
+  color: #999;
+}
+
+.lg-forgot-mail {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--m-red);
+  word-break: break-all;
+}
+
+.lg-forgot-tip {
+  margin-top: 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #999;
+}
+
+.lg-forgot-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.lg-forgot-btn {
+  min-width: 170px;
+  min-height: 42px;
+  font-size: 14px;
+}

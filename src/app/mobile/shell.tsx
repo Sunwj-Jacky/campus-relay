@@ -2,11 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IHome, IMapPin, IAdd, IMessage, IUser, IBack, ICheck, IChevron } from "./icons";
+import {
+  IHome,
+  IMapPin,
+  IOrderList,
+  IUser,
+  IBack,
+  ICheck,
+  IChevron,
+} from "./icons";
 
 /* ============================================================
-   手机端外壳 —— 底部五 Tab
-   首页 / 接单 / 发布(中间凸起) / 消息 / 我的
+   手机端外壳 —— 底部四 Tab（微信小程序式）
+   发任务 / 接任务 / 订单 / 我的
+   消息不再占底部一栏，从首页顶部铃铛与订单详情进入。
    ============================================================ */
 
 export const TABS: readonly {
@@ -14,12 +23,10 @@ export const TABS: readonly {
   label: string;
   href: string;
   icon: (p: { className?: string; size?: number }) => React.ReactElement;
-  fab?: boolean;
 }[] = [
-  { key: "home", label: "首页", href: "/mobile", icon: IHome },
-  { key: "hall", label: "接单", href: "/mobile/hall", icon: IMapPin },
-  { key: "publish", label: "发布", href: "/mobile/publish", icon: IAdd, fab: true },
-  { key: "messages", label: "消息", href: "/mobile/messages", icon: IMessage },
+  { key: "home", label: "发任务", href: "/mobile", icon: IHome },
+  { key: "hall", label: "接任务", href: "/mobile/hall", icon: IMapPin },
+  { key: "orders", label: "订单", href: "/mobile/orders", icon: IOrderList },
   { key: "mine", label: "我的", href: "/mobile/mine", icon: IUser },
 ];
 
@@ -31,7 +38,10 @@ export function useHideTabBar(): boolean {
     pathname.startsWith("/mobile/register") ||
     pathname.startsWith("/mobile/order/") ||
     pathname.startsWith("/mobile/appeal") ||
-    pathname.startsWith("/mobile/settings")
+    pathname.startsWith("/mobile/settings") ||
+    pathname.startsWith("/mobile/publish") ||
+    pathname.startsWith("/mobile/messages") ||
+    pathname.startsWith("/mobile/rules")
   );
 }
 
@@ -40,6 +50,9 @@ export function MobileTabBar() {
 
   const isActive = (href: string, key: string) => {
     if (key === "home") return pathname === "/mobile" || pathname === "/mobile/";
+    /* 每个页面只允许点亮一个 Tab：
+       /mobile/mine/published 与 /mobile/mine/accepted 属于「我的」下的子页，
+       不能再让「订单」同时高亮（过去两个 Tab 会一起亮，颜色和页面对不上）。 */
     return pathname === href || pathname.startsWith(href + "/");
   };
 
@@ -49,17 +62,6 @@ export function MobileTabBar() {
         {TABS.map((t) => {
           const active = isActive(t.href, t.key);
           const Icon = t.icon;
-
-          if (t.fab) {
-            return (
-              <Link key={t.key} href={t.href} className="m-tab m-tab-fab" aria-label="发布委托">
-                <span className="m-tab-fab-btn">
-                  <Icon size={26} />
-                </span>
-                <span className="mt-[30px]">{t.label}</span>
-              </Link>
-            );
-          }
 
           return (
             <Link
@@ -79,7 +81,7 @@ export function MobileTabBar() {
 }
 
 /* ============================================================
-   顶部栏 —— 白底或品牌红底
+   顶部栏 —— 白底（小程序次级页）
    ============================================================ */
 
 export function MobileTopBar({
@@ -96,7 +98,7 @@ export function MobileTopBar({
   onBack?: () => void;
 }) {
   return (
-    <header className={`m-topbar ${tone === "light" ? "!bg-white !text-[#252525] border-b border-[#eee]" : ""}`}>
+    <header className={`m-topbar ${tone === "red" ? "!bg-[#ae112a] !text-white !border-0" : ""}`}>
       <div className="m-topbar-in">
         {back && (
           <button type="button" onClick={onBack} className="m-icon-btn" aria-label="返回">
@@ -204,7 +206,7 @@ export function MCheck({ on }: { on: boolean }) {
   return (
     <span
       className={`inline-flex h-[20px] w-[20px] flex-shrink-0 items-center justify-center rounded-full ${
-        on ? "bg-[#20a66a] text-white" : "bg-[#e8e8e8] text-transparent"
+        on ? "bg-[#269b68] text-white" : "bg-[#e8e8e8] text-transparent"
       }`}
     >
       <ICheck size={13} />

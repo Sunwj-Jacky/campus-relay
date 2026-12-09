@@ -1,0 +1,49 @@
+.tb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* 高于页面内容（含 canvas 地图），但低于各类弹层（120 / 150 / 200） */
+  z-index: 110;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid #eeeeee;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tb-in {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  height: 56px;
+}
+
+.tb-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.tb-item-hover {
+  opacity: 0.7;
+}
+
+.tb-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.tb-text {
+  font-size: 10.5px;
+  line-height: 1;
+  color: #999999;
+}
+
+.tb-text.on {
+  color: #ae112a;
+  font-weight: 500;
+}

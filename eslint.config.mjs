@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 视觉自检用的临时脚本（CommonJS，不参与产品构建）
+    "scripts/_fix-*.cjs",
+    "scripts/check-*.cjs",
+    "scripts/measure-*.cjs",
+    "scripts/shot*.cjs",
+    "scripts/split-ref.cjs",
   ]),
 ]);
 

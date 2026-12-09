@@ -44,6 +44,17 @@ next-env.d.ts
 # 运行时日志
 server.log
 *.log
+.next-start.err
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 数据备份
+*.orig
+
+# 微信开发者工具的个人编译配置
+project.private.config.json
 
 # 开发期审计快照（临时产物）
 .audit/
@@ -64,3 +75,13 @@ _convert_osm.py
 _fetch2.py
 _fetch_osm.py
 _verify_align.py
+
+# 视觉自检产物（截图与临时校验脚本）
+# 注意：check-mp-* / check-wxml-* / shot-mp-preview 等是 package.json 里引用的
+# 正式校验脚本，不能忽略；只忽略下划线开头的临时脚本。
+/shots/
+/scripts/_fix-*.cjs
+/scripts/measure-*.cjs
+/scripts/split-ref.cjs
+/scripts/_*.cjs
+/scripts/_*.json

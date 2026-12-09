@@ -8,16 +8,35 @@ import {
   ACCEPTANCES,
   getLocation,
   getStudent,
+  getPublicProfile,
   getReview,
   END_TYPE_LABEL,
-  STATUS_LABEL,
+  orderStateOf,
+  orderStateMobileTone,
+  ORDER_STATE_LABEL,
+  isPastDeadline,
+  parseStamp,
   type RelayTask,
 } from "@/lib/campus";
 import { useSession } from "@/lib/auth";
-import { acceptTask, uploadEvidence, confirmDelivery, useLiveOps } from "@/lib/live-ops";
+import { useCurrentAccount } from "@/lib/use-current-account";
+import {
+  acceptTask,
+  releaseAcceptor,
+  withdrawAcceptance,
+  cancelTask,
+  uploadEvidence,
+  confirmDelivery,
+  useLiveOps,
+} from "@/lib/live-ops";
 import { useSafeBack } from "@/lib/nav-helpers";
+import { useNow, useNowTick } from "@/lib/use-now";
 import { AppealComposer } from "@/components/AppealComposer";
+import { ReviewComposer } from "@/components/ReviewComposer";
 import { RewardTopUp } from "@/components/RewardTopUp";
+import { ContactExchange, ContactRequestInbox } from "@/components/ContactExchange";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { EvidenceUploader, isRealPhoto } from "@/components/EvidenceUploader";
 import { MSection } from "../../shell";
 import { IBack, ICheck, ICamera, IClock, IHome } from "../../icons";
 
@@ -39,55 +58,181 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
   const router = useRouter();
   const goBack = useSafeBack("/mobile/hall");
   const { user } = useSession();
-  const { acceptanceOf, topUpOf } = useLiveOps();
+  const account = useCurrentAccount();
+  const { currentAcceptanceOf, topUpOf, effectiveEndTypeOf, reviewOf } = useLiveOps();
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  /* 正在上传的凭证阶段 —— 展开对应的上传面板 */
+  const [uploadStage, setUploadStage] = useState<"PICKUP" | "DELIVERY" | null>(null);
+  const now = useNow();
+  /* 秒级时钟：到「可取时间」时按钮自动解锁，无需手动刷新 */
+  const nowTick = useNowTick(1000);
 
   const pickup = getLocation(task.pickupId);
   const delivery = getLocation(task.deliveryId);
+  /* 当前接单记录 —— 已被发布人释放的单不再算有接单人 */
+  const acc = currentAcceptanceOf(task.id);
+  /* 数据库快照里的接单（用于查评价） */
   const dbAcc = ACCEPTANCES.find((a) => a.taskId === task.id);
-  const liveAcc = acceptanceOf(task.id);
-  const acc = liveAcc ?? dbAcc;
+  /* 有效结束类型 —— 合并数据库快照与系统判定出的超时结论 */
+  const endType = acc ? effectiveEndTypeOf(task.id, acc.endType ?? "") : "";
+  /* 已经结束的接单（完成 / 撤回 / 超时）不再锁定这一单 */
+  const activeAcc = endType ? null : acc;
   const realStep = acc ? stepOf(acc as (typeof ACCEPTANCES)[number]) : 0;
   const publisher = getStudent(task.publisherId);
-  const review = acc ? getReview(acc.id) : undefined;
+  /* 评价 —— 只有发布人评价接单人 */
+  const review = reviewOf(task.id);
+  const dbReview = dbAcc ? getReview(dbAcc.id) : undefined;
 
-  /* 委托人追加的报酬 */
+  /* 参与业务的用户主码（管理员用自己关联的用户账户） */
+  const myId = account?.studentId ?? null;
+
+  /* 发布人追加的报酬 */
   const topUp = topUpOf(task.id);
   const totalReward = task.reward + (topUp?.total ?? 0);
-  const isPublisher = !!user && user.id === task.publisherId;
+  const isPublisher = !!myId && myId === task.publisherId;
+  const isAcceptor = !!myId && !!activeAcc && activeAcc.acceptorId === myId;
+
+  /* 是否已过截止时间 */
+  const expired = isPastDeadline(task, now);
+
+  /* 订单展示状态（叠加超时判定） */
+  const state = orderStateOf(task, {
+    accepted: !!acc && !endType,
+    endedType: endType,
+    pickedUp: !!acc?.pickedUpAt,
+    now,
+  });
+
+  /* ---------- 确认取物的时间窗 ----------
+     接单人可以提前接单，但「确认取物」必须等到可取时间；
+     到截止时间仍未取物 → 不能再点；已经取物的单不受截止时间影响。 */
+  const pickedUp = !!acc?.pickedUpAt;
+  const pickupOpenAt = parseStamp(task.availableFrom);
+  const pickupCloseAt = parseStamp(task.deadline);
+  const pickupOpenText = task.availableFrom ? task.availableFrom.slice(11, 16) : "";
+  const tooEarly =
+    !!nowTick && !!pickupOpenAt && nowTick.getTime() < pickupOpenAt.getTime();
+  const tooLate =
+    !!nowTick &&
+    !!pickupCloseAt &&
+    nowTick.getTime() >= pickupCloseAt.getTime();
+  const canPickup = !!nowTick && !pickedUp && !tooEarly && !tooLate;
+  const pickupHint = pickedUp
+    ? ""
+    : tooEarly
+      ? `${pickupOpenText || "可取时间"} 后可确认取物`
+      : tooLate
+        ? "已超过截止时间，无法再确认取物"
+        : "";
+  const canDeliver = pickedUp;
 
   /* ---------- 操作 ---------- */
 
   const onAccept = () => {
-    if (!user) {
+    if (!user || !myId) {
       setNotice({ kind: "err", text: "请先登录后再接单" });
       return;
     }
-    if (user.id === task.publisherId) {
+    if (myId === task.publisherId) {
       setNotice({ kind: "err", text: "不能接自己发布的委托" });
       return;
     }
-    const res = acceptTask(task.id, user.id);
+    /* 单接单锁定 —— 只看还没结束的接单 */
+    if (activeAcc && activeAcc.acceptorId !== myId) {
+      setNotice({ kind: "err", text: "这一单已被他人接走，不能重复接单" });
+      return;
+    }
+    const res = acceptTask(task.id, myId);
     setNotice(
       res.ok
-        ? { kind: "ok", text: "接单成功，报酬已从委托人余额转入冻结" }
+        ? { kind: "ok", text: "接单成功，这一单已经锁定给你" }
         : { kind: "err", text: res.error },
     );
   };
 
-  const onEvidence = (stage: "PICKUP" | "DELIVERY") => {
-    const res = uploadEvidence(task.id, stage);
+  /* 发布人取消接单人的接单 */
+  const onRelease = () => {
+    if (!myId) {
+      setNotice({ kind: "err", text: "请先登录" });
+      return;
+    }
+    const res = releaseAcceptor(task.id, myId);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已取消该接单人的接单，这一单重新变成未接单" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 接单人主动退出接单 */
+  const onWithdraw = () => {
+    if (!myId) {
+      setNotice({ kind: "err", text: "请先登录" });
+      return;
+    }
+    const res = withdrawAcceptance(task.id, myId);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已退出接单，这一单重新变成未接单，信誉分 −5" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 发布人取消委托（接单后取消） */
+  const onCancelTask = () => {
+    if (!myId) {
+      setNotice({ kind: "err", text: "请先登录" });
+      return;
+    }
+    const res = cancelTask(task.id, myId);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已取消该委托，接单结束，信誉分 −5" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 上传凭证（真实图片） */
+  const onEvidence = (stage: "PICKUP" | "DELIVERY", photo?: { dataUrl: string; name: string }) => {
+    /* 时间窗校验：未到可取时间 / 已过截止时间不能确认取物；未取物不能确认送达 */
+    if (stage === "PICKUP" && !canPickup) {
+      setNotice({ kind: "err", text: pickupHint || "现在还不能确认取物" });
+      return;
+    }
+    if (stage === "DELIVERY" && !canDeliver) {
+      setNotice({ kind: "err", text: "请先确认取物，再上传送达凭证" });
+      return;
+    }
+    const res = uploadEvidence(task.id, stage, photo);
     setNotice(
       res.ok
         ? { kind: "ok", text: stage === "PICKUP" ? "取物凭证已上传" : "送达凭证已上传" }
         : { kind: "err", text: res.error },
     );
+    if (res.ok) setUploadStage(null);
   };
 
+  /* 接单人确认送达 */
   const onConfirm = () => {
+    if (!canDeliver) {
+      setNotice({ kind: "err", text: "请先确认取物，再确认送达" });
+      return;
+    }
     const res = confirmDelivery(task.id, "acceptor");
     setNotice(
-      res.ok ? { kind: "ok", text: "已确认交付，等待委托人确认" } : { kind: "err", text: res.error },
+      res.ok
+        ? { kind: "ok", text: "已确认送达，等待发布人确认收款" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 发布人确认收到（收款确认） */
+  const onConfirmReceived = () => {
+    const res = confirmDelivery(task.id, "publisher");
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已确认收到，接单人的收益与信誉分已更新" }
+        : { kind: "err", text: res.error },
     );
   };
 
@@ -109,18 +254,18 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
         {
           label: FLOW[5],
           detail: acc.publisherConfirmedAt
-            ? `${acc.publisherConfirmedAt} · 委托人已确认`
+            ? `${acc.publisherConfirmedAt} · 发布人已确认收款`
             : acc.acceptorConfirmedAt
-              ? `${acc.acceptorConfirmedAt} · 代理人已确认`
-              : "等待委托人确认",
+              ? `${acc.acceptorConfirmedAt} · 接单人已确认送达`
+              : "等待发布人确认收款",
         },
       ]
     : FLOW.map((f) => ({ label: f, detail: "等待接单" }));
 
   return (
     <div className="m-shell">
-      {/* 顶部栏 */}
-      <header className="m-topbar !bg-white !text-[#252525] border-b border-[#eee]">
+      {/* 顶部栏 —— 白底，返回键始终可用 */}
+      <header className="m-topbar">
         <div className="m-topbar-in">
           <button
             type="button"
@@ -131,6 +276,10 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
             <IBack />
           </button>
           <div className="m-topbar-title">订单详情</div>
+          {/* 消息铃铛 —— 带未读角标 */}
+          <div className="ml-auto">
+            <NotificationCenter mini bellClassName="h-9 w-9 text-[#242424]" />
+          </div>
           {/* 始终可用的「回首页」入口：
               直接访问链接时 history 里没有上一页，返回键会失效，
               所以额外提供首页图标按钮。 */}
@@ -145,50 +294,139 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[520px]">
-        {/* 标题块 */}
-        <div className="bg-white px-4 pb-4 pt-3">
+      {/* ============ 顶部：报酬 + 状态（外卖式层级） ============ */}
+      <div className="m-hero">
+        <div className="mx-auto max-w-[520px] px-4 pb-6 pt-3">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] text-[#aaa]">{task.code}</span>
-            <span
-              className={`m-tag ${
-                task.status === "OPEN"
-                  ? "m-tag-red"
-                  : task.status === "COMPLETED"
-                    ? "m-tag-green"
-                    : "m-tag-orange"
-              }`}
-            >
-              {STATUS_LABEL[task.status]}
-            </span>
+            <span className="font-mono text-[11px] text-white/70">{task.code}</span>
+            <span className="m-tag !bg-white/20 !text-white">{ORDER_STATE_LABEL[state]}</span>
+            {expired && state !== "COMPLETED" && (
+              <span className="m-tag !bg-white/20 !text-white">已过截止时间</span>
+            )}
           </div>
-          <h1 className="mt-1.5 text-[17px] font-semibold leading-snug">{task.title}</h1>
 
-          <div className="mt-3 flex items-end justify-between">
+          <h1 className="mt-2 text-[18px] font-semibold leading-snug text-white">{task.title}</h1>
+
+          <div className="mt-3 flex items-end justify-between gap-3">
             <div>
-              <div className="text-[11.5px] text-[#aaa]">委托报酬</div>
-              <div className="m-task-price mt-0.5 !text-[26px]">
-                <small>¥</small>
-                {totalReward}
+              <div className="text-[11.5px] text-white/70">委托报酬</div>
+              <div className="mt-0.5 flex items-baseline leading-none text-white">
+                <span className="text-[17px] font-semibold">¥</span>
+                <span className="text-[32px] font-bold">{totalReward}</span>
               </div>
-              <div className="mt-0.5 text-[11px] text-[#aaa]">
-                {topUp && topUp.total > 0 ? `模拟币 · 含追加 ¥${topUp.total}` : "模拟币"}
+              <div className="mt-1 text-[11px] text-white/65">
+                {topUp && topUp.total > 0 ? `¥${topUp.total} 含追加` : "平台不代收"}
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[11.5px] text-[#aaa]">截止送达</div>
-              <div className="mt-1 text-[13px] text-[#555]">{task.deadline}</div>
+              <div className="text-[11.5px] text-white/70">截止送达</div>
+              <div className="mt-1 text-[13px] text-white">{task.deadline}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 底部固定操作栏会盖住内容，所以内容区留出足够的底部空间 */}
+      <div className="mx-auto max-w-[520px] pb-[136px]">
+        {/* 状态提示条 */}
+        {state === "TIMEOUT_UNACCEPTED" && (
+          <div className="m-section !mt-3 px-4 py-3">
+            <div className="text-[12.5px] font-medium text-[#ae112a]">超时未接单</div>
+            <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+              这一单已经超过截止时间且始终没有人接单，已自动结束。发布人可以重新发布。
+            </div>
+          </div>
+        )}
+        {state === "TIMEOUT_INCOMPLETE" && (
+          <div className="m-section !mt-3 px-4 py-3">
+            <div className="text-[12.5px] font-medium text-[#ae112a]">超时未完成</div>
+            <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+              接单人超过截止时间仍未完成交付，已按超时自动结束。
+            </div>
+          </div>
+        )}
+        {state === "EXPIRED_UNACCEPTED" && (
+          <div className="m-section !mt-3 px-4 py-3">
+            <div className="text-[12.5px] font-medium text-[#ae112a]">到期无人接单</div>
+            <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+              这一单到期时无人接单，已自动结束。若之前有人接单后又撤回或被撤销、之后无人再接，也同样归入此类。发布人可以重新发布。
+            </div>
+          </div>
+        )}
+        {state === "EXPIRED_NOT_PICKED_UP" && (
+          <div className="m-section !mt-3 px-4 py-3">
+            <div className="text-[12.5px] font-medium text-[#ae112a]">已接单，超时未取物</div>
+            <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+              接单人已在截止时间前接单，但超过截止时间仍未确认取物，委托已自动结束。
+            </div>
+          </div>
+        )}
+        {state === "EXPIRED_UNKNOWN" && (
+          <div className="m-section !mt-3 px-4 py-3">
+            <div className="text-[12.5px] font-medium text-[#ae112a]">超时结束</div>
+            <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+              这一单已超过截止时间并自动结束。
+            </div>
+          </div>
+        )}
+
+        {/* ============ 路线：取件 → 送达 ============ */}
+        <div className="m-section !mt-3">
+          <div className="px-4 py-3.5">
+            {/* 取件 */}
+            <div className="flex gap-3">
+              <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#242424] text-[11px] font-medium text-white">
+                取
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium">{pickup?.name ?? "—"}</div>
+                {pickup && (
+                  <div className="mt-0.5 text-[11.5px] text-[#aaa]">{pickup.type}</div>
+                )}
+                {task.pickupDetail && (
+                  <div className="mt-1 text-[12px] text-[#777]">{task.pickupDetail}</div>
+                )}
+              </div>
+            </div>
+
+            {/* 连接线 */}
+            <div className="ml-[10px] flex items-center gap-1.5 py-1.5 pl-0.5">
+              <span className="h-[22px] w-[2px] rounded-full bg-[#e5e5e5]" />
+              <span className="text-[11px] text-[#bbb]">一段校园路</span>
+            </div>
+
+            {/* 送达 */}
+            <div className="flex gap-3">
+              <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#ae112a] text-[11px] font-medium text-white">
+                送
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium">{delivery?.name ?? "—"}</div>
+                {delivery && (
+                  <div className="mt-0.5 text-[11.5px] text-[#aaa]">{delivery.type}</div>
+                )}
+                {task.deliveryDetail && (
+                  <div className="mt-1 text-[12px] text-[#777]">{task.deliveryDetail}</div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 地图 */}
-        <div className="m-section !mt-2">
-          <div className="h-[200px] w-full">
-            <CampusMap pickupId={task.pickupId} deliveryId={task.deliveryId} showRoute />
+        {/* 地图 —— 可双指缩放、单指拖动；手势不会带动页面上下滚动 */}
+        <div className="m-section !mt-3 !p-0">
+          <div className="aspect-[1000/700] w-full">
+            <CampusMap
+              pickupId={task.pickupId}
+              deliveryId={task.deliveryId}
+              showRoute
+              plain
+              touch
+              mini
+            />
           </div>
-          <div className="px-4 py-2.5 text-[11.5px] text-[#999]">
-            取 {pickup?.name} → 送 {delivery?.name}
+          <div className="px-4 py-2.5 text-[11px] leading-relaxed text-[#999]">
+            双指捏合可放大缩小，单指拖动可移动地图；地图上的操作不会影响页面上下翻动。
           </div>
         </div>
 
@@ -207,8 +445,8 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
                 </span>
                 <span className="mt-1 flex flex-wrap gap-1">
                   <span className="m-tag m-tag-gray">{it.category}</span>
-                  {it.tags.map((tg) => (
-                    <span key={tg} className="m-tag m-tag-red">
+                  {it.tags.map((tg, ti) => (
+                    <span key={`${tg}-${ti}`} className="m-tag m-tag-red">
                       {tg}
                     </span>
                   ))}
@@ -216,14 +454,6 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
               </span>
             </div>
           ))}
-        </MSection>
-
-        {/* 取送地址 */}
-        <MSection title="取送地址">
-          <div className="px-4 pb-3 pt-1">
-            <AddrRow badge="取" name={pickup?.name ?? "—"} meta={pickup} detail={task.pickupDetail} />
-            <AddrRow badge="送" name={delivery?.name ?? "—"} meta={delivery} detail={task.deliveryDetail} />
-          </div>
         </MSection>
 
         {/* 订单事件 */}
@@ -238,20 +468,20 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
                     <span
                       className={`mt-1 h-[10px] w-[10px] flex-shrink-0 rounded-full border-2 ${
                         done
-                          ? "border-[#20a66a] bg-[#20a66a]"
+                          ? "border-[#269b68] bg-[#269b68]"
                           : current
-                            ? "border-[#e5483f] bg-[#e5483f]"
+                            ? "border-[#ae112a] bg-[#ae112a]"
                             : "border-[#ddd] bg-white"
                       }`}
                     />
                     {i < timeline.length - 1 && (
-                      <span className={`w-[2px] flex-1 ${done ? "bg-[#20a66a]" : "bg-[#eee]"}`} />
+                      <span className={`w-[2px] flex-1 ${done ? "bg-[#269b68]" : "bg-[#eee]"}`} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1 pb-4">
                     <div
                       className={`text-[13.5px] font-medium ${
-                        done ? "text-[#252525]" : current ? "text-[#e5483f]" : "text-[#bbb]"
+                        done ? "text-[#242424]" : current ? "text-[#ae112a]" : "text-[#bbb]"
                       }`}
                     >
                       {t.label}
@@ -267,22 +497,30 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
         </MSection>
 
         {/* 交付凭证 */}
-        <MSection title="交付凭证">
+        <MSection title="交付凭证" extra={acc ? `${acc.evidence.length} 份` : undefined}>
           <div id="evidence" className="scroll-mt-20" />
           {acc && acc.evidence.length > 0 ? (
             <>
               {acc.evidence.map((e, i) => (
                 <div key={i} className="m-row !min-h-0">
-                  <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-full bg-[#eaf7f1] text-[#20a66a]">
-                    <ICheck size={15} />
-                  </span>
+                  {isRealPhoto(e.path) ? (
+                    // 用户上传的真实照片
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={e.path}
+                      alt={e.caption}
+                      className="h-[52px] w-[52px] flex-shrink-0 rounded-[8px] object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-full bg-[#eaf7f1] text-[#269b68]">
+                      <ICheck size={15} />
+                    </span>
+                  )}
                   <span className="m-row-main">
                     <span className="m-row-title block">
                       {e.stage === "PICKUP" ? "取物凭证" : "送达凭证"}
                     </span>
-                    <span className="m-row-sub block">
-                      {e.stage} · {e.path}
-                    </span>
+                    <span className="m-row-sub block">{e.caption}</span>
                   </span>
                   <ICamera size={18} className="flex-shrink-0 text-[#ccc]" />
                 </div>
@@ -306,6 +544,57 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
               </div>
             </div>
           )}
+
+          {/* 接单人的凭证上传入口 —— 拍照或从相册 / 电脑选择 */}
+          {isAcceptor && !acc?.endType && (
+            <div className="border-t border-[#eee] px-4 py-3.5">
+              <div className="text-[13px] font-medium text-[#242424]">上传凭证</div>
+              <div className="mt-1 text-[11.5px] leading-relaxed text-[#999]">
+                取物后拍一张，送达后再拍一张，双方都能看到。
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  disabled={!canPickup}
+                  onClick={() => {
+                    if (canPickup) setUploadStage(uploadStage === "PICKUP" ? null : "PICKUP");
+                  }}
+                  data-on={uploadStage === "PICKUP" ? "1" : "0"}
+                  className={`m-chip ${canPickup ? "" : "opacity-40"}`}
+                >
+                  取物凭证
+                </button>
+                <button
+                  type="button"
+                  disabled={!canDeliver}
+                  onClick={() => {
+                    if (canDeliver) setUploadStage(uploadStage === "DELIVERY" ? null : "DELIVERY");
+                  }}
+                  data-on={uploadStage === "DELIVERY" ? "1" : "0"}
+                  className={`m-chip ${canDeliver ? "" : "opacity-40"}`}
+                >
+                  送达凭证
+                </button>
+              </div>
+              {pickupHint && !pickedUp && (
+                <div className="mt-2 text-[11.5px] text-[#ae112a]">{pickupHint}</div>
+              )}
+              {!pickedUp && !pickupHint && (
+                <div className="mt-2 text-[11.5px] text-[#999]">请先确认取物，再上传送达凭证。</div>
+              )}
+
+              {uploadStage && (
+                <div className="mt-3">
+                  <EvidenceUploader
+                    variant="mobile"
+                    label={uploadStage === "PICKUP" ? "取物凭证" : "送达凭证"}
+                    onPick={(photo) => onEvidence(uploadStage, photo)}
+                    hint="手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。"
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </MSection>
 
         {/* 报酬记录 */}
@@ -313,40 +602,86 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
           <div className="px-4 py-1">
             <KV k="委托报酬" v={`¥${task.reward}`} strong />
             {topUp && topUp.total > 0 && (
-              <KV k="追加奖励 TOPUP" v={`+¥${topUp.total}`} />
+              <KV k="追加报酬 TOPUP" v={`+¥${topUp.total}`} />
             )}
-            <KV k="当前应付总额" v={`¥${totalReward}`} strong />
-            <KV k="委托人" v={`${publisher?.name ?? "—"}（${task.publisherId}）`} />
+            <KV k="报酬总额" v={`¥${totalReward}`} strong />
+            <KV k="发布人" v={`${publisher?.name ?? "—"}（${task.publisherId}）`} />
             {acc ? (
               <>
                 <KV
                   k="接单人"
-                  v={`${acc.acceptorId} · ${acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}`}
+                  v={`${acc.acceptorId} · ${endType ? END_TYPE_LABEL[endType] : "进行中"}`}
                 />
                 <KV
-                  k="结算状态"
+                  k="收益状态"
                   v={
-                    acc.endType === "COMPLETED" ? `¥${totalReward} 已结算` : `¥${totalReward} 冻结中`
+                    endType === "COMPLETED"
+                      ? `¥${totalReward} 已计入接单人累计接单报酬`
+                      : endType === "TIMEOUT"
+                        ? "超时未完成 —— 不计入接单人累计接单报酬"
+                        : acc.acceptorConfirmedAt
+                          ? "等待发布人确认收款"
+                          : `¥${totalReward} 进行中`
                   }
                 />
+                {/* 接单人的公开信息 —— 信誉分可见，联系方式隐藏 */}
+                {(() => {
+                  const p = getPublicProfile(acc.acceptorId);
+                  if (!p) return null;
+                  return (
+                    <div className="border-b border-[#f2f2f2] py-2.5">
+                      <div className="text-[12.5px] text-[#999]">接单人公开档案</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#555]">
+                        <span>{p.name}</span>
+                        <span className="text-[#aaa]">{p.id}</span>
+                        <span className="text-[#269b68]">信誉分 {p.score}</span>
+                        <span className="text-[#aaa]">完成 {p.completedCount} 单</span>
+                        <span className="text-[#aaa]">接单 {p.acceptedCount} 单</span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </>
             ) : (
-              <KV k="接单时锁定金额" v={`¥${totalReward}`} />
+              <KV k="接单后锁定的报酬" v={`¥${totalReward}`} />
             )}
           </div>
 
-          {review && (
+          <div className="border-t border-[#eee] px-4 py-2.5 text-[11.5px] leading-relaxed text-[#999]">
+            平台不代收报酬 —— 双方自行线下转账，平台只统计并展示接单人的累计接单报酬。
+          </div>
+
+          {/* 评价 —— 只有发布人可以评价接单人，评价联动信誉分 */}
+          {(review || isPublisher) && acc && (
             <div className="border-t border-[#eee] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className="m-tag m-tag-green">{review.rating === "GOOD" ? "好评" : review.rating === "BAD" ? "差评" : "中评"}</span>
-                <span className="text-[11.5px] text-[#aaa]">{review.createdAt}</span>
-              </div>
-              <div className="mt-2 text-[13px] leading-relaxed text-[#555]">{review.content}</div>
+              <ReviewComposer
+                variant="mobile"
+                task={task}
+                publisherId={task.publisherId}
+                myId={myId}
+                acceptorId={acc.acceptorId}
+                reviewed={!!review}
+                existing={
+                  review
+                    ? {
+                        rating: review.rating,
+                        content: review.content,
+                        createdAt: review.createdAt,
+                      }
+                    : dbReview
+                      ? {
+                          rating: dbReview.rating,
+                          content: dbReview.content,
+                          createdAt: dbReview.createdAt,
+                        }
+                      : null
+                }
+              />
             </div>
           )}
         </MSection>
 
-        {/* 委托人追加报酬 */}
+        {/* 发布人追加报酬 */}
         {isPublisher && (
           <div className="px-4 pt-3">
             <RewardTopUp
@@ -359,11 +694,42 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
           </div>
         )}
 
+        {/* 联系方式交换 —— 隐私信息需要对方同意才解锁
+            发布人与接单人是双向的：谁都可以向对方申请。 */}
+        {myId && acc && (
+          <div className="px-4 pt-3">
+            <ContactExchange
+              taskId={task.id}
+              requesterId={myId}
+              targetId={acc.acceptorId === myId ? task.publisherId : acc.acceptorId}
+              targetName={
+                acc.acceptorId === myId
+                  ? getStudent(task.publisherId)?.name
+                  : getStudent(acc.acceptorId)?.name
+              }
+              compact
+              onNotice={(kind, text) => setNotice({ kind, text })}
+            />
+          </div>
+        )}
+
+        {/* 我需要处理的联系方式申请 */}
+        {myId && (
+          <div className="px-4 pt-3">
+            <ContactRequestInbox
+              requesterId={myId}
+              compact
+              mini
+              onNotice={(kind, text) => setNotice({ kind, text })}
+            />
+          </div>
+        )}
+
         {/* 发起申诉 —— 登录后即可提交 */}
-        {user && (
+        {user && myId && (
           <div className="px-4 pt-3">
             <AppealComposer
-              userId={user.id}
+              userId={myId}
               taskId={task.id}
               compact
               onSubmitted={() =>
@@ -372,71 +738,211 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
             />
           </div>
         )}
-      </div>
 
-      {/* 底部操作 */}
-      <div className="m-actionbar">
-        <div className="m-actionbar-in">
-          <Link href="/mobile/appeal" className="m-btn m-btn-ghost flex-1">
-            申诉 / 账本
-          </Link>          {!acc ? (
-            <button type="button" onClick={onAccept} className="m-btn m-btn-red flex-1">
-              我要接这一单
-            </button>
-          ) : (
-            <Link href="#evidence" className="m-btn m-btn-red flex-1">
-              查看凭证与结算
-            </Link>
-          )}
-        </div>
-      </div>
+        {/* 履约操作 —— 放在固定操作栏上方，避免被遮挡 */}
+        {acc && (
+          <div className="mx-auto max-w-[520px] px-4 pb-4">
+            {notice && (
+              <div
+                className={`mb-3 rounded-[8px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
+                  notice.kind === "ok" ? "bg-[#eaf7f1] text-[#269b68]" : "bg-[#f9eaed] text-[#ae112a]"
+                }`}
+              >
+                {notice.text}
+              </div>
+            )}
+            <div className="m-card m-card-pad">
+              <div className="text-[13.5px] font-medium">
+                {isPublisher
+                  ? "接单情况"
+                  : acc.acceptorId === myId
+                    ? "履约操作"
+                    : "这一单已被接走"}
+              </div>
+              <div className="mt-1 text-[11.5px] text-[#999]">
+                接单人 {acc.acceptorId} · {endType ? END_TYPE_LABEL[endType] : "进行中"}
+              </div>
 
-      {/* 履约操作 */}
-      {acc && (
-        <div className="mx-auto max-w-[520px] px-4 pb-4">
-          {notice && (
+              {isAcceptor ? (
+                !endType && (
+                  <div className="mt-3 space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={!canPickup}
+                        onClick={() => {
+                          if (canPickup) setUploadStage(uploadStage === "PICKUP" ? null : "PICKUP");
+                        }}
+                        data-on={uploadStage === "PICKUP" ? "1" : "0"}
+                        className={`m-chip ${canPickup ? "" : "opacity-40"}`}
+                      >
+                        取物凭证
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canDeliver}
+                        onClick={() => {
+                          if (canDeliver) setUploadStage(uploadStage === "DELIVERY" ? null : "DELIVERY");
+                        }}
+                        data-on={uploadStage === "DELIVERY" ? "1" : "0"}
+                        className={`m-chip ${canDeliver ? "" : "opacity-40"}`}
+                      >
+                        送达凭证
+                      </button>
+                    </div>
+                    {pickupHint && !pickedUp && (
+                      <div className="text-[11.5px] text-[#ae112a]">{pickupHint}</div>
+                    )}
+
+                    {uploadStage && (
+                      <EvidenceUploader
+                        variant="mobile"
+                        label={uploadStage === "PICKUP" ? "取物凭证" : "送达凭证"}
+                        onPick={(photo) => onEvidence(uploadStage, photo)}
+                        hint="手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。"
+                      />
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={onConfirm}
+                      disabled={!canDeliver}
+                      className={`m-btn m-btn-block ${
+                        canDeliver ? "m-btn-red" : "m-btn-ghost opacity-50"
+                      }`}
+                    >
+                      确认送达，等待发布人确认
+                    </button>
+                    {!pickedUp && (
+                      <div className="text-[11.5px] text-[#999]">请先确认取物，再确认送达。</div>
+                    )}
+                  </div>
+                )
+              ) : isPublisher ? (
+                <>
+                  {!endType && (
+                    <div className="mt-3 space-y-2">
+                      <button
+                        type="button"
+                        onClick={onRelease}
+                        className="m-btn m-btn-red-soft m-btn-block"
+                      >
+                        取消该接单人的接单 · 释放为未接单
+                      </button>
+                      {acc.acceptorConfirmedAt && (
+                        <button
+                          type="button"
+                          onClick={onConfirmReceived}
+                          className="m-btn m-btn-red m-btn-block"
+                        >
+                          确认已收到 · 更新收益与信誉分
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {acc.acceptorConfirmedAt && !endType && (
+                    <div className="mt-2 text-[11.5px] leading-relaxed text-[#999]">
+                      接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="mt-2 text-[11.5px] leading-relaxed text-[#999]">
+                  一单至多一位接单人，无法重复接单。
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {!acc && notice && (
+          <div className="mx-auto max-w-[520px] px-4 pb-4">
             <div
-              className={`mb-3 rounded-[8px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
-                notice.kind === "ok" ? "bg-[#eaf7f1] text-[#20a66a]" : "bg-[#fff1ef] text-[#e5483f]"
+              className={`rounded-[8px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
+                notice.kind === "ok" ? "bg-[#eaf7f1] text-[#269b68]" : "bg-[#f9eaed] text-[#ae112a]"
               }`}
             >
               {notice.text}
             </div>
-          )}
-          <div className="m-card m-card-pad">
-            <div className="text-[13.5px] font-medium">履约操作</div>
-            <div className="mt-1 text-[11.5px] text-[#999]">
-              接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => onEvidence("PICKUP")} className="m-btn m-btn-ghost flex-1">
-                取物凭证
-              </button>
-              <button type="button" onClick={() => onEvidence("DELIVERY")} className="m-btn m-btn-ghost flex-1">
-                送达凭证
-              </button>
-              <button type="button" onClick={onConfirm} className="m-btn m-btn-red flex-1">
-                确认交付
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {!acc && notice && (
-        <div className="mx-auto max-w-[520px] px-4 pb-4">
-          <div
-            className={`rounded-[8px] px-3 py-2.5 text-[12.5px] leading-relaxed ${
-              notice.kind === "ok" ? "bg-[#eaf7f1] text-[#20a66a]" : "bg-[#fff1ef] text-[#e5483f]"
-            }`}
-          >
-            {notice.text}
-          </div>
+      {/* 底部操作栏（固定） */}
+      <div className="m-actionbar">
+        <div className="m-actionbar-in">
+          <Link href="/mobile/appeal" className="m-btn m-btn-ghost flex-1">
+            申诉 / 记录
+          </Link>
+          {!activeAcc ? (
+            <button
+              type="button"
+              onClick={onAccept}
+              disabled={expired}
+              className="m-btn m-btn-red flex-1"
+            >
+              {expired ? "已超时" : "我要接这一单"}
+            </button>
+          ) : isPublisher && acc ? (
+            /* 发布人：确认收款 / 取消接单 */
+            endType ? (
+              <span className="m-btn m-btn-ghost flex-1 pointer-events-none">
+                {endType === "COMPLETED" ? "已完成" : END_TYPE_LABEL[endType]}
+              </span>
+            ) : acc.acceptorConfirmedAt ? (
+              <button type="button" onClick={onConfirmReceived} className="m-btn m-btn-red flex-1">
+                确认已收到
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onRelease}
+                  className="m-btn m-btn-red-soft flex-1"
+                >
+                  取消接单 · 释放
+                </button>
+                <button
+                  type="button"
+                  onClick={onCancelTask}
+                  className="m-btn m-btn-ghost flex-1"
+                >
+                  取消委托
+                </button>
+              </>
+            )
+          ) : isAcceptor ? (
+            endType ? (
+              <span className="m-btn m-btn-ghost flex-1 pointer-events-none">
+                {endType === "COMPLETED" ? "已完成" : END_TYPE_LABEL[endType]}
+              </span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onConfirm}
+                  disabled={!canDeliver}
+                  className={`m-btn flex-1 ${canDeliver ? "m-btn-red" : "m-btn-ghost opacity-50"}`}
+                >
+                  确认送达
+                </button>
+                <button type="button" onClick={onWithdraw} className="m-btn m-btn-ghost flex-1">
+                  退出接单
+                </button>
+              </>
+            )
+          ) : (
+            <Link href="#evidence" className="m-btn m-btn-red flex-1">
+              查看凭证与收益
+            </Link>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
+
+/* ---------- 状态展示 ---------- */
 
 function AddrRow({
   badge,
@@ -451,7 +957,7 @@ function AddrRow({
 }) {
   return (
     <div className="flex gap-3 py-2">
-      <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#fff1ef] text-[11px] font-medium text-[#e5483f]">
+      <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#f9eaed] text-[11px] font-medium text-[#ae112a]">
         {badge}
       </span>
       <div className="min-w-0 flex-1">
@@ -472,7 +978,7 @@ function KV({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
     <div className="flex items-baseline justify-between gap-3 border-b border-[#f2f2f2] py-2.5 last:border-0">
       <span className="flex-shrink-0 text-[12.5px] text-[#999]">{k}</span>
       <span
-        className={`text-right text-[13px] ${strong ? "font-semibold text-[#e5483f]" : "text-[#444]"}`}
+        className={`text-right text-[13px] ${strong ? "font-semibold text-[#ae112a]" : "text-[#444]"}`}
       >
         {v}
       </span>

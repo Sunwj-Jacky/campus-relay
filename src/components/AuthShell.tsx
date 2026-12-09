@@ -5,25 +5,21 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
-import { Stamp, Tag } from "@/components/ui";
+import { Stamp } from "@/components/ui";
 import { Footer } from "@/components/Footer";
 import { Modal } from "@/components/Modal";
 import { useSession } from "@/lib/auth";
 import { login as doLogin, register as doRegister } from "@/lib/auth-service";
 import { TERMS, TERMS_SUMMARY, PRIVACY } from "@/lib/policy-content";
+import { SUPPORT_EMAIL, SUPPORT_NAME } from "@/lib/constants";
+import { copyText } from "@/lib/clipboard";
 import type { PolicyBlock } from "@/lib/policy-content";
 
 /* ============================================================
    登录 / 注册 —— 校园地图 + 票据视觉语言
-   密码校验使用 PBKDF2-SHA256（120000 次迭代），与 MySQL 中的
+   密码校验使用 PBKDF2-SHA256（310000 次迭代），与 MySQL 中的
    password_hash 格式完全一致，后端接入后仅需替换数据来源。
    ============================================================ */
-
-const DEMO_ACCOUNTS = [
-  { role: "学生", id: "S000001", name: "王子涵", pwd: "RucDemo!2026" },
-  { role: "学生", id: "S000199", name: "李嘉诚", pwd: "RucDemo!2026" },
-  { role: "管理员", id: "admin_zyc", name: "张奕驰", pwd: "sjk100" },
-];
 
 type Status =
   | { kind: "idle" }
@@ -34,7 +30,8 @@ type Status =
 export function AuthShell({ mode }: { mode: "login" | "register" }) {
   const [tab, setTab] = useState<"login" | "register">(mode);
   const [name, setName] = useState("");
-  const [id, setId] = useState("");
+  const [studentNo, setStudentNo] = useState("");
+  const [contact, setContact] = useState("");
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
   const [showPwd, setShowPwd] = useState(false);
@@ -42,6 +39,8 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [agreed, setAgreed] = useState(false);
   const [doc, setDoc] = useState<null | "terms" | "privacy">(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotCopied, setForgotCopied] = useState(false);
 
   const router = useRouter();
   const { login: startSession, user, ready } = useSession();
@@ -68,7 +67,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
     setStatus({ kind: "working", text: "正在核验…" });
 
     if (isLogin) {
-      const res = await doLogin(id, pwd);
+      const res = await doLogin(studentNo, pwd);
       if (!res.ok) {
         setStatus({ kind: "error", text: res.error });
         return;
@@ -84,7 +83,8 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
 
     const res = await doRegister({
       name,
-      studentId: id,
+      studentNo,
+      contact,
       password: pwd,
       confirmPassword: pwd2,
     });
@@ -93,7 +93,10 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
       return;
     }
     startSession(res.user);
-    setStatus({ kind: "ok", text: `注册成功，欢迎 ${res.user.name}` });
+    setStatus({
+      kind: "ok",
+      text: `注册成功，欢迎 ${res.user.name} · 学号 ${res.user.studentId ?? res.user.id}`,
+    });
     setTimeout(() => router.push("/hall"), 700);
   }
 
@@ -105,7 +108,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
           <Stamp text="SIGNED IN" color="var(--color-forest)" rot={-6} />
           <h1 className="mt-7 font-display text-[26px]">你已经登录了</h1>
           <p className="mt-3 text-[13px] text-ink-3">
-            当前账号 {user.id} · {user.name}
+            学号 {user.studentId ?? user.id} · {user.name}
           </p>
           <Link
             href={destination(user.role)}
@@ -261,36 +264,67 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                 {isLogin ? "欢迎回来" : "创建账号"}
               </h2>
               <p className="mt-2 text-[13px] text-ink-3">
-                {isLogin ? "登录后继续你的校园接力" : "一个学号，发布与接单都可以"}
+                {isLogin
+                  ? "使用学号登录，继续你的校园接力"
+                  : "用户名允许重名，学号唯一并作为登录账号"}
               </p>
 
               <form onSubmit={handleSubmit} className="mt-9 space-y-5">
                 {!isLogin && (
                   <Field
-                    label="姓名"
+                    label="用户名"
                     value={name}
                     onChange={setName}
-                    placeholder="真实姓名"
+                    placeholder="给自己起个名字（可与同学重名）"
                     focused={focused === "name"}
                     onFocus={() => setFocused("name")}
                     onBlur={() => setFocused(null)}
-                    autoComplete="name"
+                    autoComplete="nickname"
                   />
                 )}
 
                 <Field
-                  label={isLogin ? "学号 / 管理员账号" : "学号"}
-                  value={id}
+                  label="学号"
+                  value={studentNo}
                   onChange={(v) => {
-                    setId(v);
+                    setStudentNo(v.replace(/\D/g, "").slice(0, 10));
                     if (status.kind !== "idle") setStatus({ kind: "idle" });
                   }}
-                  placeholder={isLogin ? "S000001" : "S000001"}
+                  placeholder="10 位学号，如 2024201578"
                   focused={focused === "id"}
                   onFocus={() => setFocused("id")}
                   onBlur={() => setFocused(null)}
                   autoComplete="username"
+                  inputMode="numeric"
+                  maxLength={10}
                 />
+
+                {!isLogin && (
+                  <p className="font-mono-ui text-[10px] leading-[1.9] text-ink-3/75">
+                    学号仅用于注册登录与身份核验，不会向其他用户公开展示，也不会提供给第三方。
+                  </p>
+                )}
+
+                {!isLogin && (
+                  <>
+                    <Field
+                      label="联系方式"
+                      value={contact}
+                      onChange={(v) => {
+                        setContact(v);
+                        if (status.kind !== "idle") setStatus({ kind: "idle" });
+                      }}
+                      placeholder="微信号或手机号（用于私下联系）"
+                      focused={focused === "contact"}
+                      onFocus={() => setFocused("contact")}
+                      onBlur={() => setFocused(null)}
+                      autoComplete="tel"
+                    />
+                    <p className="font-mono-ui text-[10px] leading-[1.9] text-ink-3/75">
+                      联系方式默认隐藏，仅在对方同意「联系方式交换申请」后于该笔委托内展示，平台不会向第三方泄露。
+                    </p>
+                  </>
+                )}
 
                 <div>
                   <div className="mb-2 flex items-baseline justify-between">
@@ -300,6 +334,10 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                     {isLogin && (
                       <button
                         type="button"
+                        onClick={() => {
+                          setForgotCopied(false);
+                          setForgotOpen(true);
+                        }}
                         className="-my-2 min-h-[40px] px-1 font-mono-ui text-[10px] text-ink-3 underline-sweep hover:text-brick"
                       >
                         忘记密码？
@@ -327,7 +365,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                     <button
                       type="button"
                       onClick={() => setShowPwd(!showPwd)}
-                      className="-my-2 min-h-[40px] px-1 font-mono-ui text-[10px] text-ink-3 transition-colors hover:text-brick"
+                      className="-my-2 min-h-[40px] shrink-0 whitespace-nowrap px-1 font-mono-ui text-[10px] text-ink-3 transition-colors hover:text-brick"
                     >
                       {showPwd ? "隐藏" : "显示"}
                     </button>
@@ -406,7 +444,7 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                       >
                         《隐私政策》
                       </button>
-                      ，并知悉本平台为课程演示项目，报酬为模拟币。
+                      ，并知悉本平台为校园互助服务，报酬以人民币计价，由双方线下诚信结算。
                     </div>
                   </div>
                 )}
@@ -452,39 +490,11 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
                 {/* 密码规则提示 */}
                 {!isLogin && (
                   <p className="font-mono-ui text-[10px] leading-[1.9] text-ink-3/75">
-                    密码经 PBKDF2-SHA256（120000 次迭代）加盐存储，
+                    密码经 PBKDF2-SHA256（310000 次迭代）加盐存储，
                     格式与后端数据库一致，平台不保存明文。
                   </p>
                 )}
               </form>
-
-              {/* 测试账号 */}
-              <div className="mt-9 border border-line bg-paper-2/40 p-4">
-                <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.22em] text-ink-3">
-                  课程测试账号
-                </div>
-                <div className="mt-3 space-y-1.5">
-                  {DEMO_ACCOUNTS.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => {
-                        setId(a.id);
-                        setPwd(a.pwd);
-                        setStatus({ kind: "idle" });
-                      }}
-                      className="flex min-h-[40px] w-full items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-paper"
-                    >
-                      <Tag tone={a.role === "管理员" ? "brick" : "default"}>{a.role}</Tag>
-                      <span className="font-mono-ui text-[11px] text-ink-2">{a.id}</span>
-                      <span className="font-sans text-[11.5px] text-ink-3">{a.name}</span>
-                      <span className="ml-auto font-mono-ui text-[9.5px] text-ink-3/70">
-                        点击填入 →
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
 
               <p className="mt-7 text-center text-[12.5px] text-ink-3">
                 {isLogin ? "还没有账户？" : "已经有账号了？"}{" "}
@@ -559,6 +569,47 @@ export function AuthShell({ mode }: { mode: "login" | "register" }) {
           </div>
         </section>
       ))}
+    </Modal>
+
+    {/* 忘记密码 —— 管理员联系方式 */}
+    <Modal
+      open={forgotOpen}
+      onClose={() => {
+        setForgotOpen(false);
+        setForgotCopied(false);
+      }}
+      eyebrow="CAMPUS RELAY / SUPPORT"
+      en="Password Help"
+      title="忘记密码"
+      width="max-w-[440px]"
+    >
+      <p>密码无法在页面自助找回。请联系平台管理员核对身份后重置。</p>
+
+      <div className="mt-5 border border-line bg-paper-2/50 p-4">
+        <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">
+          平台管理员
+        </div>
+        <div className="mt-1.5 font-display text-[16px]">{SUPPORT_NAME}</div>
+        <div className="mt-1 block break-all font-mono-ui text-[13px] text-brick">
+          {SUPPORT_EMAIL}
+        </div>
+      </div>
+
+      <p className="mt-4 font-sans text-[12px] leading-[1.9] text-ink-3">
+        来信请注明你的学号与注册时填写的联系方式，方便核实身份。
+      </p>
+
+      <div className="mt-5 flex justify-center">
+        <button
+          type="button"
+          onClick={async () => {
+            if (await copyText(SUPPORT_EMAIL)) setForgotCopied(true);
+          }}
+          className="inline-flex min-h-[44px] min-w-[180px] items-center justify-center bg-ink px-6 font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+        >
+          {forgotCopied ? "已复制邮箱" : "复制邮箱"}
+        </button>
+      </div>
     </Modal>
     </div>
   );
@@ -652,6 +703,8 @@ function Field({
   onBlur,
   type = "text",
   autoComplete,
+  inputMode,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -662,6 +715,8 @@ function Field({
   onBlur: () => void;
   type?: string;
   autoComplete?: string;
+  inputMode?: "text" | "numeric" | "tel" | "email";
+  maxLength?: number;
 }) {
   return (
     <div>
@@ -681,6 +736,8 @@ function Field({
           onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          inputMode={inputMode}
+          maxLength={maxLength}
           className="w-full bg-transparent py-2.5 font-sans text-[15px] outline-none placeholder:text-ink-3/45"
         />
       </div>

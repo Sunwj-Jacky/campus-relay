@@ -1,0 +1,21 @@
+<!-- 自定义底部导航 -->
+<view class="tb">
+  <view class="tb-in">
+    <view
+      wx:for="{{list}}"
+      wx:key="pagePath"
+      class="tb-item"
+      data-index="{{index}}"
+      bindtap="onTap"
+      hover-class="tb-item-hover"
+      hover-stay-time="80"
+    >
+      <image
+        class="tb-icon"
+        src="/images/tabbar/{{item.icon}}{{index === selected ? '-active' : ''}}.png"
+        mode="widthFix"
+      />
+      <text class="tb-text {{index === selected ? 'on' : ''}}">{{item.text}}</text>
+    </view>
+  </view>
+</view>

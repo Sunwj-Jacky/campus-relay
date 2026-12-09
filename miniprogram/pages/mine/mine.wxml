@@ -1,0 +1,274 @@
+<!-- 我的 —— 与 Web 端 /mobile/mine 一致 -->
+<view class="m-shell">
+  <!-- 未登录 -->
+  <block wx:if="{{!loggedIn}}">
+    <!-- 导航行：标题居中 -->
+    <view class="mine-nav" style="padding-top: {{statusBarHeight}}px;">
+      <view class="mine-nav-bar" style="height: {{navContentHeight}}px;">
+        <view class="mine-nav-title dark">我的</view>
+      </view>
+    </view>
+    <view class="m-body-plain mine-guest">
+    <view class="m-card m-card-pad mine-login-card">
+      <view class="mine-login-row">
+        <view class="mine-login-avatar">
+          <image class="mine-login-avatar-img" src="/images/icons/user.png" mode="widthFix" />
+        </view>
+        <view class="mine-login-main">
+          <view class="mine-login-title">登录 / 注册</view>
+          <view class="mine-login-sub">登录后查看委托、累计接单报酬与信誉分</view>
+        </view>
+        <view class="m-btn m-btn-red mine-login-btn" bindtap="onGoLogin">立即登录</view>
+      </view>
+    </view>
+
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">功能入口</text></view></view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoPublish">
+        <view class="m-row-icon">
+          <image class="m-row-icon-img" src="/images/icons/add.png" mode="widthFix" />
+        </view>
+        <view class="m-row-main">
+          <view class="m-row-title">发布委托</view>
+          <view class="m-row-sub">填写物品、地点与报酬</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoHall">
+        <view class="m-row-icon">
+          <image class="m-row-icon-img" src="/images/icons/map-pin.png" mode="widthFix" />
+        </view>
+        <view class="m-row-main">
+          <view class="m-row-title">接任务</view>
+          <view class="m-row-sub">浏览校园里正在等帮忙的单子</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+      <view class="m-row" hover-class="m-row-hover" bindtap="onGoService">
+        <view class="m-row-icon">
+          <image class="m-row-icon-img" src="/images/icons/headset.png" mode="widthFix" />
+        </view>
+        <view class="m-row-main">
+          <view class="m-row-title">联系客服</view>
+          <view class="m-row-sub">项目邮箱与反馈入口</view>
+        </view>
+        <text class="m-chevron">›</text>
+      </view>
+    </view>
+
+    <view class="mine-foot">
+      <view>中国人民大学中关村校区校园互助平台</view>
+      <view>遵守校园文明规范，双方线下诚信交接与结算</view>
+    </view>
+    </view>
+  </block>
+
+  <!-- 已登录 -->
+  <block wx:else>
+    <!-- 红头 + 资料 -->
+    <view class="m-hero mine-hero" style="padding-top: {{statusBarHeight}}px;">
+      <view class="mine-hero-in">
+        <!-- 导航行：标题绝对居中（与 hall 页同一套做法） -->
+        <view class="mine-nav" style="height: {{navContentHeight}}px;">
+          <view class="mine-nav-title">我的</view>
+          <view class="mine-nav-right" style="margin-right: {{capsuleWidth + capsuleRight}}px;">
+            <view class="mine-hero-bell" hover-class="m-row-hover" bindtap="onGoMessages">
+              <image class="mine-bell-img" src="/images/tabbar/bell.png" mode="widthFix" />
+              <view wx:if="{{unread > 0}}" class="m-badge">{{unread > 99 ? '99+' : unread}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="mine-profile">
+          <view class="mine-avatar">{{userInitial}}</view>
+          <view class="mine-info">
+            <view class="mine-name">{{user.name}}</view>
+            <view class="mine-id">{{isAdmin ? '管理员' : '学号'}} · {{user.id}}</view>
+          </view>
+          <view class="mine-exit" bindtap="onSignOut">退出</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 统计卡 -->
+    <view class="mine-stats-wrap">
+      <view class="m-card m-card-pad">
+        <view class="mine-stats-hd">
+          <text class="mine-stats-title">我的接力统计</text>
+          <text class="mine-stats-note">平台不代收报酬</text>
+        </view>
+        <view class="mine-stats-grid">
+          <view class="mine-stat">
+            <view class="mine-stat-num">{{acceptedCount}}</view>
+            <view class="mine-stat-label">接过单数</view>
+          </view>
+          <view class="mine-stat">
+            <view class="mine-stat-num">{{completedCount}}</view>
+            <view class="mine-stat-label">成功完成</view>
+          </view>
+          <view class="mine-stat">
+            <view class="mine-stat-num">{{score}}</view>
+            <view class="mine-stat-label">信誉分</view>
+          </view>
+          <view class="mine-stat">
+            <view class="mine-stat-num mine-stat-accent">¥{{earnings}}</view>
+            <view class="mine-stat-label">累计接单报酬</view>
+          </view>
+        </view>
+        <view class="mine-earn">
+          <view class="mine-earn-row">
+            <text class="mine-earn-label">累计接单报酬</text>
+            <text class="mine-earn-num"><text class="mine-earn-sym">¥</text>{{earnings}}</text>
+          </view>
+          <view class="mine-earn-note">双方确认收到后才计入，只增不减。实际转账由双方私下完成。</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 快捷入口 -->
+    <view class="mine-stats-wrap">
+      <view class="m-card m-card-pad mine-quick">
+        <view class="mine-quick-item" hover-class="mine-quick-hover" bindtap="onGoWallet">
+          <view class="mine-quick-ic">
+            <image class="mine-quick-ic-img" src="/images/icons/wallet.png" mode="widthFix" />
+          </view>
+          <view class="mine-quick-t">收益记录</view>
+        </view>
+        <view class="mine-quick-item" hover-class="mine-quick-hover" bindtap="onGoCredit">
+          <view class="mine-quick-ic">
+            <image class="mine-quick-ic-img" src="/images/icons/shield-check.png" mode="widthFix" />
+          </view>
+          <view class="mine-quick-t">信誉分</view>
+        </view>
+        <view class="mine-quick-item" hover-class="mine-quick-hover" bindtap="onGoPublished">
+          <view class="mine-quick-ic">
+            <image class="mine-quick-ic-img" src="/images/icons/package.png" mode="widthFix" />
+          </view>
+          <view class="mine-quick-t">我发布的</view>
+        </view>
+        <view class="mine-quick-item" hover-class="mine-quick-hover" bindtap="onGoAccepted">
+          <view class="mine-quick-ic">
+            <image class="mine-quick-ic-img" src="/images/icons/order-list.png" mode="widthFix" />
+          </view>
+          <view class="mine-quick-t">我接到的</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="m-body">
+      <!-- 我的订单 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">我的订单</text></view></view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoPublished">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/package.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">我发布的委托</view>
+            <view class="m-row-sub">查看我发布的委托与进度</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoAccepted">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/order-list.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">我接的单</view>
+            <view class="m-row-sub">查看我接下的任务与凭证</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoPublish">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/add.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">发布新委托</view>
+            <view class="m-row-sub">填写物品、地点与报酬</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+      </view>
+
+      <!-- 信誉与收益 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">信誉与收益</text></view></view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoCredit">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/shield-check.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">信誉与评价</view>
+            <view class="m-row-sub">当前 {{score}} 分 · 已收到 {{reviewCount}} 条评价</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoWallet">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/wallet.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">收益记录</view>
+            <view class="m-row-sub">累计接单报酬 ¥{{earnings}}</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoAppeal">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/document.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">申诉与处理</view>
+            <view class="m-row-sub">对处理结果有异议时提交，由管理员核实</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+      </view>
+
+      <!-- 其他 -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">其他</text></view></view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoService">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/headset.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">联系客服</view>
+            <view class="m-row-sub">项目邮箱与反馈入口</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoSettings">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/settings.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">设置</view>
+            <view class="m-row-sub">隐私保护指引、账号与联系方式</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+      </view>
+
+      <!-- 管理（仅管理员） -->
+      <view wx:if="{{isAdmin}}" class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">管理</text></view></view>
+        <view class="m-row" hover-class="m-row-hover" bindtap="onGoAppeal">
+          <view class="m-row-icon">
+            <image class="m-row-icon-img" src="/images/icons/receipt.png" mode="widthFix" />
+          </view>
+          <view class="m-row-main">
+            <view class="m-row-title">申诉管理台</view>
+            <view class="m-row-sub">处理资金与信誉申诉</view>
+          </view>
+          <text class="m-chevron">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="mine-foot">
+      <view>中国人民大学中关村校区校园互助平台</view>
+      <view>遵守校园文明规范，双方线下诚信交接与结算</view>
+    </view>
+  </block>
+</view>

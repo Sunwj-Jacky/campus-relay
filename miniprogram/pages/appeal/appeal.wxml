@@ -1,0 +1,198 @@
+<!-- 申诉与处理 —— 与 Web 端 /mobile/appeal 完全一致：
+     · 普通用户与管理员都可以提交申诉
+     · 管理员可以看全部申诉，并写一句话回复 / 判成立 / 判不成立
+     · 管理员还可以调整信誉分（留痕 + 推提醒） -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+        <view class="m-topbar-title">申诉与处理</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 状态筛选 -->
+  <scroll-view class="m-chips" scroll-x="{{true}}" show-scrollbar="{{false}}">
+    <view
+      wx:for="{{filters}}"
+      wx:key="key"
+      class="m-chip {{filter === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onFilterTap"
+    >{{item.label}} {{filterCounts[item.key]}}</view>
+  </scroll-view>
+
+  <view class="m-body-bar ap-body">
+    <view wx:if="{{!loggedIn}}" class="m-empty">
+      <view class="m-empty-icon">📝</view>
+      <view class="m-empty-title">登录后提交申诉</view>
+      <view class="m-empty-sub">申诉需要记录你的学号，方便管理员核实</view>
+      <view class="mt-5 m-btn-center">
+        <button class="m-btn m-btn-red" bindtap="onGoLogin">去登录</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <!-- ============ 发起申诉 ============ -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">申诉内容</text></view></view>
+        <view class="m-field">
+          <text class="m-label">申诉理由</text>
+          <textarea class="m-textarea" placeholder="请说明遇到的情况与你的诉求" value="{{reason}}" bindinput="onReasonInput" maxlength="500" />
+        </view>
+        <view class="m-field">
+          <text class="m-label">补充说明（选填）</text>
+          <textarea class="m-textarea" placeholder="可以补充时间、地点、相关订单号等信息" value="{{evidence}}" bindinput="onEvidenceInput" maxlength="500" />
+        </view>
+        <view class="m-field">
+          <button class="m-btn m-btn-red m-btn-block" bindtap="onSubmit">提交申诉</button>
+        </view>
+        <view class="ap-note">
+          <view class="ap-note-row">· 申诉提交后进入待审队列，由管理员核实并给出回复；</view>
+          <view class="ap-note-row">· 管理员是普通用户中的一部分，同样可以接单、参与活动，只是多了一项申诉审理职责；</view>
+          <view class="ap-note-row">· 处理结论会记录在下方列表中。</view>
+        </view>
+      </view>
+
+      <!-- ============ 申诉记录 ============ -->
+      <view class="m-section">
+        <view class="m-section-hd">
+          <view class="m-section-hd-h"><text class="m-section-title">申诉记录</text></view>
+          <text class="ap-count">{{list.length}} 条</text>
+        </view>
+        <view wx:if="{{list.length === 0}}" class="m-empty">
+          <view class="m-empty-sub">
+            {{isAdmin ? '该状态下暂无申诉' : '你还没有提交过申诉'}}
+          </view>
+        </view>
+        <view
+          wx:for="{{list}}"
+          wx:key="id"
+          class="m-row {{selectedId === item.id ? 'ap-row-on' : ''}}"
+          hover-class="m-row-hover"
+          data-id="{{item.id}}"
+          bindtap="onSelectAppeal"
+        >
+          <view class="m-row-main">
+            <view class="m-row-title">#{{item.id}} {{item.reason}}</view>
+            <view class="m-row-sub">{{item.appellantName}} · {{item.createdAt}}</view>
+          </view>
+          <text class="m-tag {{item.tone}}">{{item.statusText}}</text>
+        </view>
+      </view>
+
+      <!-- ============ 申诉详情 ============ -->
+      <block wx:if="{{current}}">
+        <view class="m-section">
+          <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">申诉详情</text></view></view>
+          <view class="ap-detail">
+            <view class="ap-detail-title">{{current.reason}}</view>
+            <view class="ap-kv"><text class="ap-kv-k">申诉人</text><text class="ap-kv-v">{{current.appellantName}}</text></view>
+            <view class="ap-kv"><text class="ap-kv-k">学号</text><text class="ap-kv-v">{{current.appellantId}}</text></view>
+            <view class="ap-kv"><text class="ap-kv-k">创建时间</text><text class="ap-kv-v">{{current.createdAt}}</text></view>
+            <view class="ap-kv"><text class="ap-kv-k">处理人</text><text class="ap-kv-v">{{current.reviewerId || '—'}}</text></view>
+            <view class="ap-kv"><text class="ap-kv-k">处理时间</text><text class="ap-kv-v">{{current.reviewedAt || '—'}}</text></view>
+            <view class="ap-kv"><text class="ap-kv-k">当前状态</text><text class="ap-kv-v">{{current.statusText}}</text></view>
+            <view wx:if="{{current.evidence}}" class="ap-evidence">
+              <view class="ap-evidence-title">证据</view>
+              <view class="ap-evidence-body">{{current.evidence}}</view>
+            </view>
+            <view wx:if="{{current.resolution}}" class="ap-evidence">
+              <view class="ap-evidence-title">处理结论</view>
+              <view class="ap-evidence-body">{{current.resolution}}</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 管理员：写一句话回复 -->
+        <view wx:if="{{isAdmin}}" class="m-section">
+          <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">回复申诉人</text></view></view>
+          <view class="m-field">
+            <view wx:if="{{notice}}" class="ap-notice ap-notice-{{notice.kind}}">{{notice.text}}</view>
+            <textarea
+              class="m-textarea"
+              placeholder="写一句话回复申诉人，例如：经核实本次交接记录完整，维持原判定。"
+              value="{{reply}}"
+              bindinput="onReplyInput"
+              maxlength="300"
+            />
+            <view class="ap-btn-row">
+              <button class="m-btn m-btn-red ap-btn-half" bindtap="onSendReply">发送回复</button>
+              <button class="m-btn m-btn-ghost ap-btn-half" bindtap="onApprove">批准并恢复信誉分</button>
+            </view>
+            <button class="m-btn m-btn-ghost m-btn-block ap-btn-reject" bindtap="onReject">驳回申诉</button>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 说明 ============ -->
+      <view class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">说明</text></view></view>
+        <view class="ap-note">
+          <view class="ap-note-row">· 申诉针对已经记入信誉记录的扣减，或对订单处理结果有异议的事项发起。</view>
+          <view class="ap-note-row">· 管理员可以直接写一句话回复申诉人，回复会记录在申诉记录中。</view>
+          <view class="ap-note-row">· 管理员也可以根据核实情况为用户调整分数，调整会留痕。</view>
+        </view>
+      </view>
+
+      <!-- ============ 管理员：信誉分管理 ============ -->
+      <view wx:if="{{isAdmin}}" class="m-section">
+        <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">信誉分管理</text></view></view>
+        <view class="ap-credit">
+          <view class="ap-credit-desc">管理员可以给任何用户加分或减分。每次调整都会记录操作人、理由与时间。</view>
+          <view class="m-search ap-credit-search">
+            <image class="ap-credit-search-icon" src="/images/icons/search-gray.png" mode="widthFix" />
+            <input
+              class="m-input ap-credit-input"
+              placeholder="搜索用户名或学号"
+              placeholder-class="m-placeholder"
+              value="{{creditQuery}}"
+              bindinput="onCreditQueryInput"
+            />
+          </view>
+          <scroll-view class="ap-credit-list" scroll-y="{{true}}">
+            <view
+              wx:for="{{creditUsers}}"
+              wx:key="id"
+              class="ap-credit-item {{creditTarget === item.id ? 'on' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="onCreditPick"
+            >
+              <text class="ap-credit-name">{{item.name}}</text>
+              <text class="ap-credit-id">{{item.id}}</text>
+              <text class="ap-credit-score">{{item.score}}</text>
+            </view>
+            <view wx:if="{{creditUsers.length === 0}}" class="ap-credit-empty">没有匹配的用户</view>
+          </scroll-view>
+
+          <view class="m-field">
+            <text class="m-label">调整 {{creditTargetName || '对象'}}</text>
+            <view class="ap-delta-row">
+              <input class="m-input ap-delta-input" type="number" value="{{creditDelta}}" bindinput="onCreditDeltaInput" />
+              <text class="ap-delta-unit">分（正数加分，负数减分）</text>
+            </view>
+            <view class="ap-chip-row ap-quick-row">
+              <view wx:for="{{creditQuick}}" wx:key="*this" class="m-chip" data-value="{{item}}" bindtap="onCreditQuickTap">+{{item}}</view>
+              <view wx:for="{{creditQuick}}" wx:key="*this" class="m-chip" data-value="{{-item}}" bindtap="onCreditQuickTap">−{{item}}</view>
+            </view>
+            <textarea class="m-textarea" placeholder="调整理由，例如：协助核实纠纷处理有功" value="{{creditReason}}" bindinput="onCreditReasonInput" maxlength="200" />
+            <button class="m-btn m-btn-red m-btn-block ap-btn-adjust" bindtap="onAdjustCredit">确认调整</button>
+            <view wx:if="{{creditNotice}}" class="ap-notice ap-notice-{{creditNotice.kind}}">{{creditNotice.text}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 底部操作栏（固定，必须放在内容之后） -->
+  <view wx:if="{{loggedIn}}" class="m-actionbar">
+    <view class="m-actionbar-in">
+      <button class="m-btn m-btn-ghost m-btn-block" bindtap="onBack">返回我的</button>
+    </view>
+  </view>
+</view>

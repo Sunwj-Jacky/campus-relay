@@ -1,0 +1,6 @@
+/**
+ * 校内片区表 —— 由 scripts/build-mp-geo.js 从 src/lib/data/zones.json 生成
+ * 模块格式：CommonJS（微信小程序规范）
+ */
+const ZONE_DATA = [{ "key": "z0", "name": "西区宿舍片区", "en": "Zone 1", "side": "西", "lon": 116.3023907, "lat": 39.9686822, "count": 22, "types": ["宿舍", "餐饮店", "饮品店"], "landmarks": [] }, { "key": "z1", "name": "明德教学片区", "en": "Zone 2", "side": "中", "lon": 116.3038837, "lat": 39.9703412, "count": 9, "types": ["教学科研楼", "办公楼", "食堂"], "landmarks": ["明德堂"] }, { "key": "z2", "name": "静园生活片区", "en": "Zone 3", "side": "中", "lon": 116.305638, "lat": 39.9691609, "count": 13, "types": ["体育场馆", "商业设施", "饮品店"], "landmarks": ["世纪馆", "游泳馆", "田径场", "篮球场"] }, { "key": "z3", "name": "中北教学片区", "en": "Zone 4", "side": "中", "lon": 116.308641, "lat": 39.9688337, "count": 12, "types": ["教学科研楼", "食堂", "便利店"], "landmarks": [] }, { "key": "z4", "name": "东区生活片区", "en": "Zone 5", "side": "东", "lon": 116.3111092, "lat": 39.9684369, "count": 19, "types": ["宿舍", "餐饮店", "饮品店"], "landmarks": ["学生活动中心"] }, { "key": "z5", "name": "东门商务片区", "en": "Zone 6", "side": "中", "lon": 116.3064271, "lat": 39.9700641, "count": 12, "types": ["宿舍", "校门", "图书馆"], "landmarks": ["逸夫会堂", "中国人民大学图书馆"] }];
+module.exports = { ZONE_DATA: ZONE_DATA };

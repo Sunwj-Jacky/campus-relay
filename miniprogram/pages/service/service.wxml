@@ -1,0 +1,61 @@
+<!-- 联系客服 —— 与 Web 端 /mobile/mine/contact 一致 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">联系方式</view>
+    </view>
+    </view>
+  </view>
+
+  <view class="m-body-plain">
+    <!-- 项目负责人 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">项目负责人</text></view></view>
+      <view class="sv-pad">
+        <view class="sv-name">Weijie Sun（孙炜杰）</view>
+        <view class="sv-sub">中国人民大学中关村校区校园物品代领对接平台</view>
+        <view class="sv-sub">校园互助平台 · 运营方</view>
+      </view>
+    </view>
+
+    <!-- 联系方式 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">联系方式</text></view></view>
+      <view class="m-row sv-row">
+        <view class="m-row-icon">✉️</view>
+        <view class="m-row-main">
+          <view class="m-row-title">邮箱</view>
+          <view class="m-row-sub">{{email}}</view>
+        </view>
+        <view class="sv-copy" bindtap="onCopyEmail" hover-class="sv-copy-hover">复制</view>
+      </view>
+      <view class="m-row sv-row">
+        <view class="m-row-icon">☏</view>
+        <view class="m-row-main">
+          <view class="m-row-title">反馈与咨询</view>
+          <view class="m-row-sub">通过上方邮箱联系，我们会复核后回复</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 说明 -->
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">说明</text></view></view>
+      <view class="sv-pad sv-note">
+        <view>· 本平台为中国人民大学中关村校区校园互助平台，遵循校园文明规范与公序良俗。</view>
+        <view>· 报酬以人民币计价，由双方线下诚信交接与结算，平台提供履约见证与信誉记录。</view>
+        <view>· 地点数据版权归属 OpenStreetMap 贡献者，遵循 ODbL 协议公开许可。</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="sv-foot">
+    <view class="m-btn m-btn-ghost m-btn-block" bindtap="onGoHome">返回首页</view>
+  </view>
+</view>

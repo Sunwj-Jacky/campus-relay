@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**

@@ -272,3 +272,106 @@ export function ILocationDot({ className, size = 16 }: IconProps) {
     </svg>
   );
 }
+
+/* ---------- 小程序风格补充图标（与素材包同源：统一 1.8 描边） ---------- */
+
+/** 订单列表 —— 底部 Tab「订单」 */
+export function IOrderList({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <rect x="5" y="4" width="14" height="18" rx="2" />
+      <path d="M9 4.5h6M9 10h6M9 14h6M9 18h3" />
+    </svg>
+  );
+}
+
+/** 铃铛 —— 消息入口 */
+export function IBell({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+    </svg>
+  );
+}
+
+/** 小票 —— 收益 / 报酬 */
+export function IReceipt({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z" />
+      <path d="M8 8h8M8 12h8M8 16h4" />
+    </svg>
+  );
+}
+
+/** 筛选 */
+export function IFilter({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" />
+    </svg>
+  );
+}
+
+/** 上传 */
+export function IUpload({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M12 16V4m0 0L7 9m5-5 5 5" />
+      <path d="M4 16v4h16v-4" />
+    </svg>
+  );
+}
+
+/** 设置 */
+export function ISettings({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19 13.5a7.5 7.5 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.5 7.5 0 0 0-2.6-1.5L14 3h-4l-.3 2.4a7.5 7.5 0 0 0-2.6 1.5l-2-.8-1.8 3.1L5 10.5a7.5 7.5 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.5 7.5 0 0 0 2.6 1.5L10 21h4l.3-2.4a7.5 7.5 0 0 0 2.6-1.5l2 .8 1.8-3.1L19 13.5Z" />
+    </svg>
+  );
+}
+
+/** 购物袋 —— 代取 / 帮办入口 */
+export function IShopBag({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M5 8h14l1 13H4L5 8Z" />
+      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+    </svg>
+  );
+}
+
+/** 餐食 —— 外卖 / 食堂代取 */
+export function IFood({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M6 3v8a2.5 2.5 0 0 0 5 0V3" />
+      <path d="M8.5 11v10" />
+      <path d="M17.5 3c-1.6 1.4-2.5 3.4-2.5 5.5 0 1.9.8 3.2 2.5 3.6V21" />
+    </svg>
+  );
+}
+
+/** 笔 —— 编辑 */
+export function IEdit({ className, size = 24 }: IconProps) {
+  return (
+    <svg {...base} width={size} height={size} className={className} aria-hidden="true">
+      <path d="M4 20h4l10-10-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </svg>
+  );
+}
+
+/** 定位点（实心） */
+export function IPinSolid({ className, size = 24 }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true">
+      <path
+        d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}

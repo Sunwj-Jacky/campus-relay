@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +19,7 @@ export default function MobileContact() {
             <div className="mt-1.5 text-[12.5px] text-[#999]">
               中国人民大学中关村校区校园物品代领对接平台
             </div>
-            <div className="mt-0.5 text-[12.5px] text-[#999]">数据库系统概论课程项目</div>
+            <div className="mt-0.5 text-[12.5px] text-[#999]">校园互助平台 · 运营方</div>
           </div>
         </MSection>
 
@@ -46,8 +46,8 @@ export default function MobileContact() {
 
         <MSection title="说明">
           <div className="px-4 py-3 text-[12px] leading-relaxed text-[#777]">
-            <p>· 本项目为课程作品，平台不提供真实交易保障。</p>
-            <p>· 报酬为模拟币，仅用于系统内的账本与信誉演示。</p>
+            <p>· 本平台为中国人民大学中关村校区校园互助平台，遵循校园文明规范与公序良俗。</p>
+            <p>· 报酬以人民币计价，由双方线下诚信交接与结算，平台提供履约见证与信誉记录。</p>
             <p>· 地点数据版权归属 OpenStreetMap 贡献者，遵循 ODbL 协议公开许可。</p>
           </div>
         </MSection>

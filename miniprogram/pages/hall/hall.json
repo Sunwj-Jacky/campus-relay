@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "campus-map": "/components/campus-map/index",
+    "privacy-gate": "/components/privacy-gate/index"
+  },
+  "navigationBarTitleText": "接任务",
+  "navigationStyle": "custom"
+}

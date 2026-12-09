@@ -1,0 +1,36 @@
+<!-- 个人资料 —— 与 Web 端 /mobile/mine/profile 一致 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">个人资料</view>
+    </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loggedIn}}" class="m-empty">
+    <view class="m-empty-icon">👤</view>
+    <view class="m-empty-title">登录后查看个人资料</view>
+    <view class="m-empty-sub">登录后可以查看学号、注册时间与账户状态</view>
+    <view class="mt-5 m-btn-center">
+      <button class="m-btn m-btn-red" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <view wx:else class="m-body-plain">
+    <view class="m-section">
+      <view class="m-section-hd"><view class="m-section-hd-h"><text class="m-section-title">账户资料</text></view></view>
+      <view class="pf-rows">
+        <view wx:for="{{rows}}" wx:key="k" class="pf-row">
+          <text class="pf-k">{{item.k}}</text>
+          <text class="pf-v">{{item.v}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

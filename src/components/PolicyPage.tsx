@@ -152,7 +152,7 @@ export function PolicyPage({ doc }: { doc: PolicyDoc }) {
                 对本页内容有疑问或更正建议？
               </h3>
               <p className="mt-3 max-w-[38rem] font-sans text-[13px] leading-[2] text-ink-2">
-                本页内容依据课程数据库的当前快照整理，随数据更新可能调整。请通过下方方式反馈，我们会复核后修订。
+                本页内容依据平台现行规则整理，随业务调整可能更新。请通过下方方式反馈，我们会复核后修订。
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <button
@@ -195,7 +195,7 @@ function Block({ block }: { block: PolicyBlock }) {
 
   if (block.kind === "note") {
     return (
-      <div className="border-l-2 border-mustard bg-mustard/8 px-4 py-3 font-sans text-[12.5px] leading-[1.95] text-ink-2">
+      <div className="border-l-2 border-brick/60 bg-brick/5 px-4 py-3 font-sans text-[12.5px] leading-[1.95] text-ink-2">
         {block.text}
       </div>
     );

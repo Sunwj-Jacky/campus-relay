@@ -9,9 +9,14 @@ import os
 
 SRC_CSV = r"E:\Sun.Jacky\大学\大三上\数据库系统概论\大作业\二手平台\ruc_campus_mysql\csv\Student.csv"
 
+"""前端学号 → (原始 CSV 编号, 测试密码)。
+
+前端种子数据已统一为 10 位学号（S000001 → 2024000001），
+CSV 仍沿用原始编号，两者在这里对应起来。
+"""
 KNOWN = {
-    "S000001": "RucDemo!2026",
-    "S000199": "RucDemo!2026",
+    "2024000001": ("S000001", "RucDemo!2026"),
+    "2024000199": ("S000199", "RucDemo!2026"),
 }
 
 
@@ -28,9 +33,9 @@ def main():
         rows = {r["student_id"]: r["password_hash"] for r in csv.DictReader(f)}
 
     ok = 0
-    for sid, pwd in KNOWN.items():
+    for new_id, (sid, pwd) in KNOWN.items():
         good = verify(rows[sid], pwd)
-        print(f"{sid} / {pwd}: {'MATCH' if good else 'MISMATCH'}")
+        print(f"{new_id} / {pwd}: {'MATCH' if good else 'MISMATCH'}")
         ok += good
 
     # 再验证一个错误密码应当失败

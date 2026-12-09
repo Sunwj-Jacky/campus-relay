@@ -1,0 +1,161 @@
+/* 平台规则 */
+
+.back-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--m-text);
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
+.chips-scroll {
+  white-space: nowrap;
+  width: 100%;
+}
+
+.chips-scroll .m-chips {
+  display: inline-flex;
+}
+
+/* 文档头 */
+.rule-doc {
+  padding: 18px 0 20px;
+}
+
+.rule-eyebrow {
+  padding: 0 16px;
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+  color: var(--m-red);
+  font-weight: 600;
+}
+
+.rule-title {
+  padding: 6px 16px 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.rule-sub {
+  padding: 8px 16px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--m-text-2);
+}
+
+/* 小节 */
+.rule-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--m-red);
+  letter-spacing: 0.5px;
+}
+
+.rule-sec-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+.rule-sec-en {
+  font-size: 11px;
+  color: var(--m-text-3);
+  letter-spacing: 0.5px;
+}
+
+/* 正文 */
+.rule-body {
+  padding: 4px 14px 14px;
+}
+
+.rule-p {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--m-text-2);
+  margin-top: 12px;
+}
+
+.rule-list {
+  margin-top: 10px;
+}
+
+.rule-li {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.rule-li-dot {
+  color: var(--m-red);
+  font-size: 13px;
+  line-height: 1.85;
+  flex-shrink: 0;
+}
+
+.rule-li-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--m-text-2);
+}
+
+/* 表格 */
+.rule-table {
+  margin-top: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-sm);
+  overflow: hidden;
+}
+
+.rule-tr {
+  display: flex;
+  border-top: 1px solid var(--m-line);
+}
+
+.rule-tr:first-child {
+  border-top: none;
+}
+
+.rule-th {
+  background: var(--m-page);
+}
+
+.rule-td {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--m-text-2);
+  border-left: 1px solid var(--m-line);
+}
+
+.rule-td:first-child {
+  border-left: none;
+}
+
+.rule-th-t {
+  font-weight: 600;
+  color: var(--m-text);
+}
+
+/* 提示 */
+.rule-note {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: var(--m-r-sm);
+  background: var(--m-red-softer);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--m-text-2);
+}

@@ -1,0 +1,73 @@
+{
+  "desc": "关于本文件的更多信息，请参考文档 https://developers.weixin.qq.com/miniprogram/dev/framework/sitemap.html",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "pages/index/index"
+    },
+    {
+      "action": "allow",
+      "page": "pages/hall/hall"
+    },
+    {
+      "action": "allow",
+      "page": "pages/orders/orders"
+    },
+    {
+      "action": "allow",
+      "page": "pages/mine/mine"
+    },
+    {
+      "action": "allow",
+      "page": "pages/publish/publish"
+    },
+    {
+      "action": "allow",
+      "page": "pages/order-detail/order-detail"
+    },
+    {
+      "action": "allow",
+      "page": "pages/login/login"
+    },
+    {
+      "action": "allow",
+      "page": "pages/messages/messages"
+    },
+    {
+      "action": "allow",
+      "page": "pages/rules/rules"
+    },
+    {
+      "action": "allow",
+      "page": "pages/contact/contact"
+    },
+    {
+      "action": "allow",
+      "page": "pages/service/service"
+    },
+    {
+      "action": "allow",
+      "page": "pages/profile/profile"
+    },
+    {
+      "action": "allow",
+      "page": "pages/settings/settings"
+    },
+    {
+      "action": "allow",
+      "page": "pages/appeal/appeal"
+    },
+    {
+      "action": "allow",
+      "page": "pages/wallet/wallet"
+    },
+    {
+      "action": "allow",
+      "page": "pages/credit/credit"
+    },
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}

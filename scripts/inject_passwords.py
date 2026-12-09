@@ -29,6 +29,17 @@ def dump_json(path, data):
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 
+def legacy_student_id(student_id: str) -> str:
+    """前端学号口径 → 原始 CSV 的 student_id（S000001 形式）。
+
+    种子数据已统一为 10 位学号（S000001 → 2024000001），
+    而 MySQL 数据包沿用原始 CSV 的编号，这里做一次反查映射。
+    """
+    if len(student_id) == 10 and student_id.isdigit() and student_id.startswith("2024"):
+        return "S" + student_id[4:]
+    return student_id
+
+
 def inject_students():
     rows = load_csv("Student.csv")
     if not rows:
@@ -41,7 +52,7 @@ def inject_students():
 
     hit = 0
     for s in students:
-        h = hashes.get(s["id"])
+        h = hashes.get(s["id"]) or hashes.get(legacy_student_id(s["id"]))
         if h:
             s["passwordHash"] = h
             hit += 1

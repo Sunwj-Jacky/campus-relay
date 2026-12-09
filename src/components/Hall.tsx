@@ -8,35 +8,39 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
-import { TASKS, getLocation, ZONES, type RelayTask } from "@/lib/campus";
+import { useNow } from "@/lib/use-now";
+import { TASKS, getLocation, ZONES, orderStateOfTask, matchesStateFilter, ORDER_STATE_FILTERS, ORDER_STATE_LABEL, orderStateTone, type RelayTask, type OrderStateFilter, type OrderState } from "@/lib/campus";
 import { zoneColor } from "@/lib/map-colors";
 
 /* ============================================================
    委托大厅 —— 地图 + 票据双栏工作台
    ============================================================ */
 
-const FILTERS = ["全部", "书籍", "快递", "学习资料", "文具", "日用品"];
+const FILTERS = ["全部", "书籍", "快递", "学习资料", "文具", "日用品", "食物外卖"];
 
 export function Hall() {
   const [cat, setCat] = useState("全部");
   const [zone, setZone] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [minReward, setMinReward] = useState(0);
+  const [stateFilter, setStateFilter] = useState<OrderStateFilter>("ALL");
+  const now = useNow();
 
   const filtered = useMemo(() => {
     return TASKS.filter((t) => {
-      if (t.status === "COMPLETED") return false;
+      /* 状态筛选 —— 已完成 / 进行中 / 未接单 / 超时 */
+      if (!matchesStateFilter(orderStateOfTask(t, now), stateFilter)) return false;
       if (zone && t.zone !== zone) return false;
       if (minReward > 0 && t.reward < minReward) return false;
       if (cat !== "全部" && !t.items.some((i) => i.category === cat)) return false;
       return true;
     }).sort((a, b) => b.reward - a.reward);
-  }, [cat, zone, minReward]);
+  }, [cat, zone, minReward, stateFilter, now]);
 
   const activeZone = hover ?? zone;
 
   /* 分页加载：筛选条件变化时自动回到第一页 */
-  const paged = useLoadMore(filtered, `${cat}|${zone}|${minReward}`);
+  const paged = useLoadMore(filtered, `${cat}|${zone}|${minReward}|${stateFilter}`);
 
   return (
     <main className="min-h-svh bg-paper pt-16">
@@ -47,7 +51,7 @@ export function Hall() {
           <div>
             <h1 className="font-display text-[22px] leading-none sm:text-[26px]">委托大厅</h1>
             <div className="mt-1.5 font-mono-ui text-[10.5px] uppercase tracking-[0.14em] text-ink-3 sm:text-[10px] sm:tracking-[0.2em]">
-              中关村校区 · {filtered.length} 单待接
+              中关村校区 · {filtered.length} 单
             </div>
           </div>
 
@@ -87,6 +91,26 @@ export function Hall() {
               ))}
             </div>
           </div>
+
+          {/* 订单状态筛选 —— 已完成 / 进行中 / 未接单 / 超时 */}
+          <div className="mt-3 flex w-full flex-wrap items-center gap-1.5 border-t border-line pt-3">
+            <span className="font-mono-ui text-[10px] uppercase tracking-[0.16em] text-ink-3">
+              状态
+            </span>
+            {ORDER_STATE_FILTERS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setStateFilter(f.key)}
+                className={`min-h-[40px] rounded-full border px-3.5 py-2 font-sans text-[12.5px] transition-all duration-300 sm:min-h-0 sm:py-1.5 sm:text-[12px] ${
+                  stateFilter === f.key
+                    ? "border-ink bg-ink text-paper"
+                    : "border-line text-ink-3 hover:border-ink/50 hover:text-ink"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* 主体 */}
@@ -122,8 +146,8 @@ export function Hall() {
             </div>
           </div>
 
-          {/* 票据列表 */}
-          <div className="flex flex-col border border-ink/15 bg-paper xl:h-[calc(100svh-11rem)]">
+          {/* 票据列表 —— 高度受控，内部滚动，页面不会被拉长 */}
+          <div className="flex max-h-[600px] flex-col border border-ink/15 bg-paper xl:h-[calc(100svh-11rem)] xl:max-h-none">
             <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
               <span className="font-display text-[15px]">按报酬排序</span>
               <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.18em] text-ink-3">
@@ -138,6 +162,7 @@ export function Hall() {
                     key={t.id}
                     task={t}
                     index={i}
+                    state={orderStateOfTask(t, now)}
                     onHover={setHover}
                   />
                 ))}
@@ -162,6 +187,7 @@ export function Hall() {
                       setZone(null);
                       setCat("全部");
                       setMinReward(0);
+                      setStateFilter("ALL");
                     }}
                     className="mt-2 border border-ink/25 px-4 py-2 font-sans text-[12.5px] transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                   >
@@ -220,10 +246,12 @@ export function Hall() {
 function TaskTicket({
   task,
   index,
+  state,
   onHover,
 }: {
   task: RelayTask;
   index: number;
+  state: OrderState;
   onHover: (z: string | null) => void;
 }) {
   return (
@@ -247,11 +275,7 @@ function TaskTicket({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="font-mono-ui text-[9px] tracking-[0.16em] text-ink-3">{task.code}</span>
-            {task.status !== "OPEN" && (
-              <Tag tone={task.status === "ACCEPTED" ? "mustard" : "lilac"}>
-                {task.status === "ACCEPTED" ? "已被接单" : "进行中"}
-              </Tag>
-            )}
+            <Tag tone={orderStateTone(state)}>{ORDER_STATE_LABEL[state]}</Tag>
           </div>
           <div className="mt-1.5 font-sans text-[14.5px] leading-snug transition-colors group-hover:text-brick">
             {task.title}
@@ -278,15 +302,15 @@ function TaskTicket({
       <div className="mt-3 flex flex-wrap gap-1.5">
         {task.items.map((it) => (
           <span
-            key={it.name}
+            key={it.id}
             className="inline-flex items-center gap-1.5 border border-line px-2 py-[3px] font-mono-ui text-[10px] text-ink-3"
           >
             {it.name}
             {it.count > 1 && <span className="text-ink-3/60">×{it.count}</span>}
           </span>
         ))}
-        {task.items.flatMap((i) => i.tags).map((tg) => (
-          <Tag key={tg} tone="brick">{tg}</Tag>
+        {task.items.flatMap((i) => i.tags).map((tg, ti) => (
+          <Tag key={`${tg}-${ti}`} tone="brick">{tg}</Tag>
         ))}
       </div>
     </motion.a>

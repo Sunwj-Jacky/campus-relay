@@ -1,0 +1,236 @@
+/* 申诉与处理 —— 与 Web 端 /mobile/appeal 一致 */
+
+.back-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--m-text);
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
+.ap-body {
+  padding-bottom: calc(86px + var(--m-safe-b));
+}
+
+.ap-count {
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.ap-note {
+  padding: 12px 14px;
+}
+
+.ap-note-row {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--m-text-2);
+}
+
+/* ---------- 列表选中态 ---------- */
+.ap-row-on {
+  background: #fff5f4;
+}
+
+/* ---------- 详情 ---------- */
+.ap-detail {
+  padding: 14px;
+}
+
+.ap-detail-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--m-text);
+  margin-bottom: 12px;
+}
+
+.ap-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.ap-kv-k {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--m-text-3);
+}
+
+.ap-kv-v {
+  text-align: right;
+  font-size: 13px;
+  color: var(--m-text-2);
+}
+
+.ap-evidence {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--m-line);
+}
+
+.ap-evidence-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--m-text-2);
+}
+
+.ap-evidence-body {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--m-text-3);
+}
+
+/* ---------- 提示 ---------- */
+.ap-notice {
+  margin-bottom: 9px;
+  padding: 9px 11px;
+  border-radius: var(--m-r-sm);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ap-notice-ok {
+  background: #eaf7f1;
+  color: #269b68;
+}
+
+.ap-notice-err {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+}
+
+/* ---------- 管理员操作按钮 ---------- */
+.ap-btn-row {
+  display: flex;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.ap-btn-half {
+  flex: 1;
+  min-width: 0;
+}
+
+.ap-btn-reject {
+  margin-top: 9px;
+}
+
+/* ---------- 信誉分管理 ---------- */
+.ap-credit {
+  padding: 14px;
+}
+
+.ap-credit-desc {
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--m-text-3);
+}
+
+.ap-credit-search {
+  margin-top: 10px;
+}
+
+.ap-credit-search-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.ap-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ap-credit-input {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+.ap-credit-list {
+  margin-top: 9px;
+  max-height: 180px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-sm);
+}
+
+.ap-credit-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.ap-credit-item:last-child {
+  border-bottom: none;
+}
+
+.ap-credit-item.on {
+  background: var(--m-red-soft);
+}
+
+.ap-credit-name {
+  font-size: 12.5px;
+  color: var(--m-text);
+}
+
+.ap-credit-id {
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.ap-credit-score {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.ap-credit-empty {
+  padding: 22px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--m-text-3);
+}
+
+.ap-delta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ap-delta-input {
+  width: 88px;
+  flex-shrink: 0;
+}
+
+.ap-delta-unit {
+  font-size: 12px;
+  color: var(--m-text-3);
+}
+
+.ap-quick-row {
+  margin: 9px 0;
+}
+
+.ap-btn-adjust {
+  margin-top: 10px;
+}
+
+.m-empty-icon {
+  font-size: 40px;
+  opacity: 0.35;
+}

@@ -3,7 +3,7 @@ import { AdminConsole } from "@/components/AdminConsole";
 
 export const metadata = {
   title: "申诉管理台 · 校园接力 Campus Relay",
-  description: "管理员处理信用分与资金申诉，对应 Appeal / AppealCredit 表。",
+  description: "管理员处理信誉分与收益申诉，可写自由回复并手动加减分，对应 Appeal / AppealCredit 表。",
 };
 
 /**

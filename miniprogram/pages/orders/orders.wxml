@@ -1,0 +1,104 @@
+<!-- 订单 —— 与 Web 端 /mobile/orders 一致 -->
+<view class="m-shell">
+  <!-- 顶部红色头部 -->
+  <view class="m-hero ord-hero" style="padding-top: {{statusBarHeight}}px;">
+    <view class="ord-hero-in">
+      <!-- 导航行：标题绝对居中（与 hall 页同一套做法） -->
+      <view class="ord-nav" style="height: {{navContentHeight}}px;">
+        <view class="ord-nav-title">订单</view>
+      </view>
+      <view class="ord-hero-sub">{{scopeSub}}</view>
+    </view>
+  </view>
+
+  <!-- 分段切换 -->
+  <view class="ord-switch-wrap">
+    <view class="m-switch ord-switch">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="m-switch-item {{scope === item.key ? 'on' : ''}}"
+        data-scope="{{item.key}}"
+        bindtap="onScopeTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- 状态筛选 -->
+  <scroll-view class="ord-filter-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+    <view class="ord-filter-row">
+      <view
+        wx:for="{{filters}}"
+        wx:key="key"
+        class="m-chip {{filter === item.key ? 'on' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onFilterTap"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 未登录 -->
+  <view wx:if="{{!loggedIn}}" class="m-body">
+    <view class="m-card m-card-pad ord-login">
+      <view class="ord-login-icon">
+        <image class="ord-login-icon-img" src="/images/icons/order-list.png" mode="widthFix" />
+      </view>
+      <view class="ord-login-title">登录后查看订单</view>
+      <view class="ord-login-sub">你发布的委托和你接到的单子都会汇总到这里。</view>
+      <view class="m-btn m-btn-red ord-login-btn" bindtap="onGoLogin">去登录</view>
+    </view>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:else class="m-body">
+    <view wx:if="{{list.length === 0}}" class="m-empty">
+      <view class="m-empty-title">{{scope === 'PUBLISHED' ? '还没有发布记录' : '还没有接单记录'}}</view>
+      <view class="m-empty-sub">{{scope === 'PUBLISHED' ? '在首页选好取送地点，一键发布第一条委托。' : '去「接任务」看看附近有哪些顺路的单子。'}}</view>
+      <view class="ord-empty-btn">
+        <view class="m-btn m-btn-red" bindtap="onGoPublishOrHall">{{scope === 'PUBLISHED' ? '去发任务' : '去接任务'}}</view>
+      </view>
+    </view>
+
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="m-task ord-task"
+      data-id="{{item.id}}"
+      bindtap="onTaskTap"
+      hover-class="ord-task-hover"
+    >
+      <view class="ord-task-row">
+        <view class="ord-task-main">
+          <view class="ord-task-head">
+            <text class="ord-task-title">{{item.title}}</text>
+            <text class="m-tag {{item.stateTone}}">{{item.stateLabel}}</text>
+          </view>
+
+          <view class="m-task-route ord-route">
+            <image class="ord-route-pin" src="/images/icons/map-pin-gray.png" mode="widthFix" />
+            <text class="ord-route-text">{{item.fromName}}</text>
+            <text class="ord-route-arrow">→</text>
+            <text class="ord-route-text">{{item.toName}}</text>
+          </view>
+
+          <view class="ord-task-foot">
+            <text class="ord-task-meta">{{scope === 'PUBLISHED' ? '截止 ' + item.deadline : '接单于 ' + item.acceptedAt}}</text>
+            <text class="ord-task-dot">·</text>
+            <text class="ord-task-meta">{{item.code}}</text>
+          </view>
+        </view>
+
+        <view class="ord-task-right">
+          <view class="m-task-price"><text class="ord-price-sym">¥</text>{{item.reward}}</view>
+          <view class="ord-task-settle">线下结算</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 分页 -->
+    <view wx:if="{{total > 0}}" class="ord-more">
+      <view wx:if="{{shown < total}}" class="m-btn m-btn-ghost m-btn-block ord-more-btn" bindtap="onLoadMore">加载更多（还有 {{total - shown}} 条）</view>
+      <view wx:else class="ord-end">已经到底了 · 共 {{total}} 条</view>
+    </view>
+  </view>
+</view>

@@ -11,21 +11,33 @@ import {
   ACCEPTANCES,
   getLocation,
   getStudent,
+  getPublicProfile,
   getReview,
   END_TYPE_LABEL,
-  STATUS_LABEL,
+  orderStateOf,
+  orderStateTone,
+  ORDER_STATE_LABEL,
+  isPastDeadline,
+  parseStamp,
   type RelayTask,
 } from "@/lib/campus";
 import { useSession } from "@/lib/auth";
+import { useCurrentAccount } from "@/lib/use-current-account";
 import {
   acceptTask,
+  releaseAcceptor,
+  withdrawAcceptance,
+  cancelTask,
   uploadEvidence,
   confirmDelivery,
   useLiveOps,
 } from "@/lib/live-ops";
-import { statusTone } from "@/lib/map-colors";
 import { AppealComposer } from "@/components/AppealComposer";
+import { ReviewComposer } from "@/components/ReviewComposer";
 import { RewardTopUp } from "@/components/RewardTopUp";
+import { ContactExchange, ContactRequestInbox } from "@/components/ContactExchange";
+import { EvidenceUploader, isRealPhoto } from "@/components/EvidenceUploader";
+import { useNow, useNowTick } from "@/lib/use-now";
 
 const FLOW = ["已接单", "前往取物", "已取物", "前往送达", "已上传凭证", "确认完成"];
 
@@ -40,56 +52,178 @@ function stepOf(a: (typeof ACCEPTANCES)[number]): number {
 
 export function OrderDetail({ task }: { task: RelayTask }) {
   const { user } = useSession();
-  const { acceptanceOf, topUpOf } = useLiveOps();
+  const account = useCurrentAccount();
+  const { currentAcceptanceOf, topUpOf, effectiveEndTypeOf, reviewOf } = useLiveOps();
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  /* 正在上传的凭证阶段 —— 展开对应的上传面板 */
+  const [uploadStage, setUploadStage] = useState<"PICKUP" | "DELIVERY" | null>(null);
+  const now = useNow();
+  /* 秒级时钟：到「可取时间」时按钮自动解锁，无需手动刷新 */
+  const nowTick = useNowTick(1000);
 
   const pickup = getLocation(task.pickupId);
   const delivery = getLocation(task.deliveryId);
 
+  /* 参与业务的用户主码（管理员用自己关联的用户账户） */
+  const myId = account?.studentId ?? null;
+
   // 该委托的真实接单记录（TaskAcceptance）+ 本次演示中新增的接单
   const dbAcc = ACCEPTANCES.find((a) => a.taskId === task.id);
-  const liveAcc = acceptanceOf(task.id);
-  const acc = liveAcc ?? dbAcc;
+  /* 当前接单记录 —— 已被发布人释放的单不再算有接单人 */
+  const acc = currentAcceptanceOf(task.id);
+  /* 有效结束类型 —— 合并数据库快照与系统判定出的超时结论 */
+  const endType = acc ? effectiveEndTypeOf(task.id, acc.endType ?? "") : "";
+  /* 已经结束的接单（完成 / 撤回 / 超时）不再锁定这一单 */
+  const activeAcc = endType ? null : acc;
   const realStep = acc ? stepOf(acc as (typeof ACCEPTANCES)[number]) : 0;
   const publisher = getStudent(task.publisherId);
-  const review = acc ? getReview(acc.id) : undefined;
+  const review = reviewOf(task.id);
+  const dbReview = dbAcc ? getReview(dbAcc.id) : undefined;
 
-  /* 委托人追加的报酬 */
+  /* 发布人追加的报酬 */
   const topUp = topUpOf(task.id);
   const totalReward = task.reward + (topUp?.total ?? 0);
-  const isPublisher = !!user && user.id === task.publisherId;
+  const isPublisher = !!myId && myId === task.publisherId;
+  const isAcceptor = !!myId && !!activeAcc && activeAcc.acceptorId === myId;
+
+  /* 是否已过截止时间 */
+  const expired = isPastDeadline(task, now);
+
+  /* 订单展示状态（叠加超时判定） */
+  const state = orderStateOf(task, {
+    accepted: !!acc && !endType,
+    endedType: endType,
+    pickedUp: !!acc?.pickedUpAt,
+    now,
+  });
+
+  /* ---------- 确认取物的时间窗 ----------
+     接单人可以提前接单，但「确认取物」必须等到可取时间；
+     到截止时间仍未取物 → 不能再点；已经取物的单不受截止时间影响。 */
+  const pickedUp = !!acc?.pickedUpAt;
+  const pickupOpenAt = parseStamp(task.availableFrom);
+  const pickupCloseAt = parseStamp(task.deadline);
+  const pickupOpenText = task.availableFrom ? task.availableFrom.slice(11, 16) : "";
+  const tooEarly =
+    !!nowTick && !!pickupOpenAt && nowTick.getTime() < pickupOpenAt.getTime();
+  const tooLate =
+    !!nowTick &&
+    !!pickupCloseAt &&
+    nowTick.getTime() >= pickupCloseAt.getTime();
+  const canPickup = !!nowTick && !pickedUp && !tooEarly && !tooLate;
+  const pickupHint = pickedUp
+    ? ""
+    : tooEarly
+      ? `${pickupOpenText || "可取时间"} 后可确认取物`
+      : tooLate
+        ? "已超过截止时间，无法再确认取物"
+        : "";
+  const canDeliver = pickedUp;
 
   /* ---------- 操作 ---------- */
 
   const onAccept = () => {
-    if (!user) {
+    if (!user || !myId) {
       setNotice({ kind: "err", text: "请先登录后再接单" });
       return;
     }
-    if (user.id === task.publisherId) {
+    if (myId === task.publisherId) {
       setNotice({ kind: "err", text: "不能接自己发布的委托" });
       return;
     }
-    const res = acceptTask(task.id, user.id);
+    /* 单接单锁定 —— 有人接了就不能再接（已结束的接单不再锁定） */
+    if (activeAcc && activeAcc.acceptorId !== myId) {
+      setNotice({ kind: "err", text: "这一单已被他人接走，不能重复接单" });
+      return;
+    }
+    const res = acceptTask(task.id, myId);
     if (res.ok) {
-      setNotice({ kind: "ok", text: "接单成功，报酬已从委托人余额转入冻结" });
+      setNotice({ kind: "ok", text: "接单成功，这一单已经锁定给你" });
     } else {
       setNotice({ kind: "err", text: res.error });
     }
   };
 
-  const onEvidence = (stage: "PICKUP" | "DELIVERY") => {
-    const res = uploadEvidence(task.id, stage);
+  /* 发布人取消接单人的接单 —— 释放成未接单 */
+  const onRelease = () => {
+    if (!myId) {
+      setNotice({ kind: "err", text: "请先登录" });
+      return;
+    }
+    const res = releaseAcceptor(task.id, myId);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已取消该接单人的接单，这一单重新变成未接单状态" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 接单人主动退出接单 */
+  const onWithdraw = () => {
+    if (!myId) {
+      setNotice({ kind: "err", text: "请先登录" });
+      return;
+    }
+    const res = withdrawAcceptance(task.id, myId);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已退出接单，这一单重新变成未接单状态，信誉分 −5" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 发布人取消委托（接单后取消） */
+  const onCancelTask = () => {
+    if (!myId) {
+      setNotice({ kind: "err", text: "请先登录" });
+      return;
+    }
+    const res = cancelTask(task.id, myId);
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已取消该委托，接单结束，信誉分 −5" }
+        : { kind: "err", text: res.error },
+    );
+  };
+
+  /* 上传凭证（真实图片） */
+  const onEvidence = (stage: "PICKUP" | "DELIVERY", photo?: { dataUrl: string; name: string }) => {
+    /* 时间窗校验：未到可取时间 / 已过截止时间不能确认取物；未取物不能确认送达 */
+    if (stage === "PICKUP" && !canPickup) {
+      setNotice({ kind: "err", text: pickupHint || "现在还不能确认取物" });
+      return;
+    }
+    if (stage === "DELIVERY" && !canDeliver) {
+      setNotice({ kind: "err", text: "请先确认取物，再上传送达凭证" });
+      return;
+    }
+    const res = uploadEvidence(task.id, stage, photo);
     setNotice(
       res.ok
         ? { kind: "ok", text: stage === "PICKUP" ? "取物凭证已上传" : "送达凭证已上传" }
         : { kind: "err", text: res.error },
     );
+    if (res.ok) setUploadStage(null);
   };
 
+  /* 接单人确认送达 */
   const onConfirm = () => {
+    if (!canDeliver) {
+      setNotice({ kind: "err", text: "请先确认取物，再确认送达" });
+      return;
+    }
     const res = confirmDelivery(task.id, "acceptor");
-    setNotice(res.ok ? { kind: "ok", text: "已确认交付，等待委托人确认" } : { kind: "err", text: res.error });
+    setNotice(res.ok ? { kind: "ok", text: "已确认送达，等待发布人确认收款" } : { kind: "err", text: res.error });
+  };
+
+  /* 发布人确认收到（收款确认） */
+  const onConfirmReceived = () => {
+    const res = confirmDelivery(task.id, "publisher");
+    setNotice(
+      res.ok
+        ? { kind: "ok", text: "已确认收到，接单人的累计接单报酬与信誉分已更新" }
+        : { kind: "err", text: res.error },
+    );
   };
 
   // 事件时间线：用真实时间戳
@@ -111,10 +245,10 @@ export function OrderDetail({ task }: { task: RelayTask }) {
         {
           label: "确认完成",
           detail: acc.publisherConfirmedAt
-            ? `${acc.publisherConfirmedAt} · 委托人已确认`
+            ? `${acc.publisherConfirmedAt} · 发布人已确认`
             : acc.acceptorConfirmedAt
-              ? `${acc.acceptorConfirmedAt} · 代理人已确认`
-              : "等待委托人确认",
+              ? `${acc.acceptorConfirmedAt} · 接单人已确认`
+              : "等待发布人确认",
         },
       ]
     : FLOW.map((f) => ({ label: f, detail: "等待接单" }));
@@ -127,8 +261,8 @@ export function OrderDetail({ task }: { task: RelayTask }) {
           <div>
             <div className="flex items-center gap-2.5">
               <span className="font-mono-ui text-[11px] tracking-[0.12em] text-ink-3 sm:tracking-[0.2em]">{task.code}</span>
-              <Tag tone={statusTone(task.status)}>
-                {STATUS_LABEL[task.status]}
+              <Tag tone={orderStateTone(state)}>
+                {ORDER_STATE_LABEL[state]}
               </Tag>
             </div>
             <h1 className="mt-2.5 font-display text-[clamp(1.7rem,3.4vw,2.6rem)] leading-tight">
@@ -169,7 +303,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               </div>
               <div className="divide-y divide-line">
                 {task.items.map((it, i) => (
-                  <div key={it.name} className="flex items-start gap-3 px-4 py-4 sm:gap-4 sm:px-5">
+                  <div key={it.id} className="flex items-start gap-3 px-4 py-4 sm:gap-4 sm:px-5">
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-dashed border-ink/20 bg-paper-2/50 sm:h-16 sm:w-16">
                       <span className="font-mono-ui text-[9px] text-ink-3">无图</span>
                     </div>
@@ -181,8 +315,8 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         <Tag>{it.category}</Tag>
-                        {it.tags.map((t) => (
-                          <Tag key={t} tone="brick">{t}</Tag>
+                        {it.tags.map((t, ti) => (
+                          <Tag key={`${t}-${ti}`} tone="brick">{t}</Tag>
                         ))}
                       </div>
                     </div>
@@ -270,16 +404,26 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                       key={i}
                       className="flex flex-wrap items-center gap-2 border border-forest/30 bg-forest/6 px-3 py-2.5 sm:flex-nowrap sm:gap-3 sm:px-3.5 sm:py-3"
                     >
-                      <svg width="26" height="26" viewBox="0 0 34 34" className="shrink-0">
-                        <path
-                          d="M7 17.5 L14 24 L27 10"
-                          fill="none"
-                          stroke="var(--color-forest)"
-                          strokeWidth="2.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                      {isRealPhoto(e.path) ? (
+                        // 用户上传的真实照片
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={e.path}
+                          alt={e.caption}
+                          className="h-[54px] w-[54px] shrink-0 object-cover"
                         />
-                      </svg>
+                      ) : (
+                        <svg width="26" height="26" viewBox="0 0 34 34" className="shrink-0">
+                          <path
+                            d="M7 17.5 L14 24 L27 10"
+                            fill="none"
+                            stroke="var(--color-forest)"
+                            strokeWidth="2.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="font-sans text-[13px]">
                           {e.stage === "PICKUP" ? "取物凭证" : "送达凭证"}
@@ -288,7 +432,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                           </span>
                         </div>
                         <div className="mt-0.5 truncate font-mono-ui text-[9.5px] text-ink-3">
-                          {e.path}
+                          {e.caption}
                         </div>
                       </div>
                       <Stamp text={e.stage} color="var(--color-forest)" rot={-6} className="px-2 py-1 text-[9px] sm:px-3 sm:py-1.5 sm:text-[11px]" />
@@ -307,6 +451,57 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                   </span>
                 </div>
               )}
+
+              {/* 接单人的凭证上传入口 —— 拍照或从相册 / 电脑选择 */}
+              {isAcceptor && !acc?.endType && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <div className="font-sans text-[13px] font-medium">上传凭证</div>
+                  <p className="mt-1 font-sans text-[12px] leading-relaxed text-ink-3">
+                    取物后拍一张，送达后再拍一张，双方都能看到。
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    {(["PICKUP", "DELIVERY"] as const).map((st) => {
+                      const disabled = st === "PICKUP" ? !canPickup : !canDeliver;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => {
+                            if (!disabled) setUploadStage(uploadStage === st ? null : st);
+                          }}
+                          className={`min-h-[38px] border px-4 font-sans text-[12.5px] transition-colors ${
+                            disabled
+                              ? "cursor-not-allowed border-ink/10 text-ink-3/40"
+                              : uploadStage === st
+                                ? "border-brick bg-brick text-paper"
+                                : "border-ink/25 text-ink hover:border-forest hover:text-forest"
+                          }`}
+                        >
+                          {st === "PICKUP" ? "取物凭证" : "送达凭证"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {pickupHint && !pickedUp && (
+                    <p className="mt-2 font-sans text-[11.5px] text-brick">{pickupHint}</p>
+                  )}
+                  {!pickedUp && !pickupHint && (
+                    <p className="mt-2 font-sans text-[11.5px] text-ink-3">
+                      请先确认取物，再上传送达凭证。
+                    </p>
+                  )}
+
+                  {uploadStage && (
+                    <div className="mt-3">
+                      <EvidenceUploader
+                        onPick={(photo) => onEvidence(uploadStage, photo)}
+                        hint="手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="border border-ink/15 bg-paper p-4 sm:p-5">
@@ -323,50 +518,114 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                   </div>
                 )}
                 <div className="flex justify-between gap-3 border-t border-line pt-2">
-                  <span className="text-ink-3">当前应付总额</span>
+                  <span className="text-ink-3">报酬总额</span>
                   <span className="shrink-0 font-semibold text-brick">¥{totalReward}</span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-ink-3">委托人 {task.publisherId}</span>
+                  <span className="text-ink-3">发布人 {task.publisherId}</span>
                   <span className="shrink-0 text-ink-2">{publisher?.name ?? "—"}</span>
                 </div>
                 {acc ? (
-                  <div className="flex flex-col gap-0.5 border-t border-line pt-2 sm:flex-row sm:justify-between sm:gap-3">
-                    <span className="min-w-0 text-ink-3">
-                      接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
-                    </span>
-                    <span className="shrink-0 text-forest">
-                      {acc.endType === "COMPLETED" ? `¥${totalReward} 已结算` : `¥${totalReward} 冻结中`}
-                    </span>
-                  </div>
+                  <>
+                    <div className="flex flex-col gap-0.5 border-t border-line pt-2 sm:flex-row sm:justify-between sm:gap-3">
+                      <span className="min-w-0 text-ink-3">
+                        接单人 {acc.acceptorId} · {endType ? END_TYPE_LABEL[endType] : "进行中"}
+                      </span>
+                      <span className="shrink-0 text-forest">
+                        {endType === "COMPLETED" ? `¥${totalReward} 已计入收益` : `¥${totalReward} 进行中`}
+                      </span>
+                    </div>
+                    {/* 接单人的公开信息 —— 信誉分可见，联系方式等隐私隐藏 */}
+                    {(() => {
+                      const p = getPublicProfile(acc.acceptorId);
+                      if (!p) return null;
+                      return (
+                        <div className="border-t border-line pt-2">
+                          <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.16em] text-ink-3">
+                            接单人公开档案
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-ui text-[11px] text-ink-2">
+                            <span>{p.name}</span>
+                            <span className="text-ink-3">{p.id}</span>
+                            <span className={p.score >= 0 ? "text-forest" : "text-brick"}>
+                              信誉分 {p.score}
+                            </span>
+                            <span className="text-ink-3">完成 {p.completedCount} 单</span>
+                            <span className="text-ink-3">接单 {p.acceptedCount} 单</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </>
                 ) : (
                   <div className="flex justify-between gap-3 border-t border-line pt-2">
-                    <span className="text-ink-3">接单时锁定金额</span>
+                    <span className="text-ink-3">接单后金额锁定</span>
                     <span className="shrink-0 text-forest">¥{totalReward}</span>
                   </div>
                 )}
               </div>
 
-              {review && (
+              {/* 评价 —— 只有发布人可以评价接单人，评价联动信誉分 */}
+              {(review || isPublisher) && acc && (
                 <div className="mt-4 border-t border-line pt-4">
-                  <span className="font-mono-ui text-[9.5px] uppercase tracking-[0.18em] text-ink-3">
-                    Review 评价
-                  </span>
-                  <div className="mt-1.5 font-sans text-[13px]">{review.content}</div>
-                  <div className="mt-1 font-mono-ui text-[9.5px] text-ink-3">
-                    {review.rating} · {review.createdAt}
-                  </div>
+                  <ReviewComposer
+                    variant="desktop"
+                    task={task}
+                    publisherId={task.publisherId}
+                    myId={myId}
+                    acceptorId={acc.acceptorId}
+                    reviewed={!!review}
+                    existing={
+                      review
+                        ? {
+                            rating: review.rating,
+                            content: review.content,
+                            createdAt: review.createdAt,
+                          }
+                        : dbReview
+                          ? {
+                              rating: dbReview.rating,
+                              content: dbReview.content,
+                              createdAt: dbReview.createdAt,
+                            }
+                          : null
+                    }
+                  />
                 </div>
               )}
             </div>
 
-            {/* 委托人追加报酬 */}
+            {/* 发布人追加报酬 */}
             {isPublisher && (
               <RewardTopUp
                 taskId={task.id}
                 publisherId={task.publisherId}
                 currentReward={task.reward}
                 accepted={!!acc}
+              />
+            )}
+
+            {/* 联系方式交换 —— 隐私信息需要对方同意才解锁
+                发布人与接单人是双向的：谁都可以向对方申请。 */}
+            {myId && acc && (
+              <ContactExchange
+                taskId={task.id}
+                requesterId={myId}
+                targetId={acc.acceptorId === myId ? task.publisherId : acc.acceptorId}
+                targetName={
+                  acc.acceptorId === myId
+                    ? getStudent(task.publisherId)?.name
+                    : getStudent(acc.acceptorId)?.name
+                }
+                onNotice={(kind, text) => setNotice({ kind, text })}
+              />
+            )}
+
+            {/* 我需要处理的联系方式申请 */}
+            {myId && (
+              <ContactRequestInbox
+                requesterId={myId}
+                onNotice={(kind, text) => setNotice({ kind, text })}
               />
             )}
 
@@ -384,50 +643,156 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                 </div>
               )}
 
-              {!acc ? (
+              {!activeAcc ? (
                 <>
                   <div className="font-display text-[15px]">我要接这一单</div>
                   <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
-                    接单后报酬从委托人余额转入冻结余额，双方确认完成才结算给你。
+                    接单后这一单会锁定给你，双方确认完成才结算，双方的收益都会记录在累计接单报酬里。
                   </p>
                   <button
                     type="button"
                     onClick={onAccept}
-                    className="mt-4 flex min-h-[46px] w-full items-center justify-center bg-ink px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+                    disabled={expired}
+                    className="mt-4 flex min-h-[46px] w-full items-center justify-center bg-ink px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep disabled:opacity-40"
                   >
-                    我要接这一单
+                    {expired ? "已超时，无法接单" : "我要接这一单"}
                   </button>
+                  {expired && (
+                    <p className="mt-2 font-sans text-[11.5px] leading-relaxed text-brick">
+                      这一单已经超过截止时间，已按「超时未接单」自动结束。
+                    </p>
+                  )}
                 </>
-              ) : (
+              ) : isPublisher && acc ? (
+                /* 发布人视角：确认收款 / 取消接单 */
+                <>
+                  <div className="font-display text-[15px]">接单情况</div>
+                  <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
+                    接单人 {acc.acceptorId} · {endType ? END_TYPE_LABEL[endType] : "进行中"}
+                  </p>
+                  {!endType && (
+                    <div className="mt-4 flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={onRelease}
+                        className="flex min-h-[46px] w-full items-center justify-center border border-brick/40 bg-brick/6 px-4 py-3 text-center font-sans text-[13px] text-brick transition-colors hover:bg-brick hover:text-paper"
+                      >
+                        取消该接单人的接单 · 释放为未接单
+                      </button>
+                      {acc.acceptorConfirmedAt && (
+                        <button
+                          type="button"
+                          onClick={onConfirmReceived}
+                          className="flex min-h-[46px] w-full items-center justify-center bg-forest px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+                        >
+                          确认已收到 · 更新收益与信誉分
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onCancelTask}
+                        className="flex min-h-[44px] w-full items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[12.5px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
+                      >
+                        取消整个委托 · 接单结束，信誉分 −5
+                      </button>
+                    </div>
+                  )}
+                  {acc.acceptorConfirmedAt && !endType && (
+                    <p className="mt-2 font-sans text-[11.5px] leading-relaxed text-ink-3">
+                      接单人已确认送达。你确认收到之后，接单人的累计接单报酬与信誉分才会增加。
+                    </p>
+                  )}
+                </>
+              ) : activeAcc?.acceptorId === myId ? (
                 <>
                   <div className="font-display text-[15px]">履约操作</div>
                   <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
-                    接单人 {acc.acceptorId} · {acc.endType ? END_TYPE_LABEL[acc.endType] : "进行中"}
+                    接单人 {activeAcc.acceptorId} · {endType ? END_TYPE_LABEL[endType] : "进行中"}
                   </p>
 
                   <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                     <button
                       type="button"
-                      onClick={() => onEvidence("PICKUP")}
-                      className="flex min-h-[46px] flex-1 items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[13px] text-ink transition-colors hover:border-forest hover:text-forest"
+                      disabled={!canPickup}
+                      onClick={() => {
+                        if (canPickup) setUploadStage(uploadStage === "PICKUP" ? null : "PICKUP");
+                      }}
+                      className={`flex min-h-[46px] flex-1 items-center justify-center border px-4 py-3 text-center font-sans text-[13px] transition-colors ${
+                        !canPickup
+                          ? "cursor-not-allowed border-ink/10 text-ink-3/40"
+                          : uploadStage === "PICKUP"
+                            ? "border-brick bg-brick text-paper"
+                            : "border-ink/25 text-ink hover:border-forest hover:text-forest"
+                      }`}
                     >
-                      上传取物凭证
+                      取物凭证
                     </button>
                     <button
                       type="button"
-                      onClick={() => onEvidence("DELIVERY")}
-                      className="flex min-h-[46px] flex-1 items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[13px] text-ink transition-colors hover:border-forest hover:text-forest"
+                      disabled={!canDeliver}
+                      onClick={() => {
+                        if (canDeliver) setUploadStage(uploadStage === "DELIVERY" ? null : "DELIVERY");
+                      }}
+                      className={`flex min-h-[46px] flex-1 items-center justify-center border px-4 py-3 text-center font-sans text-[13px] transition-colors ${
+                        !canDeliver
+                          ? "cursor-not-allowed border-ink/10 text-ink-3/40"
+                          : uploadStage === "DELIVERY"
+                            ? "border-brick bg-brick text-paper"
+                            : "border-ink/25 text-ink hover:border-forest hover:text-forest"
+                      }`}
                     >
-                      上传送达凭证
+                      送达凭证
                     </button>
                     <button
                       type="button"
                       onClick={onConfirm}
-                      className="flex min-h-[46px] flex-1 items-center justify-center bg-forest px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
+                      disabled={!canDeliver}
+                      className={`flex min-h-[46px] flex-1 items-center justify-center px-4 py-3 text-center font-sans text-[13px] transition-colors ${
+                        canDeliver
+                          ? "bg-forest text-paper hover:bg-forest-deep"
+                          : "cursor-not-allowed bg-ink/10 text-ink-3/50"
+                      }`}
                     >
-                      确认交付
+                      确认送达
                     </button>
                   </div>
+                  {pickupHint && !pickedUp && (
+                    <p className="mt-2 font-sans text-[11.5px] text-brick">{pickupHint}</p>
+                  )}
+                  {!pickedUp && !pickupHint && (
+                    <p className="mt-2 font-sans text-[11.5px] text-ink-3">
+                      请先确认取物，再上传送达凭证或确认送达。
+                    </p>
+                  )}
+
+                  {!endType && (
+                    <button
+                      type="button"
+                      onClick={onWithdraw}
+                      className="mt-2 flex min-h-[44px] w-full items-center justify-center border border-ink/25 px-4 py-3 text-center font-sans text-[12.5px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
+                    >
+                      退出接单 · 这一单重新变成未接单，信誉分 −5
+                    </button>
+                  )}
+
+                  {uploadStage && (
+                    <div className="mt-3">
+                      <EvidenceUploader
+                        onPick={(photo) => onEvidence(uploadStage, photo)}
+                        hint="手机上可以直接拍照，也可以从相册里选；电脑上选一张图片即可。"
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                /* 别人接了这一单 —— 锁定 */
+                <>
+                  <div className="font-display text-[15px]">这一单已被接走</div>
+                  <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-ink-3">
+                    接单人 {acc?.acceptorId ?? "其他用户"} ·{" "}
+                    {endType ? END_TYPE_LABEL[endType] : "进行中"}。
+                    一单至多一位接单人，无法重复接单。
+                  </p>
                 </>
               )}
             </div>
@@ -437,20 +802,20 @@ export function OrderDetail({ task }: { task: RelayTask }) {
                 href={`/order/${task.id}#evidence`}
                 className="flex min-h-[46px] flex-1 items-center justify-center bg-ink px-4 py-3 text-center font-sans text-[13px] text-paper transition-colors hover:bg-forest-deep"
               >
-                {acc ? "查看凭证与结算" : "查看详情与结算"}
+                {acc ? "查看凭证与收益记录" : "查看详情"}
               </Link>
               <Link
                 href="/my-relay/appeal"
                 className="flex min-h-[46px] items-center justify-center border border-ink/25 px-4 py-3 font-sans text-[13px] text-ink-3 transition-colors hover:border-brick hover:text-brick"
               >
-                申诉 / 账本
+                申诉 / 记录
               </Link>
             </div>
 
             {/* 发起申诉 —— 登录后即可提交，管理员与普通用户都可以 */}
-            {user && (
+            {user && myId && (
               <AppealComposer
-                userId={user.id}
+                userId={myId}
                 taskId={task.id}
                 onSubmitted={() =>
                   setNotice({ kind: "ok", text: "申诉已提交，等待管理员核实处理" })

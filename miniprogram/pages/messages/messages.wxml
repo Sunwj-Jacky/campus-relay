@@ -1,0 +1,211 @@
+<!-- 消息 —— 与 Web 端 /mobile/messages 完全一致 -->
+<view class="m-shell">
+  <!-- 顶栏：标题居中 + 右上角铃铛（弹提醒面板） -->
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+        <view class="m-topbar-title">消息</view>
+      </view>
+      <view class="m-topbar-right">
+        <view class="msg-bell" bindtap="onOpenPanel" hover-class="msg-bell-hover">
+          <image class="msg-bell-img" src="/images/tabbar/bell.png" mode="widthFix" />
+          <view wx:if="{{unread > 0}}" class="msg-bell-badge">{{unread > 99 ? '99+' : unread}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 未登录 -->
+  <view wx:if="{{!loggedIn}}" class="m-empty">
+    <view class="m-empty-title">登录后查看消息</view>
+    <view class="m-empty-sub">接单、凭证、超时、信誉分变动的提醒都在这里</view>
+    <view class="mt-5 m-btn-center">
+      <button class="m-btn m-btn-red" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 分段切换：订单沟通 / 提醒 -->
+    <view class="msg-switch-wrap">
+      <view class="m-switch msg-switch">
+        <view class="m-switch-item {{tab === 'chat' ? 'on' : ''}}" bindtap="onTabTap" data-tab="chat">订单沟通</view>
+        <view class="m-switch-item {{tab === 'notice' ? 'on' : ''}}" bindtap="onTabTap" data-tab="notice">提醒{{unread > 0 ? ' ' + unread : ''}}</view>
+      </view>
+    </view>
+
+    <view class="m-body">
+      <!-- ========== 订单沟通 ========== -->
+      <block wx:if="{{tab === 'chat'}}">
+        <view wx:if="{{chats.length === 0}}" class="m-empty">
+          <view class="m-empty-title">暂无消息</view>
+          <view class="m-empty-sub">接单之后，双方的确认与凭证进度会显示在这里。</view>
+          <view class="mt-5 m-btn-center">
+            <button class="m-btn m-btn-red-soft" bindtap="onGoHall">去接任务</button>
+          </view>
+        </view>
+        <view wx:else class="m-section">
+          <view wx:for="{{chats}}" wx:key="id" class="m-row" hover-class="m-row-hover" data-id="{{item.taskId}}" bindtap="onChatTap">
+            <view class="m-row-icon">
+              <image class="m-row-icon-img" src="/images/icons/message.png" mode="widthFix" />
+            </view>
+            <view class="m-row-main">
+              <view class="m-row-title">{{item.peer}}</view>
+              <view class="m-row-sub">{{item.title}}</view>
+            </view>
+            <view class="msg-chat-tail">
+              <text wx:if="{{item.endLabel}}" class="m-tag m-tag-gray">{{item.endLabel}}</text>
+              <text wx:if="{{item.last}}" class="msg-chat-time">{{item.last}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ========== 提醒 ========== -->
+      <block wx:else>
+        <!-- 消息分类 + 提醒设置 -->
+        <view class="msg-cat-wrap">
+          <scroll-view class="msg-cat-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+            <view class="msg-cat {{category === 'ALL' ? 'on' : ''}}" data-key="ALL" bindtap="onCategoryTap">全部</view>
+            <view
+              wx:for="{{categories}}"
+              wx:key="key"
+              class="msg-cat {{category === item.key ? 'on' : ''}}"
+              data-key="{{item.key}}"
+              bindtap="onCategoryTap"
+            >{{item.label}}</view>
+          </scroll-view>
+          <view class="msg-cat-settings" bindtap="onOpenSettings" hover-class="msg-cat-settings-hover">提醒设置</view>
+        </view>
+
+        <view wx:if="{{list.length === 0}}" class="m-empty">
+          <view class="m-empty-title">{{category === 'ALL' ? '暂无提醒' : '该分类暂无提醒'}}</view>
+          <view class="m-empty-sub">接单、凭证上传、信誉分变动与联系方式申请都会在这里提醒你。</view>
+          <view class="mt-5 m-btn-center">
+            <button class="m-btn m-btn-red-soft" bindtap="onGoHall">去接任务</button>
+          </view>
+        </view>
+        <view wx:else class="m-section">
+          <view wx:for="{{list}}" wx:key="id" class="m-row msg-row-notice" hover-class="m-row-hover" data-id="{{item.id}}" bindtap="onItemTap">
+            <view class="m-row-icon msg-icon-{{item.tone}}">{{item.icon}}</view>
+            <view class="m-row-main">
+              <view class="m-row-title">
+                {{item.title}}
+                <text wx:if="{{!item.read}}" class="msg-unread-dot"></text>
+              </view>
+              <view class="msg-body">{{item.body}}</view>
+              <view class="msg-meta">
+                <text class="m-tag msg-tone-{{item.tone}}">{{item.tag}}</text>
+                <text class="msg-time">{{item.createdAt}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </block>
+
+  <!-- ========== 右上角铃铛：居中可翻动弹窗（消息提醒面板） ========== -->
+  <view wx:if="{{showPanel}}" class="msg-mask" catchtouchmove="noop" bindtap="onClosePanel">
+    <view class="msg-panel" catchtap="noop">
+      <view class="msg-panel-hd">
+        <view class="msg-panel-hd-main">
+          <text class="msg-panel-title">消息提醒</text>
+          <text wx:if="{{unread > 0}}" class="msg-panel-count">{{unread}} 条未读</text>
+        </view>
+        <view class="msg-panel-hd-actions">
+          <text wx:if="{{unread > 0}}" class="msg-panel-readall" bindtap="onMarkAllRead">全部已读</text>
+          <text class="msg-panel-close" bindtap="onClosePanel">✕</text>
+        </view>
+      </view>
+
+      <!-- 过滤：全部 / 未读 + 提醒设置 -->
+      <view class="msg-panel-filter">
+        <view class="msg-filter-btn {{panelFilter === 'all' ? 'on' : ''}}" bindtap="onPanelFilterTap" data-filter="all">全部</view>
+        <view class="msg-filter-btn {{panelFilter === 'unread' ? 'on' : ''}}" bindtap="onPanelFilterTap" data-filter="unread">未读{{unread > 0 ? ' (' + unread + ')' : ''}}</view>
+        <view class="msg-panel-settings" bindtap="onOpenSettings">提醒设置</view>
+      </view>
+
+      <scroll-view class="msg-panel-body" scroll-y="{{true}}">
+        <view wx:if="{{panelList.length === 0}}" class="msg-panel-empty">
+          {{panelFilter === 'unread' ? '没有未读提醒' : '暂时没有提醒'}}
+          <view class="msg-panel-empty-sub">接单、凭证上传、信誉分变动与联系方式申请都会在这里提醒你。</view>
+        </view>
+        <view
+          wx:for="{{panelList}}"
+          wx:key="id"
+          class="msg-panel-item {{item.read ? 'read' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onPanelItemTap"
+          hover-class="msg-panel-item-hover"
+        >
+          <view class="msg-panel-item-icon msg-icon-{{item.tone}}">{{item.icon}}</view>
+          <view class="msg-panel-item-main">
+            <view class="msg-panel-item-title">
+              {{item.title}}
+              <text wx:if="{{!item.read}}" class="msg-unread-dot"></text>
+            </view>
+            <view class="msg-panel-item-body">{{item.body}}</view>
+            <view class="msg-panel-item-meta">
+              <text>{{item.tag}}</text>
+              <text>·</text>
+              <text>{{item.createdAt}}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 提醒设置（6 个分类开关） -->
+  <view wx:if="{{showSettings}}" class="msg-mask" catchtouchmove="noop" bindtap="onCloseSettings">
+    <view class="msg-panel" catchtap="noop">
+      <view class="msg-panel-hd">
+        <text class="msg-panel-title">提醒设置</text>
+        <text class="msg-panel-close" bindtap="onCloseSettings">✕</text>
+      </view>
+      <view class="msg-settings-tip">关闭某个分类后，该分类的新提醒不再写入消息中心。已产生的历史提醒不受影响。</view>
+      <scroll-view class="msg-panel-body" scroll-y="{{true}}">
+        <view wx:for="{{settingsList}}" wx:key="key" class="msg-setting-row">
+          <view class="msg-setting-main">
+            <view class="msg-setting-title">{{item.label}}</view>
+            <view class="msg-setting-desc">{{item.desc}}</view>
+          </view>
+          <switch checked="{{item.on}}" data-key="{{item.key}}" bindchange="onToggleSetting" color="#ae112a" />
+        </view>
+      </scroll-view>
+      <view class="msg-panel-ft">
+        <button class="m-btn m-btn-ghost m-btn-block" bindtap="onCloseSettings">完成</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 单单提醒弹窗（居中，可滚动） -->
+  <view wx:if="{{showPopup}}" class="msg-mask" catchtouchmove="noop">
+    <view class="msg-panel" catchtap="noop">
+      <view class="msg-panel-hd">
+        <text class="msg-panel-title">{{popupTitle}}</text>
+        <text class="msg-panel-close" bindtap="onClosePopup">✕</text>
+      </view>
+      <scroll-view class="msg-panel-body" scroll-y="{{true}}">
+        <view wx:for="{{popupList}}" wx:key="id" class="msg-pop-item">
+          <view class="msg-pop-head">
+            <text class="msg-pop-icon">{{item.meta.icon}}</text>
+            <text class="msg-pop-title">{{item.title}}</text>
+            <text class="m-tag msg-tone-{{item.meta.tone}}">{{item.meta.tag}}</text>
+          </view>
+          <view class="msg-pop-body">{{item.body}}</view>
+          <view class="msg-pop-time">{{item.createdAt}}</view>
+        </view>
+      </scroll-view>
+      <view class="msg-panel-ft">
+        <button wx:if="{{popupTask}}" class="m-btn m-btn-red m-btn-block" bindtap="onGoTask">查看订单详情</button>
+        <button wx:else class="m-btn m-btn-ghost m-btn-block" bindtap="onClosePopup">知道了</button>
+      </view>
+    </view>
+  </view>
+</view>

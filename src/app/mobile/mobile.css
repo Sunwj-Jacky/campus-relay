@@ -1,24 +1,51 @@
 /* ============================================================
-   Campus Relay · 手机端主题
-   红色生活服务 App 风格：白底为主、浅灰分区、品牌红强调。
-   中英文均使用系统字体栈（不引入外部 Web 字体）。
+   Campus Relay · 手机端（微信小程序风格）主题
+   ------------------------------------------------------------
+   设计语言：
+   · 人大红 #AE112A —— 只用于品牌、主操作、选中态、价格强调
+   · 主体白底 + 极浅灰分区，不把红色铺满全页
+   · 系统字体栈（不引入外部 Web 字体）
+   · 尺寸基准 375 / 390px，控件触摸区域不小于 44px
    ============================================================ */
 
 .m-app {
-  /* --- 色彩 --- */
-  --m-red: #e5483f;
-  --m-red-strong: #d93632;
-  --m-red-soft: #fff1ef;
+  /* --- 品牌色（人大红） --- */
+  --m-red: #ae112a;
+  --m-red-pressed: #8f0e23;
+  --m-red-soft: #f9eaed;
+  --m-red-softer: #fff5f6;
+  --m-gold: #f3c66b;
+
+  /* --- 中性色 --- */
   --m-page: #f6f6f6;
   --m-surface: #ffffff;
-  --m-text: #252525;
-  --m-text-2: #777777;
-  --m-text-3: #aaaaaa;
+  --m-text: #242424;
+  --m-text-2: #666666;
+  --m-text-3: #999999;
   --m-line: #eeeeee;
-  --m-success: #20a66a;
-  --m-warning: #f2a23a;
+  --m-line-2: #f6f6f6;
 
-  /* --- 字体：系统栈，优先 iOS --- */
+  /* --- 语义色 --- */
+  --m-success: #269b68;
+  --m-success-soft: #eaf7f1;
+  --m-warning: #e69a32;
+  --m-warning-soft: #fff5e8;
+  --m-danger: #d94a4a;
+  --m-danger-soft: #f9eaed;
+
+  /* --- 圆角 --- */
+  --m-r-sm: 8px;
+  --m-r-md: 12px;
+  --m-r-lg: 16px;
+  --m-r-xl: 20px;
+  --m-r-pill: 999px;
+
+  /* --- 尺寸 --- */
+  --m-nav-h: 56px;
+  --m-safe-b: env(safe-area-inset-bottom, 0px);
+  --m-safe-t: env(safe-area-inset-top, 0px);
+
+  /* --- 字体 --- */
   font-family:
     -apple-system,
     BlinkMacSystemFont,
@@ -40,7 +67,6 @@
 body:has(.m-app)::before {
   display: none;
 }
-/* 手机端页面底色改为 App 的浅灰白，取代桌面端的纸色 */
 body:has(.m-app) {
   background: var(--m-page, #f6f6f6);
 }
@@ -55,6 +81,12 @@ body:has(.m-app) {
   scrollbar-width: none;
 }
 
+/* 禁止超长英文/编号撑破布局 */
+.m-app,
+.m-app * {
+  min-width: 0;
+}
+
 /* ---------- 布局骨架 ---------- */
 
 .m-shell {
@@ -64,10 +96,10 @@ body:has(.m-app) {
   flex-direction: column;
 }
 
-/* 内容区：为底部 Tab 与固定操作栏留出空间 */
+/* 内容区：为底部 Tab 留出空间 */
 .m-body {
   flex: 1;
-  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--m-nav-h) + var(--m-safe-b));
 }
 
 /* 固定底部操作栏（表单用） */
@@ -80,8 +112,8 @@ body:has(.m-app) {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: rgba(255, 255, 255, 0.96);
+  padding: 10px 14px calc(10px + var(--m-safe-b));
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: saturate(180%) blur(12px);
   border-top: 1px solid var(--m-line);
 }
@@ -93,15 +125,16 @@ body:has(.m-app) {
   gap: 10px;
 }
 
-/* ---------- 顶部栏 ---------- */
+/* ---------- 顶部栏（小程序次级页） ---------- */
 
 .m-topbar {
   position: sticky;
   top: 0;
   z-index: 25;
-  background: var(--m-red);
-  color: #fff;
-  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--m-surface);
+  color: var(--m-text);
+  border-bottom: 1px solid var(--m-line);
+  padding-top: var(--m-safe-t);
 }
 .m-topbar-in {
   max-width: 520px;
@@ -129,22 +162,20 @@ body:has(.m-app) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* 跟随顶部栏文字颜色：
-     默认（品牌红底）为白色，白底浅色顶部栏则继承深色文字。
-     之前这里写死 #fff，导致白底顶栏上的返回箭头白底白图标，完全看不见。 */
   color: currentColor;
-  opacity: 0.92;
+  opacity: 0.9;
   margin: -3px 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* 品牌红头部（搜索 / 位置入口） */
+/* 品牌红头部（首页封面、消息页等） */
 .m-hero {
-  background: linear-gradient(160deg, #f2584f 0%, #e5483f 46%, #d93632 100%);
+  background: var(--m-red);
   color: #fff;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--m-safe-t);
 }
 
-/* ---------- 底部 Tab ---------- */
+/* ---------- 底部 Tab（四栏，小程序式） ---------- */
 
 .m-tabbar {
   position: fixed;
@@ -155,66 +186,43 @@ body:has(.m-app) {
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: saturate(180%) blur(14px);
   border-top: 1px solid var(--m-line);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--m-safe-b);
 }
 .m-tabbar-in {
   max-width: 520px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  height: 56px;
+  grid-template-columns: repeat(4, 1fr);
+  height: var(--m-nav-h);
 }
 .m-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   color: var(--m-text-3);
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1;
   transition: color 0.18s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .m-tab[aria-current="page"] {
   color: var(--m-red);
+  font-weight: 500;
 }
 .m-tab svg {
   width: 24px;
   height: 24px;
 }
 
-/* 中间凸起的发布按钮 */
-.m-tab-fab {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.m-tab-fab-btn {
-  position: absolute;
-  top: -16px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: linear-gradient(150deg, #f2584f, #d93632);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 16px -4px rgba(229, 72, 63, 0.55);
-}
-.m-tab-fab-btn svg {
-  width: 26px;
-  height: 26px;
-}
-
 /* ---------- 通用块 ---------- */
 
 .m-card {
   background: var(--m-surface);
-  border-radius: 12px;
+  border-radius: var(--m-r-lg);
   overflow: hidden;
+  box-shadow: 0 2px 12px rgba(26, 20, 20, 0.045);
 }
 .m-card-pad {
   padding: 14px;
@@ -222,9 +230,10 @@ body:has(.m-app) {
 
 .m-section {
   background: var(--m-surface);
-  border-radius: 12px;
+  border-radius: var(--m-r-lg);
   margin: 10px 12px;
   overflow: hidden;
+  box-shadow: 0 2px 12px rgba(26, 20, 20, 0.045);
 }
 .m-section-hd {
   display: flex;
@@ -248,7 +257,7 @@ body:has(.m-app) {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 50px;
+  min-height: 52px;
   padding: 12px 14px;
   border-top: 1px solid var(--m-line);
   background: var(--m-surface);
@@ -263,13 +272,13 @@ body:has(.m-app) {
   background: #fafafa;
 }
 .m-row-icon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--m-red-soft);
   color: var(--m-red);
 }
@@ -282,7 +291,7 @@ body:has(.m-app) {
   min-width: 0;
 }
 .m-row-title {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
 }
 .m-row-sub {
@@ -306,20 +315,24 @@ body:has(.m-app) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--m-r-pill);
   font-size: 15px;
   font-weight: 500;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.1s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .m-btn:active {
-  opacity: 0.75;
+  opacity: 0.82;
 }
 .m-btn-red {
   background: var(--m-red);
   color: #fff;
+  font-weight: 600;
+}
+.m-btn-red:active {
+  background: var(--m-red-pressed);
 }
 .m-btn-red-soft {
   background: var(--m-red-soft);
@@ -358,11 +371,11 @@ body:has(.m-app) {
   color: var(--m-text-2);
 }
 .m-tag-green {
-  background: #eaf7f1;
+  background: var(--m-success-soft);
   color: var(--m-success);
 }
 .m-tag-orange {
-  background: #fff5e8;
+  background: var(--m-warning-soft);
   color: var(--m-warning);
 }
 
@@ -389,7 +402,6 @@ body:has(.m-app) {
   color: var(--m-text);
   font-family: inherit;
 }
-/* 表单行内的输入框撑满整行高度，保证触摸面积 */
 .m-input-box .m-input {
   min-height: 40px;
 }
@@ -419,9 +431,9 @@ body:has(.m-app) {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
-  color: var(--m-text-2);
+  border-radius: var(--m-r-pill);
+  background: var(--m-surface);
+  color: var(--m-text-3);
 }
 .m-search svg {
   width: 16px;
@@ -455,9 +467,9 @@ body:has(.m-app) {
 }
 .m-chip {
   flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: var(--m-r-pill);
   border: 1px solid var(--m-line);
   background: var(--m-surface);
   color: var(--m-text-2);
@@ -465,11 +477,37 @@ body:has(.m-app) {
   display: inline-flex;
   align-items: center;
   transition: all 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .m-chip[data-on="1"] {
-  background: var(--m-red);
+  background: var(--m-red-soft);
   border-color: var(--m-red);
-  color: #fff;
+  color: var(--m-red);
+  font-weight: 500;
+}
+
+/* 分段切换（小程序常见的两栏 tab） */
+.m-switch {
+  display: flex;
+  background: var(--m-line-2);
+  border-radius: 10px;
+  padding: 3px;
+}
+.m-switch button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  min-height: 34px;
+  color: var(--m-text-2);
+  font-size: 13.5px;
+  font-family: inherit;
+  transition: all 0.18s ease;
+}
+.m-switch button[data-on="1"] {
+  background: var(--m-red-soft);
+  color: var(--m-red);
+  font-weight: 600;
 }
 
 /* 步骤条 */
@@ -496,7 +534,7 @@ body:has(.m-app) {
   background: var(--m-red);
 }
 .m-step-name {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--m-text-3);
 }
 .m-step[data-on="1"] .m-step-name {
@@ -536,7 +574,7 @@ body:has(.m-app) {
 
 /* 空状态 */
 .m-empty {
-  padding: 44px 24px;
+  padding: 48px 24px;
   text-align: center;
   color: var(--m-text-3);
 }
@@ -570,10 +608,4 @@ body:has(.m-app) {
 /* 禁止超长英文/编号撑破布局 */
 .m-break {
   word-break: break-all;
-}
-
-/* 禁止横向溢出 */
-.m-app,
-.m-app * {
-  min-width: 0;
 }

@@ -7,15 +7,18 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { Stamp } from "@/components/ui";
 import {
-  ACCEPTANCES,
   getLocation,
   getTask,
   END_TYPE_LABEL,
+  orderStateOf,
+  isPastDeadline,
   type Acceptance,
   type RelayTask,
 } from "@/lib/campus";
 import { useCurrentAccount } from "@/lib/use-current-account";
 import { useSession } from "@/lib/auth";
+import { useLiveOps } from "@/lib/live-ops";
+import { useNow } from "@/lib/use-now";
 
 /* ============================================================
    我的接力 —— 真实 TaskAcceptance 驱动的接单看板
@@ -35,11 +38,12 @@ function stepOf(a: Acceptance): number {
 export function MyRelay() {
   const account = useCurrentAccount();
   const { user } = useSession();
-  const studentId = account?.id ?? "";
+  const { acceptancesOfStudent } = useLiveOps();
+  const studentId = account?.studentId ?? "";
   const me = account?.student ?? null;
 
   const { active, done } = useMemo(() => {
-    const mine = ACCEPTANCES.filter((a) => a.acceptorId === studentId);
+    const mine = studentId ? acceptancesOfStudent(studentId) : [];
     const act: Acceptance[] = [];
     const dn: Acceptance[] = [];
     for (const a of mine) {
@@ -49,17 +53,18 @@ export function MyRelay() {
     const byTime = (x: Acceptance, y: Acceptance) =>
       (x.acceptedAt || "").localeCompare(y.acceptedAt || "");
     return { active: act.sort(byTime), done: dn.sort(byTime).reverse() };
-  }, [studentId]);
+  }, [studentId, acceptancesOfStudent]);
 
   const [tab, setTab] = useState<"active" | "done">("active");
   const [sel, setSel] = useState<number | null>(null);
+  const now = useNow();
 
   const list = tab === "active" ? active : done;
   const currentAcc = list.find((a) => a.id === sel) ?? list[0];
   const task: RelayTask | undefined = currentAcc ? getTask(currentAcc.taskId) : undefined;
 
   const stats = useMemo(() => {
-    const all = ACCEPTANCES.filter((a) => a.acceptorId === studentId);
+    const all = studentId ? acceptancesOfStudent(studentId) : [];
     const completed = all.filter((a) => a.endType === "COMPLETED");
     const earned = completed.reduce((sum, a) => sum + (getTask(a.taskId)?.reward ?? 0), 0);
     const onTime = completed.filter((a) => {
@@ -73,7 +78,7 @@ export function MyRelay() {
       earned,
       onTimeRate: completed.length ? Math.round((onTime / completed.length) * 100) : 0,
     };
-  }, [studentId]);
+  }, [studentId, acceptancesOfStudent]);
 
   /* 未登录 */
   if (!user) {
@@ -99,27 +104,23 @@ export function MyRelay() {
     );
   }
 
-  /* 管理员不在 Student 表里，没有接单记录 */
+  /* 本地注册的学生还没有接单记录 */
   if (!account?.student) {
     return (
       <main className="min-h-svh bg-paper pt-16">
         <Nav />
         <div className="mx-auto max-w-[900px] px-5 py-24 text-center">
           <Stamp text="—" color="var(--color-ink-3)" />
-          <p className="mt-6 font-display text-2xl">
-            {account?.role === "admin" ? "管理员账号没有接力看板" : "还没有接力记录"}
-          </p>
+          <p className="mt-6 font-display text-2xl">还没有接力记录</p>
           <p className="mx-auto mt-3 max-w-[30rem] font-sans text-[13px] leading-relaxed text-ink-3">
-            {account?.role === "admin"
-              ? "管理员负责处理申诉，不参与委托发布与接单。你的工作台在管理台。"
-              : "接一单委托之后，这里会显示你的实时进度、凭证与完成记录。"}
+            接一单委托之后，这里会显示你的实时进度、凭证与完成记录。
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <a
-              href={account?.role === "admin" ? "/admin" : "/hall"}
+              href="/hall"
               className="inline-flex min-h-[46px] items-center justify-center bg-ink px-6 py-3 font-sans text-[13px] text-paper"
             >
-              {account?.role === "admin" ? "进入管理台" : "去委托大厅"}
+              去委托大厅
             </a>
           </div>
         </div>
@@ -173,7 +174,7 @@ export function MyRelay() {
                 <p className="mx-auto mt-2 max-w-[22rem] font-sans text-[12.5px] leading-[1.9] text-ink-3">
                   {tab === "active"
                     ? "到委托大厅看看校园里正在等帮忙的单子。"
-                    : "完成的订单会保留在这里，包含凭证照片、确认时间和双方评价。"}
+                    : "完成的订单会保留在这里，包含凭证照片、确认时间和发布人的评价。"}
                 </p>
               </div>
             ) : (
@@ -201,6 +202,11 @@ export function MyRelay() {
                           {t.code} · ACC {a.id}
                         </div>
                         <div className="mt-1 truncate font-sans text-[14.5px]">{t.title}</div>
+                        {!a.endType && isPastDeadline(t, now) && (
+                          <div className="mt-1 font-mono-ui text-[10px] text-brick">
+                            已超过截止时间 · 系统自动判定超时
+                          </div>
+                        )}
                       </div>
                       <div className="shrink-0 text-right">
                         <div className="font-display text-[22px] leading-none text-brick">
@@ -264,11 +270,12 @@ export function MyRelay() {
               })
             )}
 
-            <div className="grid grid-cols-3 gap-px border border-line bg-line">
+            <div className="grid grid-cols-4 gap-px border border-line bg-line">
               {[
-                { l: "累计完成", v: String(stats.completed), c: "text-forest" },
+                { l: "接过单数", v: String(stats.total), c: "text-ink" },
+                { l: "成功完成", v: String(stats.completed), c: "text-forest" },
                 { l: "准时率", v: `${stats.onTimeRate}%`, c: "text-brick" },
-                { l: "累计报酬", v: `¥${stats.earned}`, c: "text-mustard-deep" },
+                { l: "累计接单报酬", v: `¥${stats.earned}`, c: "text-mustard-deep" },
               ].map((s) => (
                 <div key={s.l} className="bg-paper px-3 py-3 sm:px-4 sm:py-3.5">
                   <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.12em] text-ink-3 sm:text-[9px] sm:tracking-[0.18em]">

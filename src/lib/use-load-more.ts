@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 /* ============================================================
    分页加载 Hook —— 列表「加载更多」
@@ -33,11 +33,16 @@ export interface PagedList<T> {
 
 export function useLoadMore<T>(items: T[], resetKey = ""): PagedList<T> {
   const [limit, setLimit] = useState(PAGE_SIZE);
+  /* 上一次的筛选条件 —— 用来判断筛选是不是变了 */
+  const [lastKey, setLastKey] = useState(resetKey);
 
-  /* 筛选条件变化时重置回第一页 */
-  useEffect(() => {
+  /* 筛选条件变化时重置回第一页。
+     这里在渲染中比对「上次的筛选条件」，避免在 effect 里
+     同步 setState 造成的额外渲染。 */
+  if (resetKey !== lastKey) {
+    setLastKey(resetKey);
     setLimit(PAGE_SIZE);
-  }, [resetKey]);
+  }
 
   const loadMore = useCallback(() => {
     setLimit((n) => n + PAGE_SIZE);

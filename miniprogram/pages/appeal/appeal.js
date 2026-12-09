@@ -1,0 +1,244 @@
+/**
+ * 申诉与处理
+ * ------------------------------------------------------------
+ * 与 Web 端 /mobile/appeal 一致：
+ *   · 普通用户与管理员都可以提交申诉
+ *   · 管理员看全部申诉，普通用户只看自己的
+ *   · 管理员可以写一句话回复（REPLIED）/ 判成立 / 判不成立
+ *   · 管理员可以调整信誉分（留痕 + 推「信誉分变动」提醒）
+ */
+const ops = require("../../utils/store-ops");
+const users = require("../../utils/users");
+const store = require("../../utils/store");
+const { APPEAL_STATUS_TEXT, APPEAL_STATUS_TONE, APPEAL_FILTERS, CREDIT_BASE_SCORE } = require("../../utils/config");
+const { applyNav } = require("../../utils/page-mixin");
+Page({
+    data: {
+        /* 导航栏尺寸（状态栏 / 胶囊按钮） */
+        nav: {},
+        statusBarHeight: 20,
+        navContentHeight: 44,
+        navTotalHeight: 64,
+        capsuleWidth: 87,
+        capsuleRight: 7,
+        /* 申诉 */
+        filters: APPEAL_FILTERS,
+        filter: "ALL",
+        filterCounts: {},
+        list: [],
+        current: null,
+        selectedId: null,
+        /* 提交表单 */
+        taskId: null,
+        reason: "",
+        evidence: "",
+        /* 管理员 */
+        isAdmin: false,
+        loggedIn: false,
+        reply: "",
+        notice: null,
+        /* 信誉分管理 */
+        creditQuery: "",
+        creditUsers: [],
+        creditTarget: "",
+        creditTargetName: "",
+        creditDelta: 1,
+        creditReason: "",
+        creditNotice: null,
+        creditQuick: [1, 2, 5, 10],
+    },
+    onLoad(query) {
+        applyNav(this);
+        this.setData({ taskId: query && query.taskId ? Number(query.taskId) : null });
+    },
+    onShow() {
+        applyNav(this);
+        this.reload();
+    },
+    /** 重新载入全部数据（申诉列表 / 详情 / 信誉分管理） */
+    reload() {
+        const user = users.currentUser();
+        const isAdmin = user ? users.isAdmin(user.id) : false;
+        const profiles = users.allProfiles();
+        const all = ops.allAppeals().map((a) => {
+            const p = profiles[a.appellantId];
+            return Object.assign({}, a, {
+                appellantName: (p && p.name) || a.appellantId,
+                statusText: APPEAL_STATUS_TEXT[a.status] || a.status || "待处理",
+                tone: APPEAL_STATUS_TONE[a.status] || "m-tag-gray",
+            });
+        });
+        /* 管理员看全部，普通用户只看自己的 */
+        const scoped = !user ? [] : isAdmin ? all : all.filter((a) => a.appellantId === user.id);
+        const counts = { ALL: scoped.length };
+        APPEAL_FILTERS.forEach((f) => {
+            if (f.key === "ALL")
+                return;
+            counts[f.key] = scoped.filter((a) => a.status === f.key).length;
+        });
+        const filter = this.data.filter;
+        const list = filter === "ALL" ? scoped : scoped.filter((a) => a.status === filter);
+        /* 详情：优先选中的那条，否则选列表第一条 */
+        const picked = list.find((a) => a.id === this.data.selectedId) || list[0] || null;
+        this.setData({
+            loggedIn: !!user,
+            isAdmin: isAdmin,
+            filterCounts: counts,
+            list: list,
+            current: picked,
+            selectedId: picked ? picked.id : null,
+        });
+        if (isAdmin)
+            this.refreshCreditUsers();
+    },
+    /* ---------- 筛选 ---------- */
+    onFilterTap(e) {
+        this.setData({ filter: e.currentTarget.dataset.key });
+        this.reload();
+    },
+    onSelectAppeal(e) {
+        this.setData({ selectedId: e.currentTarget.dataset.id });
+        this.reload();
+    },
+    /* ---------- 提交申诉 ---------- */
+    onReasonInput(e) {
+        this.setData({ reason: e.detail.value });
+    },
+    onEvidenceInput(e) {
+        this.setData({ evidence: e.detail.value });
+    },
+    onSubmit() {
+        const user = users.currentUser();
+        if (!user) {
+            wx.navigateTo({ url: "/pages/login/login" });
+            return;
+        }
+        if (!this.data.reason.trim()) {
+            wx.showToast({ title: "请填写申诉理由", icon: "none" });
+            return;
+        }
+        ops.submitAppeal({
+            appellantId: user.id,
+            reason: this.data.reason,
+            evidence: this.data.evidence,
+            taskId: this.data.taskId,
+        });
+        wx.showToast({ title: "已提交，等待处理", icon: "success" });
+        this.setData({ reason: "", evidence: "" });
+        this.reload();
+    },
+    /* ---------- 管理员：回复 ---------- */
+    onReplyInput(e) {
+        this.setData({ reply: e.detail.value });
+    },
+    onSendReply() {
+        const user = users.currentUser();
+        if (!this.data.reply.trim()) {
+            this.setData({ notice: { kind: "err", text: "请先写下回复内容" } });
+            return;
+        }
+        const res = ops.decideAppeal(this.data.current.id, "REPLIED", this.data.reply.trim(), user ? user.id : "", users.allProfiles());
+        if (!res.ok) {
+            this.setData({ notice: { kind: "err", text: res.error } });
+            return;
+        }
+        this.setData({ reply: "", notice: { kind: "ok", text: "回复已发送给申诉人" } });
+        this.reload();
+    },
+    onApprove() {
+        const user = users.currentUser();
+        const res = ops.decideAppeal(this.data.current.id, "APPROVED", "申诉成立：恢复被扣信誉分。", user ? user.id : "", users.allProfiles());
+        if (!res.ok) {
+            this.setData({ notice: { kind: "err", text: res.error } });
+            return;
+        }
+        this.setData({ notice: { kind: "ok", text: "已记录处理结论：申诉成立" } });
+        this.reload();
+    },
+    onReject() {
+        const user = users.currentUser();
+        const res = ops.decideAppeal(this.data.current.id, "REJECTED", "申诉不成立：维持原判定，申诉结束。", user ? user.id : "", users.allProfiles());
+        if (!res.ok) {
+            this.setData({ notice: { kind: "err", text: res.error } });
+            return;
+        }
+        this.setData({ notice: { kind: "ok", text: "已记录处理结论：申诉不成立" } });
+        this.reload();
+    },
+    /* ---------- 管理员：信誉分管理 ---------- */
+    refreshCreditUsers() {
+        const profiles = users.allProfiles();
+        const q = (this.data.creditQuery || "").trim().toLowerCase();
+        const list = Object.keys(profiles)
+            .map((k) => {
+            const p = profiles[k];
+            const delta = ops.creditDeltaOf(p.id);
+            return {
+                id: p.id,
+                name: p.name,
+                score: CREDIT_BASE_SCORE + delta,
+            };
+        })
+            .filter((x) => {
+            if (!q)
+                return true;
+            return x.id.toLowerCase().indexOf(q) >= 0 || x.name.toLowerCase().indexOf(q) >= 0;
+        });
+        this.setData({ creditUsers: list });
+    },
+    onCreditQueryInput(e) {
+        this.setData({ creditQuery: e.detail.value });
+        this.refreshCreditUsers();
+    },
+    onCreditPick(e) {
+        const id = e.currentTarget.dataset.id;
+        const profiles = users.allProfiles();
+        const key = Object.keys(profiles).find((k) => profiles[k].id === id);
+        this.setData({
+            creditTarget: id,
+            creditTargetName: key ? profiles[key].name : id,
+            creditNotice: null,
+        });
+    },
+    onCreditDeltaInput(e) {
+        this.setData({ creditDelta: e.detail.value });
+    },
+    onCreditQuickTap(e) {
+        this.setData({ creditDelta: e.currentTarget.dataset.value });
+    },
+    onCreditReasonInput(e) {
+        this.setData({ creditReason: e.detail.value });
+    },
+    onAdjustCredit() {
+        const user = users.currentUser();
+        if (!this.data.creditTarget) {
+            this.setData({ creditNotice: { kind: "err", text: "请先选择要调整的用户" } });
+            return;
+        }
+        const res = ops.adjustCredit(this.data.creditTarget, Number(this.data.creditDelta), this.data.creditReason, user ? user.id : "", users.allProfiles());
+        if (!res.ok) {
+            this.setData({ creditNotice: { kind: "err", text: res.error } });
+            return;
+        }
+        this.setData({
+            creditReason: "",
+            creditNotice: {
+                kind: "ok",
+                text: "已给 " + this.data.creditTargetName + " 调整 " + (res.adjustment.delta > 0 ? "+" : "") + res.adjustment.delta + " 分",
+            },
+        });
+        this.refreshCreditUsers();
+    },
+    /* ---------- 导航 ---------- */
+    onGoLogin() {
+        wx.navigateTo({ url: "/pages/login/login" });
+    },
+    onBack() {
+        const pages = getCurrentPages();
+        if (pages.length > 1) {
+            wx.navigateBack();
+            return;
+        }
+        wx.switchTab({ url: "/pages/mine/mine" });
+    },
+});

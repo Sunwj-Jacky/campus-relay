@@ -1,0 +1,66 @@
+<!-- 平台规则 -->
+<view class="m-shell">
+  <view class="m-topbar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="m-topbar-in" style="height: {{navContentHeight}}px; padding-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-left">
+        <view class="back-btn" bindtap="onBack" hover-class="back-hover">
+          <image class="back-btn-icon" src="/images/icons/back-dark.png" mode="widthFix" />
+        </view>
+      </view>
+      <view class="m-topbar-title-layer" style="--m-topbar-pad-right: {{capsuleWidth + capsuleRight}}px;">
+      <view class="m-topbar-title">平台规则</view>
+    </view>
+    </view>
+  </view>
+
+  <!-- 目录 -->
+  <scroll-view class="chips-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+    <view class="m-chips">
+      <view wx:for="{{list}}" wx:key="key" class="m-chip {{active === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onTabTap">{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{doc}}" class="m-body-plain rule-doc">
+    <view class="rule-eyebrow">{{doc.eyebrow}}</view>
+    <view class="rule-title">{{doc.title}}</view>
+    <view class="rule-sub">{{doc.subtitle}}</view>
+
+    <view wx:for="{{doc.sections}}" wx:key="id" class="m-section">
+      <view class="m-section-hd">
+        <view class="m-section-hd-h">
+          <text class="rule-num">{{item.num}}</text>
+          <text class="rule-sec-title">{{item.title}}</text>
+        </view>
+        <text class="rule-sec-en">{{item.en}}</text>
+      </view>
+
+      <view class="rule-body">
+        <block wx:for="{{item.blocks}}" wx:for-item="blk" wx:key="index">
+          <!-- 段落 -->
+          <view wx:if="{{blk.kind === 'p'}}" class="rule-p">{{blk.text}}</view>
+
+          <!-- 列表 -->
+          <view wx:elif="{{blk.kind === 'list'}}" class="rule-list">
+            <view wx:for="{{blk.items}}" wx:for-item="it" wx:key="index" class="rule-li">
+              <text class="rule-li-dot">·</text>
+              <text class="rule-li-text">{{it}}</text>
+            </view>
+          </view>
+
+          <!-- 表格 -->
+          <view wx:elif="{{blk.kind === 'table'}}" class="rule-table">
+            <view class="rule-tr rule-th">
+              <text wx:for="{{blk.head}}" wx:for-item="h" wx:key="index" class="rule-td rule-th-t">{{h}}</text>
+            </view>
+            <view wx:for="{{blk.rows}}" wx:for-item="row" wx:key="index" class="rule-tr">
+              <text wx:for="{{row}}" wx:for-item="c" wx:key="index" class="rule-td">{{c}}</text>
+            </view>
+          </view>
+
+          <!-- 提示 -->
+          <view wx:elif="{{blk.kind === 'note'}}" class="rule-note">{{blk.text}}</view>
+        </block>
+      </view>
+    </view>
+  </view>
+</view>
