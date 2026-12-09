@@ -29,6 +29,11 @@ const SERVICE_MODES = {
         actionLabel: "发布代取委托",
         flowTitle: "发布代取委托",
         flowSub: "取件 · 送达 · 物品 · 时间 · 报酬",
+        itemNameLabel: "物品名称",
+        itemCategoryLabel: "物品分类",
+        itemSectionLabel: "物品",
+        itemUnit: "件",
+        addItemLabel: "再加一件物品",
     },
     errand: {
         key: "errand",
@@ -51,6 +56,11 @@ const SERVICE_MODES = {
         actionLabel: "发布帮办需求",
         flowTitle: "发布帮办需求",
         flowSub: "帮办 · 交付 · 需求 · 时间 · 报酬",
+        itemNameLabel: "事项名称",
+        itemCategoryLabel: "事项分类",
+        itemSectionLabel: "帮办事项",
+        itemUnit: "项",
+        addItemLabel: "再加一项帮办事项",
     },
 };
 /** 首页与发布页共用的两种服务 Tab（顺序固定） */

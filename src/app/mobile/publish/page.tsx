@@ -365,7 +365,7 @@ function MobilePublishInner() {
               <div key={it.id} className="m-section">
                 <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
                   <span className="m-title">
-                    {service === "errand" ? "帮办事项" : "物品"} {idx + 1}
+                    {cfg.itemSectionLabel} {idx + 1}
                   </span>
                   {items.length > 1 && (
                     <button
@@ -405,7 +405,7 @@ function MobilePublishInner() {
 
                 {/* 名称 */}
                 <div className="m-input-box">
-                  <span className="w-[74px] flex-shrink-0 text-[13.5px] text-[#555]">物品名称</span>
+                  <span className="w-[74px] flex-shrink-0 text-[13.5px] text-[#555]">{cfg.itemNameLabel}</span>
                   <input
                     value={it.name}
                     onChange={(e) => updateItem(it.id, { name: e.target.value })}
@@ -418,7 +418,7 @@ function MobilePublishInner() {
 
                 {/* 分类 */}
                 <div className="px-4 py-3">
-                  <div className="m-label">物品分类</div>
+                  <div className="m-label">{cfg.itemCategoryLabel}</div>
                   <div className="flex flex-wrap gap-2">
                     {CATEGORIES.map((c) => (
                       <button
@@ -472,7 +472,7 @@ function MobilePublishInner() {
 
             <div className="px-4">
               <button type="button" onClick={addItem} className="m-btn m-btn-red-soft m-btn-block">
-                再加一件物品
+                {cfg.addItemLabel}
               </button>
             </div>
           </>
@@ -629,7 +629,7 @@ function MobilePublishInner() {
                 <KV k={cfg.deliveryLabel} v={delivery?.name ?? "尚未选择"} />
                 {deliveryDetail && <KV k="送达详细地址" v={deliveryDetail} />}
                 <KV
-                  k={service === "errand" ? "帮办事项" : "物品"}
+                  k={cfg.itemSectionLabel}
                   v={`共 ${totalItems} 条`}
                 />
                 <KV k="可取" v={available} />

@@ -210,7 +210,7 @@
            点分类 / 标签时就会改到别的物品上。 -->
       <view wx:for="{{items}}" wx:key="id" wx:for-index="itemIndex" class="m-section">
         <view class="m-section-hd">
-          <view class="m-section-hd-h"><text class="m-section-title">{{service === 'errand' ? '帮办事项' : '物品'}} {{itemIndex + 1}}</text></view>
+          <view class="m-section-hd-h"><text class="m-section-title">{{cfg.itemSectionLabel}} {{itemIndex + 1}}</text></view>
           <text wx:if="{{items.length > 1}}" class="pb-remove" data-index="{{itemIndex}}" bindtap="onRemoveItem">移除</text>
         </view>
 
@@ -228,9 +228,9 @@
           </view>
         </view>
 
-        <!-- 物品名称 -->
+        <!-- 物品名称 / 事项名称 -->
         <view class="m-input-box">
-          <text class="m-label pb-label-fixed">物品名称</text>
+          <text class="m-label pb-label-fixed">{{cfg.itemNameLabel}}</text>
           <input
             class="m-input"
             placeholder="{{service === 'errand' ? '如：代买一份麻辣烫' : '如：线性代数教材'}}"
@@ -242,9 +242,9 @@
           />
         </view>
 
-        <!-- 物品分类 -->
+        <!-- 物品分类 / 事项分类 -->
         <view class="m-field">
-          <text class="m-label">物品分类</text>
+          <text class="m-label">{{cfg.itemCategoryLabel}}</text>
           <view class="pb-chip-row">
             <view
               wx:for="{{itemCategories}}"
@@ -291,7 +291,7 @@
 
       <view class="m-section">
         <view class="m-field">
-          <view class="m-btn m-btn-red-soft m-btn-block pb-add-item" bindtap="onAddItem">再加一件{{service === 'errand' ? '帮办事项' : '物品'}}</view>
+          <view class="m-btn m-btn-red-soft m-btn-block pb-add-item" bindtap="onAddItem">{{cfg.addItemLabel}}</view>
         </view>
       </view>
 
@@ -540,7 +540,7 @@
           <text class="m-row-extra">{{deliveryDetail}}</text>
         </view>
         <view class="m-row">
-          <view class="m-row-main"><view class="m-row-title">{{service === 'errand' ? '帮办事项' : '物品'}}</view></view>
+          <view class="m-row-main"><view class="m-row-title">{{cfg.itemSectionLabel}}</view></view>
           <text class="m-row-extra">共 {{items.length}} 条</text>
         </view>
         <view class="m-row">

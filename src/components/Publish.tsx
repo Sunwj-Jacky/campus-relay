@@ -221,7 +221,7 @@ export function Publish() {
                 >
                   <h2 className="font-display text-[21px]">要带什么</h2>
                   <p className="mt-1.5 text-[12.5px] text-ink-3">
-                    可以添加多件物品。每件单独填品类、图片和标签。
+                    可以添加多件物品或帮办事项。每项单独填分类、图片和标签。
                   </p>
 
                   <div className="mt-7 space-y-4">
@@ -282,7 +282,7 @@ export function Publish() {
                                       ),
                                     )
                                   }
-                                  placeholder="物品名称，如：线性代数教材"
+                                  placeholder="物品 / 事项名称，如：线性代数教材"
                                   className="flex-1 border-b border-ink/20 bg-transparent py-2 font-sans text-[14px] outline-none transition-colors placeholder:text-ink-3/40 focus:border-brick"
                                 />
                                 {items.length > 1 && (
@@ -630,7 +630,7 @@ export function Publish() {
                 {/* 物品 */}
                 <div className="mt-6 border-t border-line pt-5">
                   <div className="font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-ink-3">
-                    物品清单
+                    物品 / 事项清单
                   </div>
                   <div className="mt-2.5 space-y-2">
                     {items.map((it) => (

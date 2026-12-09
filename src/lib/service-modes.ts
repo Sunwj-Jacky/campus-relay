@@ -47,6 +47,16 @@ export interface ServiceModeConfig {
   flowTitle: string;
   /** 流程副标题 */
   flowSub: string;
+  /** 发布页「名称」字段标签 —— 物品代取叫物品名称，帮办叫事项名称 */
+  itemNameLabel: string;
+  /** 发布页「分类」字段标签 */
+  itemCategoryLabel: string;
+  /** 发布页条目区块标题（物品 / 帮办事项） */
+  itemSectionLabel: string;
+  /** 条目单位（件 / 项） */
+  itemUnit: string;
+  /** 添加条目按钮文案 */
+  addItemLabel: string;
 }
 
 export const SERVICE_MODES: Record<ServiceMode, ServiceModeConfig> = {
@@ -71,6 +81,11 @@ export const SERVICE_MODES: Record<ServiceMode, ServiceModeConfig> = {
     actionLabel: "发布代取委托",
     flowTitle: "发布代取委托",
     flowSub: "取件 · 送达 · 物品 · 时间 · 报酬",
+    itemNameLabel: "物品名称",
+    itemCategoryLabel: "物品分类",
+    itemSectionLabel: "物品",
+    itemUnit: "件",
+    addItemLabel: "再加一件物品",
   },
   errand: {
     key: "errand",
@@ -93,6 +108,11 @@ export const SERVICE_MODES: Record<ServiceMode, ServiceModeConfig> = {
     actionLabel: "发布帮办需求",
     flowTitle: "发布帮办需求",
     flowSub: "帮办 · 交付 · 需求 · 时间 · 报酬",
+    itemNameLabel: "事项名称",
+    itemCategoryLabel: "事项分类",
+    itemSectionLabel: "帮办事项",
+    itemUnit: "项",
+    addItemLabel: "再加一项帮办事项",
   },
 };
 
