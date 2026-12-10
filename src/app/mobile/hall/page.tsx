@@ -141,7 +141,7 @@ export default function MobileHall() {
             ))}
           </div>
           <div className="mt-2 flex items-center gap-2 pb-0.5">
-            <CampusSwitcher compact onChange={() => setZone(null)} />
+            <CampusSwitcher variant="mobile" compact onChange={() => setZone(null)} />
           </div>
         </div>
       </div>

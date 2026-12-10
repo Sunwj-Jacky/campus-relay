@@ -126,7 +126,7 @@ export default function MobileHome() {
 
             <div className="flex items-center gap-1">
               {/* 校区选择 —— 中关村 / 通州 */}
-              <CampusSwitcher dark onChange={() => { setPickup(null); setDelivery(null); }} />
+              <CampusSwitcher variant="mobile" dark onChange={() => { setPickup(null); setDelivery(null); }} />
               {/* 消息入口 —— 不占底部 Tab，从这里进；带未读角标。
                   点铃铛直接弹出提醒面板；点「消息」文字进入消息页。 */}
               <div className="flex items-center gap-1">

@@ -11,16 +11,20 @@ import { useCampus } from "@/lib/use-campus";
 export function CampusSwitcher({
   dark = false,
   compact = false,
+  variant = "desktop",
   className = "",
   buttonLabel,
   onChange,
 }: {
   dark?: boolean;
   compact?: boolean;
+  /** 桌面端使用纸色/墨色；手机端使用白底圆角 */
+  variant?: "desktop" | "mobile";
   className?: string;
   buttonLabel?: string;
   onChange?: (campus: CampusKey) => void;
 }) {
+  const mobile = variant === "mobile";
   const [campus, setCampus] = useCampus();
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -50,9 +54,13 @@ export function CampusSwitcher({
         className={
           dark
             ? "flex min-h-[36px] items-center gap-1 rounded-full px-2 text-[12.5px] text-white/95"
-            : compact
-              ? "flex min-h-[32px] items-center gap-1 rounded-full border border-[#e5e5e5] bg-white px-2.5 text-[12px] text-[#555]"
-              : "flex min-h-[36px] items-center gap-1.5 border border-[#e5e5e5] bg-white px-3 text-[12.5px] text-[#555] transition-colors hover:border-[#c9c9c9]"
+            : mobile
+              ? compact
+                ? "flex min-h-[32px] items-center gap-1 rounded-full border border-[#e5e5e5] bg-white px-2.5 text-[12px] text-[#555]"
+                : "flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-white px-3 text-[12.5px] text-[#555]"
+              : compact
+                ? "flex min-h-[32px] items-center gap-1 rounded-full border border-line bg-paper px-2.5 text-[12px] text-ink-2"
+                : "flex min-h-[36px] items-center gap-1.5 border border-line bg-paper px-3 text-[12.5px] text-ink-2 transition-colors hover:border-ink/35"
         }
       >
         <span>{buttonLabel ?? (dark ? "人大 · " + CAMPUS_INFO[campus].short : CAMPUS_INFO[campus].short)}</span>
@@ -71,7 +79,9 @@ export function CampusSwitcher({
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 top-[calc(100%+6px)] z-[80] w-[202px] overflow-hidden rounded-[10px] border border-[#e5e5e5] bg-white shadow-[0_12px_32px_rgba(32,44,42,0.16)]"
+          className={`absolute left-0 top-[calc(100%+6px)] z-[80] w-[202px] overflow-hidden rounded-[10px] border shadow-[0_12px_32px_rgba(32,44,42,0.16)] ${
+            mobile ? "border-[#e5e5e5] bg-white" : "border-line bg-paper"
+          }`}
         >
           {CAMPUS_KEYS.map((key) => (
             <button
@@ -80,8 +90,10 @@ export function CampusSwitcher({
               role="option"
               aria-selected={campus === key}
               onClick={() => choose(key)}
-              className={`flex w-full items-center justify-between px-3.5 py-3 text-left text-[12.5px] transition-colors hover:bg-[#f7f7f7] ${
-                campus === key ? "font-medium text-brick" : "text-[#555]"
+              className={`flex w-full items-center justify-between px-3.5 py-3 text-left text-[12.5px] transition-colors ${
+                mobile ? "hover:bg-[#f7f7f7]" : "hover:bg-paper-2"
+              } ${
+                campus === key ? "font-medium text-brick" : mobile ? "text-[#555]" : "text-ink-2"
               }`}
             >
               <span className="whitespace-nowrap">{CAMPUS_INFO[key].label}</span>

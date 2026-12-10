@@ -266,6 +266,7 @@ function MobilePublishInner() {
 
       <div className="mx-auto max-w-[520px] px-4 pt-2">
         <CampusSwitcher
+          variant="mobile"
           compact
           onChange={(c) => {
             setCampusOverride(c);
