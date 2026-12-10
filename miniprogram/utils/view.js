@@ -145,6 +145,8 @@ function zoneOf(locationId) {
     const loc = LOCATIONS.find((l) => l.id === locationId);
     if (!loc)
         return "";
+    if (loc.zone)
+        return loc.zone;
     let best = "";
     let bestDist = Infinity;
     ZONE_DATA.forEach((z) => {

@@ -33,6 +33,8 @@ Page({
         /* 步骤与模式 */
         step: 0,
         service: "pickup",
+        campus: "zhongguancun",
+        campusLabel: "中关村校区",
         cfg: modes.SERVICE_MODES.pickup,
         itemStepName: "物品",
         errandTypes: modes.ERRAND_TYPES,
@@ -110,6 +112,8 @@ Page({
         }
         const q = query || {};
         const service = modes.parseServiceMode(q.service || (pref && pref.service) || "");
+        const campusRaw = q.campus || (pref && pref.campus) || wx.getStorageSync("campus-relay.campus") || "zhongguancun";
+        const campus = campusRaw === "tongzhou" ? "tongzhou" : "zhongguancun";
         const cfg = modes.SERVICE_MODES[service];
         const now = new Date();
         const today = this.at(now).slice(0, 10);
@@ -132,6 +136,8 @@ Page({
         }
         const patch = {
             loggedIn: !!user,
+            campus: campus,
+            campusLabel: campus === "tongzhou" ? "通州校区" : "中关村校区",
             service: service,
             cfg: cfg,
             itemStepName: service === "errand" ? "需求" : "物品",
@@ -436,7 +442,7 @@ Page({
     /* ---------- 地点 ---------- */
     /** 地点搜索（取件 / 送达共用同一套评分，但结果各自存储） */
     locSearchResults(q) {
-        return searchLocations(q)
+        return searchLocations(q, this.data.campus)
             .slice(0, 8)
             .map((l) => ({
             id: l.id,
@@ -591,6 +597,7 @@ Page({
         this.setData({ submitting: true });
         const task = store.createTask({
             title: this.data.title.trim(),
+            campus: this.data.campus,
             category: this.data.items.length ? this.data.items[0].category : this.data.cfg.defaultCategory,
             reward: this.data.reward,
             pickupId: this.data.pickupId,
@@ -625,6 +632,28 @@ Page({
     },
     onGoHall() {
         wx.switchTab({ url: "/pages/hall/hall" });
+    },
+    /** 校区切换 */
+    onCampusTap() {
+        const that = this;
+        wx.showActionSheet({
+            itemList: ["中关村校区", "通州校区"],
+            success(res) {
+                const campus = res.tapIndex === 1 ? "tongzhou" : "zhongguancun";
+                try {
+                    wx.setStorageSync("campus-relay.campus", campus);
+                }
+                catch (e) { }
+                that.setData({
+                    campus: campus,
+                    campusLabel: campus === "tongzhou" ? "通州校区" : "中关村校区",
+                    pickupId: 0,
+                    deliveryId: 0,
+                    pickupDetail: "",
+                    deliveryDetail: "",
+                }, () => that.syncLocViews());
+            },
+        });
     },
     onBack() {
         const pages = getCurrentPages();

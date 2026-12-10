@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CampusMap } from "@/components/CampusMap";
+import { CampusTag } from "@/components/CampusTag";
 import {
   ACCEPTANCES,
   getLocation,
@@ -324,6 +325,7 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] text-white/70">{task.code}</span>
             <span className="m-tag !bg-white/20 !text-white">{ORDER_STATE_LABEL[state]}</span>
+            <CampusTag mini campus={task.campus} />
             {expired && state !== "COMPLETED" && (
               <span className="m-tag !bg-white/20 !text-white">已过截止时间</span>
             )}
@@ -441,6 +443,7 @@ export default function MobileOrderDetail({ task }: { task: RelayTask }) {
         <div className="m-section !mt-3 !p-0">
           <div className="aspect-[1000/700] w-full">
             <CampusMap
+              campus={task.campus ?? "zhongguancun"}
               pickupId={task.pickupId}
               deliveryId={task.deliveryId}
               showRoute

@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CampusMap } from "@/components/CampusMap";
+import { CampusSwitcher } from "@/components/CampusSwitcher";
 import {
   ITEM_TAGS,
   searchLocations,
   getLocation,
+  parseCampus,
   type CampusLocation,
 } from "@/lib/campus";
+import { useCampus } from "@/lib/use-campus";
+import type { CampusKey } from "@/lib/campus";
 import { MAX_REWARD, MIN_REWARD } from "@/lib/constants";
 import {
   SERVICE_MODES,
@@ -75,6 +79,9 @@ export default function MobilePublish() {
 function MobilePublishInner() {
   const router = useRouter();
   const sp = useSearchParams();
+  const [savedCampus] = useCampus();
+  const [campusOverride, setCampusOverride] = useState<CampusKey | null>(null);
+  const campus = campusOverride ?? (sp.get("campus") ? parseCampus(sp.get("campus")) : savedCampus);
 
   /* ---------- 首页带过来的预填参数（URL query） ---------- */
   const pId = Number(sp.get("pickup"));
@@ -257,6 +264,19 @@ function MobilePublishInner() {
         </div>
       </header>
 
+      <div className="mx-auto max-w-[520px] px-4 pt-2">
+        <CampusSwitcher
+          compact
+          onChange={(c) => {
+            setCampusOverride(c);
+            setPickup(null);
+            setDelivery(null);
+            setPickupDetail("");
+            setDeliveryDetail("");
+          }}
+        />
+      </div>
+
       {/* 步骤条 */}
       <div className="m-steps">
         {STEPS.map((s, i) => (
@@ -281,6 +301,7 @@ function MobilePublishInner() {
           <>
             <LocationPicker
               label={cfg.pickupLabel}
+              campus={campus}
               value={pickup}
               onChange={setPickup}
               detail={pickupDetail}
@@ -288,6 +309,7 @@ function MobilePublishInner() {
             />
             <LocationPicker
               label={cfg.deliveryLabel}
+              campus={campus}
               value={delivery}
               onChange={setDelivery}
               detail={deliveryDetail}
@@ -346,6 +368,7 @@ function MobilePublishInner() {
                 <div className="px-4 pb-2 text-[12.5px] text-[#999]">路线预览</div>
                 <div className="aspect-[1000/700] w-full">
                   <CampusMap
+                    campus={campus}
                     pickupId={pickup.id}
                     deliveryId={delivery.id}
                     showRoute
@@ -682,12 +705,14 @@ function MobilePublishInner() {
 
 function LocationPicker({
   label,
+  campus,
   value,
   onChange,
   detail,
   onDetail,
 }: {
   label: string;
+  campus: "zhongguancun" | "tongzhou";
   value: CampusLocation | null;
   onChange: (v: CampusLocation | null) => void;
   detail: string;
@@ -695,7 +720,7 @@ function LocationPicker({
 }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const results = useMemo(() => (q ? searchLocations(q).slice(0, 6) : []), [q]);
+  const results = useMemo(() => (q ? searchLocations(q, campus).slice(0, 6) : []), [q, campus]);
 
   return (
     <div className="m-section">
@@ -731,7 +756,7 @@ function LocationPicker({
                 setOpen(true);
               }}
               onFocus={() => setOpen(true)}
-              placeholder="搜索地点或别名，如：图书馆 / 711 / 理科"
+              placeholder="搜索校内地点或别名"
               className="m-input flex-1"
             />
           </label>

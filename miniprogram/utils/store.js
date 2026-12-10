@@ -103,6 +103,7 @@ function createTask(input) {
     const task = {
         id: id,
         title: input.title,
+        campus: input.campus === "tongzhou" ? "tongzhou" : "zhongguancun",
         category: input.category,
         reward: Number(input.reward) || 0,
         pickupId: input.pickupId,

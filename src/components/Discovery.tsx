@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { CampusMap } from "./CampusMap";
 import { Tag, Stamp, Reveal, SectionNum } from "./ui";
-import { TASKS, OPEN_TASKS, getLocation, orderStateOfTask, orderStateTone, ORDER_STATE_LABEL } from "@/lib/campus";
+import { CampusTag } from "./CampusTag";
+import { CampusSwitcher } from "./CampusSwitcher";
+import { tasksOfCampus, zonesOfCampus, locationsOfCampus, getLocation, orderStateOfTask, orderStateTone, ORDER_STATE_LABEL } from "@/lib/campus";
+import { useCampus } from "@/lib/use-campus";
 import { zoneColor } from "@/lib/map-colors";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -14,8 +17,10 @@ import { SpringWord } from "./Interactions";
 
 export function Discovery() {
   const [active, setActive] = useState<string | null>(null);
+  const [campus] = useCampus();
   const now = useNow();
-  const sorted = [...TASKS].sort((a, b) => b.reward - a.reward);
+  const campusTasks = useMemo(() => tasksOfCampus(campus), [campus]);
+  const sorted = [...campusTasks].sort((a, b) => b.reward - a.reward);
 
   /* 分页加载 */
   const paged = useLoadMore(sorted);
@@ -25,7 +30,10 @@ export function Discovery() {
       <div className="tint-paper pointer-events-none absolute inset-0" />
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <Reveal>
-          <SectionNum n="04" label="平台上正在发生什么" en="Whats happening" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionNum n="04" label="平台上正在发生什么" en="Whats happening" />
+            <CampusSwitcher compact />
+          </div>
         </Reveal>
 
         <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
@@ -46,13 +54,13 @@ export function Discovery() {
         <div className="mt-9 grid grid-cols-1 gap-5 sm:mt-14 lg:grid-cols-[1.35fr_1fr]">
           <Reveal>
             <div className="relative h-[300px] overflow-hidden border border-ink/15 bg-paper sm:h-[440px] lg:h-[540px]">
-              <CampusMap showBubbles interactive onBubbleClick={setActive} highlightZone={active} />
+              <CampusMap campus={campus} showBubbles interactive onBubbleClick={setActive} highlightZone={active} />
               <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 sm:left-4 sm:top-4">
                 <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[10px] uppercase tracking-[0.14em] text-paper sm:text-[9.5px] sm:tracking-[0.2em]">
                   Campus / 待接委托
                 </div>
                 <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9.5px] text-ink-3 backdrop-blur-sm">
-                  87 个地点 · 10 个聚合区域
+                  {locationsOfCampus(campus).length} 个地点 · {zonesOfCampus(campus).length} 个聚合区域
                 </div>
               </div>
               <div className="pointer-events-none absolute bottom-4 right-4">
@@ -120,6 +128,7 @@ export function Discovery() {
                         <Tag key={`${tg}-${ti}`} tone="brick">{tg}</Tag>
                       ))}
                       <Tag tone={orderStateTone(state)}>{ORDER_STATE_LABEL[state]}</Tag>
+                      <CampusTag campus={t.campus} />
                     </div>
                   </motion.a>
                   );
@@ -136,7 +145,7 @@ export function Discovery() {
                 <Link href="/hall"
                   className="flex min-h-[44px] items-center justify-center gap-2 border border-ink/25 px-3 py-3 font-sans text-[13px] transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                 >
-                  查看全部 {OPEN_TASKS.length} 单
+                  查看全部 {campusTasks.filter((t) => t.status === "OPEN").length} 单
                   <span className="font-mono-ui text-[10px] opacity-50">→</span>
                 </Link>
               </div>

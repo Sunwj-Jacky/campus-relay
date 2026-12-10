@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { CampusMap } from "@/components/CampusMap";
+import { CampusTag } from "@/components/CampusTag";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { Tag, Stamp } from "@/components/ui";
@@ -279,6 +280,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
               <Tag tone={orderStateTone(state)}>
                 {ORDER_STATE_LABEL[state]}
               </Tag>
+              <CampusTag campus={task.campus} />
             </div>
             <h1 className="mt-2.5 font-display text-[clamp(1.7rem,3.4vw,2.6rem)] leading-tight">
               {task.title}
@@ -305,7 +307,7 @@ export function OrderDetail({ task }: { task: RelayTask }) {
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
           <div className="space-y-5">
             <div className="relative h-[240px] overflow-hidden border border-ink/15 sm:h-[340px]">
-              <CampusMap pickupId={task.pickupId} deliveryId={task.deliveryId} showRoute />
+              <CampusMap campus={task.campus ?? "zhongguancun"} pickupId={task.pickupId} deliveryId={task.deliveryId} showRoute />
               <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate bg-ink/90 px-2.5 py-1 font-mono-ui text-[9.5px] uppercase tracking-[0.14em] text-paper">
                 Route · {pickup?.name} → {delivery?.name}
               </div>

@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CampusMap } from "@/components/CampusMap";
+import { CampusSwitcher } from "@/components/CampusSwitcher";
+import { CampusTag } from "@/components/CampusTag";
 import { LoadMore } from "@/components/LoadMore";
 import { useLoadMore } from "@/lib/use-load-more";
 import { useNow } from "@/lib/use-now";
 import {
-  TASKS,
+  tasksOfCampus,
+  zonesOfCampus,
   getLocation,
-  ZONES,
   orderStateOfTask,
   orderStateMobileTone,
   matchesStateFilter,
@@ -17,8 +19,10 @@ import {
   ORDER_STATE_LABEL,
   type OrderStateFilter,
   type OrderState,
+  type RelayTask,
 } from "@/lib/campus";
 import { ISearch, IMapPin, IClock, IFilter } from "../icons";
+import { useCampus } from "@/lib/use-campus";
 
 /* ============================================================
    手机端接单大厅（接任务 Tab）
@@ -30,6 +34,9 @@ const FILTERS = ["全部", "书籍", "快递", "学习资料", "文具", "日用
 const REWARD_STEPS = [0, 8, 12, 16];
 
 export default function MobileHall() {
+  const [campus] = useCampus();
+  const campusTasks = useMemo(() => tasksOfCampus(campus), [campus]);
+  const campusZones = useMemo(() => zonesOfCampus(campus), [campus]);
   const [cat, setCat] = useState("全部");
   const [zone, setZone] = useState<string | null>(null);
   const [minReward, setMinReward] = useState(0);
@@ -41,7 +48,7 @@ export default function MobileHall() {
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return TASKS.filter((t) => {
+    return campusTasks.filter((t) => {
       /* 状态筛选 —— 已完成 / 进行中 / 未接单 / 超时 */
       if (!matchesStateFilter(orderStateOfTask(t, now), stateFilter)) return false;
       if (zone && t.zone !== zone) return false;
@@ -59,7 +66,7 @@ export default function MobileHall() {
       }
       return true;
     }).sort((a, b) => b.reward - a.reward);
-  }, [cat, zone, minReward, q, stateFilter, now]);
+  }, [campusTasks, cat, zone, minReward, q, stateFilter, now]);
 
   const clearFilters = () => {
     setZone(null);
@@ -133,6 +140,9 @@ export default function MobileHall() {
               </button>
             ))}
           </div>
+          <div className="mt-2 flex items-center gap-2 pb-0.5">
+            <CampusSwitcher compact onChange={() => setZone(null)} />
+          </div>
         </div>
       </div>
 
@@ -183,7 +193,7 @@ export default function MobileHall() {
               >
                 全部区域
               </button>
-              {ZONES.map((z) => (
+              {campusZones.map((z) => (
                 <button
                   key={z.key}
                   type="button"
@@ -193,7 +203,7 @@ export default function MobileHall() {
                 >
                   {z.name}
                   <span className="ml-1 opacity-60">
-                    {TASKS.filter((t) => t.zone === z.key && t.status !== "COMPLETED").length}
+                    {campusTasks.filter((t) => t.zone === z.key && t.status !== "COMPLETED").length}
                   </span>
                 </button>
               ))}
@@ -245,6 +255,7 @@ export default function MobileHall() {
                 plain
                 touch
                 mini
+                campus={campus}
                 onBubbleClick={(z) => setZone(zone === z ? null : z)}
                 highlightZone={zone}
               />
@@ -262,7 +273,9 @@ export default function MobileHall() {
           <div className="m-empty">
             <div className="m-empty-title">这一片暂时没有单子</div>
             <div className="m-empty-sub">
-              换个区域或者放宽报酬条件试试。气泡越大，说明那一带现在越缺人手。
+              {campus === "tongzhou"
+                ? "通州校区已经接入地图，暂时还没有委托。可以从发布页发布第一单。"
+                : "换个区域或者放宽报酬条件试试。气泡越大，说明那一带现在越缺人手。"}
             </div>
             <button type="button" onClick={clearFilters} className="m-btn m-btn-red-soft">
               清除筛选
@@ -288,7 +301,7 @@ export default function MobileHall() {
   );
 }
 
-function TaskRow({ task, state }: { task: (typeof TASKS)[number]; state: OrderState }) {
+function TaskRow({ task, state }: { task: RelayTask; state: OrderState }) {
   const from = getLocation(task.pickupId);
   const to = getLocation(task.deliveryId);
 
@@ -301,6 +314,7 @@ function TaskRow({ task, state }: { task: (typeof TASKS)[number]; state: OrderSt
             <span className={`m-tag !px-1.5 !py-0 ${orderStateMobileTone(state)}`}>
               {ORDER_STATE_LABEL[state]}
             </span>
+            <CampusTag mini campus={task.campus} />
           </div>
 
           <div className="m-task-route">

@@ -2,19 +2,44 @@
 
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CampusMap } from "./CampusMap";
+import { CampusSwitcher } from "./CampusSwitcher";
 import { Marquee } from "./Nav";
 import { Stamp, Tag } from "./ui";
 import { SpringWord } from "./Interactions";
-import { TASKS, getLocation } from "@/lib/campus";
+import { TASKS, LOCATIONS, STUDENTS, ADMINS, getLocation, CAMPUS_INFO } from "@/lib/campus";
+import { useCampus } from "@/lib/use-campus";
 
 /* ============================================================
    01 / HERO —— 校园地图为主视觉
    ============================================================ */
 
 export function Hero() {
+  const [campus] = useCampus();
+  const [localUsers, setLocalUsers] = useState(0);
   const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const raw = window.localStorage.getItem("campus-relay.registry");
+        const list = raw ? JSON.parse(raw) : [];
+        setLocalUsers(Array.isArray(list) ? list.length : 0);
+      } catch {
+        setLocalUsers(0);
+      }
+    };
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    window.addEventListener("campus-relay:session", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("campus-relay:session", sync);
+    };
+  }, []);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const yMap = useTransform(scrollYProgress, [0, 1], [0, 140]);
   const yText = useTransform(scrollYProgress, [0, 1], [0, -60]);
@@ -39,8 +64,9 @@ export function Hero() {
             className="mb-7 flex items-center gap-3"
           >
             <span className="font-mono-ui text-[10px] uppercase tracking-[0.32em] text-ink-3">
-              中关村校区 · 物品代领
+              {CAMPUS_INFO[campus].short} · 物品代领
             </span>
+            <CampusSwitcher compact />
             <span className="h-px w-8 bg-line" />
             <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em] text-brick">
               Est. 2026
@@ -124,8 +150,12 @@ export function Hero() {
           >
             {[
               { k: TASKS.length.toLocaleString("en-US"), l: "在册委托", s: "Task" },
-              { k: "87", l: "校园地点", s: "Locations" },
-              { k: "500", l: "注册用户", s: "Students" },
+              { k: LOCATIONS.length.toLocaleString("en-US"), l: "校园地点", s: "Locations" },
+              {
+                k: (STUDENTS.length + ADMINS.length + localUsers).toLocaleString("en-US"),
+                l: "注册用户",
+                s: "Users",
+              },
             ].map((s) => (
               <div key={s.l} className="min-w-0">
                 <div className="font-display text-[clamp(20px,6vw,26px)] leading-none text-ink">{s.k}</div>
@@ -149,18 +179,25 @@ export function Hero() {
             className="relative aspect-[10/7] w-full overflow-hidden border border-ink/15 bg-paper shadow-[0_40px_100px_-50px_rgba(32,44,42,0.55)]"
           >
             {/* 主页封面为纯展示场景，不开启缩放平移 */}
-            <CampusMap pickupId={46} deliveryId={3} showRoute showBubbles panZoom={false} />
+            <CampusMap
+              campus={campus}
+              pickupId={campus === "tongzhou" ? 105 : 46}
+              deliveryId={campus === "tongzhou" ? 115 : 3}
+              showRoute
+              showBubbles
+              panZoom={false}
+            />
             {/* 地图角标 */}
             <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-1.5">
               <div className="bg-ink/90 px-3 py-1.5 font-mono-ui text-[9.5px] uppercase tracking-[0.2em] text-paper">
-                Campus / 001
+                Campus / {campus === "tongzhou" ? "TZ" : "ZGC"}
               </div>
               <div className="bg-paper/90 px-3 py-1 font-mono-ui text-[9px] tracking-wide text-ink-3 backdrop-blur-sm">
-                116.3010°E · 39.9663°N
+                {CAMPUS_INFO[campus].center.lon.toFixed(4)}°E · {CAMPUS_INFO[campus].center.lat.toFixed(4)}°N
               </div>
             </div>
             <div className="pointer-events-none absolute bottom-4 right-4">
-              <Stamp text="RUC · 中关村" color="var(--color-ink)" rot={-6} />
+              <Stamp text="RUC · CAMPUS RELAY" color="var(--color-ink)" rot={-6} />
             </div>
           </motion.div>
 
